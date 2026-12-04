@@ -218,7 +218,7 @@ sys.path.insert(0, SEP + "/runner"); sys.path.insert(0, SEP); os.environ.update(
 import importlib; ck = importlib.import_module("ck_run")
 T_ = os.path.expanduser("~/toolchain")
 case("ck-test compile -> sb_compile_tests.sh", "yes", "yes" if ck.script_for("ck-test", "compile", None, "/s")[0] == T_ + "/sb_compile_tests.sh" else "no")
-case("ck-test test X -> sb_build.sh --tests com.example.X", "yes", "yes" if ck.script_for("ck-test", "test", "X", "/s") == [T_ + "/sb_build.sh", "/s", "--tests", "com.example.X"] else "no")
+case("ck-test test X -> sb_build.sh --tests *.X", "yes", "yes" if ck.script_for("ck-test", "test", "X", "/s") == [T_ + "/sb_build.sh", "/s", "--tests", "*.X"] else "no")
 case("ck-test test-all -> sb_build.sh with no filter", "yes", "yes" if ck.script_for("ck-test", "test-all", None, "/s") == [T_ + "/sb_build.sh", "/s"] else "no")
 case("ck-mutant compile -> sb_compile.sh (main only)", "yes", "yes" if ck.script_for("ck-mutant", "compile", "M1", "/s") == [T_ + "/sb_compile.sh", "/s"] else "no")
 case("ck-code compile -> sb_compile.sh (main only)", "yes", "yes" if ck.script_for("ck-code", "compile", None, "/s")[0] == T_ + "/sb_compile.sh" else "no")

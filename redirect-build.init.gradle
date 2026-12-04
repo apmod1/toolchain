@@ -1,0 +1,6 @@
+// Used with: ./gradlew -I /media/temp_storage/strongbox-build/redirect-build.init.gradle ...
+// Sends build output of the CipherKey1-strongbox worktree to /media/temp_storage. No tracked file is changed.
+// Recreated 2026-12-04 from the original (found in a session transcript); it lives on the build disk, copy it back after a reformat.
+allprojects {
+    layout.buildDirectory.set(new File("/media/temp_storage/strongbox-build/out", project.path == ":" ? "root" : project.path.substring(1).replace(':', '_')))
+}

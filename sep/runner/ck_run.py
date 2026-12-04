@@ -2,7 +2,7 @@
 """The CipherKey runner: the only place where an agent's test or production changes meet the rest of the code. stdlib only.
 
   ck_run.sh ck-test compile            compile production + the agent's tests (no test is run)
-  ck_run.sh ck-test test <ClassName>   run one test class (com.example.<ClassName>)
+  ck_run.sh ck-test test <ClassName>   run one test class (any package: Gradle filter *.<ClassName>)
   ck_run.sh ck-test test-all           run every test
   ck_run.sh ck-code compile            compile production only (the scratch tree holds NO tests)
   ck_run.sh ck-mutant check            validate mutants/MUTANTS.json (schema, every anchor occurs exactly once); no build
@@ -70,7 +70,7 @@ def script_for(role, cmd, cls, scratch):
     if role in ("ck-code", "ck-mutant"): return [TOOLCHAIN + "/sb_compile.sh", scratch]
     if cmd == "compile": return [TOOLCHAIN + "/sb_compile_tests.sh", scratch]
     if cmd == "test-all": return [TOOLCHAIN + "/sb_build.sh", scratch]
-    return [TOOLCHAIN + "/sb_build.sh", scratch, "--tests", "com.example." + cls]
+    return [TOOLCHAIN + "/sb_build.sh", scratch, "--tests", "*." + cls]
 
 
 def run_build(role, cmd, cls, scratch, runid):

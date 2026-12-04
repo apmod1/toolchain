@@ -1,4 +1,4 @@
-# The runner (built 2026-12-04, offline-tested; NOT yet run against real Gradle). CipherKey only.
+# The runner (built 2026-12-04, offline-tested; run against REAL Gradle on 2026-12-04 for ck-code compile, ck-test compile and ck-test test <Class>; NOT yet for ck-test test-all or ck-mutant). CipherKey only.
 Files: runner/ck_run.sh (wrapper) -> runner/ck_run.py; test_ck_run.py (55/55 with a stub instead of Gradle; 4 of 4 meaningful mutations caught).
 
 Commands the agents may call (exact forms in roles.json bash_forms; the role name is part of the command, so a role cannot call another role's form):
@@ -20,3 +20,6 @@ ck_run.sh ck-mutant check (validate mutants/MUTANTS.json: schema, ids unique, ev
 and ck_run.sh ck-mutant compile <MutantId> (git archive without app/src/test, that mutant's edits, sb_compile.sh; prints BUILD SUCCESSFUL/FAILED and production diagnostics only).
 Role ck-mutant: reads app/src/main + build files + TEST_NAMES.txt (class and test names from mutantrole/gen_test_names.py, injected with `sb_ws.py build ck-mutant --inject FILE=TEST_NAMES.txt`);
 writes only mutants/MUTANTS.json. Mutation runs stay on GitHub Actions.
+
+## Real-Gradle results (2026-12-04, rev 747ed8f)
+ck-code compile OK (8m29s cold, first run downloads into the Gradle home on /media/temp_storage); ck-test compile OK (4m35s); ck-test test SealedBlobEqualityTest 9/9 and AuthLockDecisionTest 3/3 OK (about 4-5 min per call, every call builds a fresh scratch tree). The class filter is `--tests *.<ClassName>` (was `com.example.<ClassName>`, which could not reach `com.example.crypto.*`). Needs `redirect-build.init.gradle` on the build disk (copy in the repo root). Gradle home after these runs: 1.3 GB.
