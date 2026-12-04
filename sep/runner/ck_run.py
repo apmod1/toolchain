@@ -24,7 +24,7 @@ sys.path.insert(0, SEP)
 import sb_ws                                            # classification and git helpers shared with the collector
 
 TOOLCHAIN = os.path.expanduser("~/toolchain")
-M = os.environ.get("CK_RUN_M", "/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build")
+M = os.environ.get("CK_RUN_M", "/media/temp_storage/strongbox-build")
 RUNS = os.environ.get("CK_RUN_RUNS", SEP + "/runs")
 STUB = os.environ.get("CK_RUN_STUB")                    # OFFLINE TEST ONLY: replaces the Gradle scripts
 TIMEOUT = int(os.environ.get("CK_RUN_TIMEOUT", "1800"))

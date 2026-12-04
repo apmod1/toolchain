@@ -21,9 +21,11 @@ the disk had been corrupting files, so local file hashes would not have been tru
 - `~/toolchain/jdk` is the JDK, with `bin/java` directly under it (tarball extracted with `--strip-components=1`).
 - `~/toolchain/gradle/gradle-9.3.1/bin/gradle`
 - `~/toolchain/android/{cmdline-tools/latest,platform-tools,build-tools/36.0.0,platforms/android-36.1,licenses}`
-- `GRADLE_USER_HOME` in `env.sh` points to `/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/gradle-home`,
-  an external disk on the original machine. Edit it for the new machine. The Gradle cache is not backed up and is
-  rebuilt on the first build.
+- `GRADLE_USER_HOME` in `env.sh` is `/media/temp_storage/gradle-home`, a separate small disk (`/dev/sdb`, about 3 GB,
+  ext4) mounted at `/media/temp_storage` and owned by the user (`chown` once after mounting). The runner's build area
+  defaults to `/media/temp_storage/strongbox-build`. On another machine, mount a disk there or edit those defaults
+  (`env.sh`, `sb_*.sh`, `sep/runner/ck_run.py` via `CK_RUN_M`, `sep/verify_storage.py`). The Gradle cache is not
+  backed up and is rebuilt on the first build.
 - The Android SDK licence acceptance is the file `android/licenses/android-sdk-license` containing the single line
   `24333f8a63b6825ea9c5514f83c2829b004d1fee`. The setup script writes it. Run `sdkmanager --licenses` yourself
   if you do not want to accept the terms that way.

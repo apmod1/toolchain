@@ -5,7 +5,7 @@
 3. no file under the project areas contains the foreign marker or NUL bytes in a text file (scan of the 83 files found on 2026-12-04).
 Exit 1 on any problem."""
 import os, sys, json, hashlib, tarfile, io, subprocess, tempfile, shutil
-H = os.path.expanduser("~"); SEP = H + "/toolchain/sep"; G = H + "/CipherKey1/.git"; BUILD = "/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88"
+H = os.path.expanduser("~"); SEP = H + "/toolchain/sep"; G = H + "/CipherKey1/.git"; BUILD = "/media/temp_storage"
 bad = 0
 def drop(path):
     try:
