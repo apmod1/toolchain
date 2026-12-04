@@ -209,7 +209,7 @@ Scope: public names and signatures, persisted state, documented guarantees. Noth
 
 - Kind: class
 - Supertypes: `SodiumCryptoProvider`
-- Constructor: `(sodiumFactory: () -> Sodium = ...)`
+- Constructor: `()`
 
 ### Functions
 
@@ -259,7 +259,7 @@ Scope: public names and signatures, persisted state, documented guarantees. Noth
 ## com.example.crypto.SecureVaultRepository
 
 - Kind: class
-- Constructor: `(context: Context, cryptoProvider: SodiumCryptoProvider = ..., vaultSealer: HardwareVaultSealer = ..., sessionTimeoutMillis: Long = ..., clockMillis: () -> Long = ..., wallClockMillis: () -> Long = ..., dataStore: DataStore<Preferences> = ..., anchorSharedPreferences: SharedPreferences = ..., workDispatcher: CoroutineDispatcher = ..., ioDispatcher: CoroutineDispatcher = ..., bootIdProvider: () -> String = ...)`
+- Constructor: `()`
 
 ### Properties
 
@@ -351,7 +351,7 @@ Scope: public names and signatures, persisted state, documented guarantees. Noth
 
 - Kind: class
 - Supertypes: `HardwareVaultSealer`
-- Constructor: `(context: Context)`
+- Constructor: `()`
 
 ### Functions
 
@@ -410,8 +410,7 @@ Scope: public names and signatures, persisted state, documented guarantees. Noth
 ## com.example.ime.EphemeralPeekController
 
 - Kind: class
-- Supertypes: `SensitiveStateGateParticipant`
-- Constructor: `(scope: CoroutineScope, vaultRepository: SecureVaultRepository, peekTimeoutMillis: Long = ..., clockMillis: (() -> Long)? = ...)`
+- Constructor: `(clockMillis: (() -> Long)? = ...)`
 
 ### Properties
 
@@ -539,7 +538,7 @@ Scope: public names and signatures, persisted state, documented guarantees. Noth
 
 - Kind: class
 - Supertypes: `AndroidViewModel`
-- Constructor: `(application: Application, vaultRepository: SecureVaultRepository)`
+- Constructor: `(application: Application)`
 - Constructor: `(application: Application)`
 
 ### Properties

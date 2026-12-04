@@ -113,6 +113,12 @@
   {
    "file": "app/src/main/java/com/example/crypto/SecureVaultRepository.kt",
    "kind": "private-val",
+   "token": "clockMillis",
+   "why": "public-name"
+  },
+  {
+   "file": "app/src/main/java/com/example/crypto/SecureVaultRepository.kt",
+   "kind": "private-val",
    "token": "instance",
    "why": "stop-word"
   },
@@ -370,6 +376,12 @@
   },
   {
    "file": "app/src/main/java/com/example/ime/EphemeralPeekController.kt",
+   "kind": "private-val",
+   "token": "clockMillis",
+   "why": "public-name"
+  },
+  {
+   "file": "app/src/main/java/com/example/ime/EphemeralPeekController.kt",
    "kind": "inherited-val",
    "token": "submission",
    "why": "plain-word"
@@ -429,15 +441,15 @@
   "files": 17,
   "min_len": 6,
   "persisted_string_constants": 7,
-  "public_names": 374,
+  "public_names": 377,
   "removed_by_reason": {
    "escape": 1,
    "plain-word": 9,
-   "public-name": 24,
+   "public-name": 26,
    "short": 15,
    "stop-word": 3
   },
-  "removed_total": 52,
+  "removed_total": 54,
   "stop_words": 168,
   "tokens_by_kind": {
    "const-value": 1,
@@ -455,10 +467,10 @@
    "private-const": 27,
    "private-fun": 131,
    "private-object": 2,
-   "private-val": 102,
+   "private-val": 101,
    "protected-fun": 2
   },
-  "tokens_total": 361
+  "tokens_total": 360
  },
  "tokens": [
   {
@@ -2308,12 +2320,6 @@
    "kind": "private-val",
    "reason": "private val declared in SecureVaultRepository.kt",
    "token": "clearEpochSequence"
-  },
-  {
-   "file": "app/src/main/java/com/example/crypto/SecureVaultRepository.kt",
-   "kind": "private-val",
-   "reason": "private val declared in SecureVaultRepository.kt",
-   "token": "clockMillis"
   },
   {
    "file": "app/src/main/java/com/example/ime/EphemeralPeekController.kt",

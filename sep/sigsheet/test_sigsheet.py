@@ -196,7 +196,9 @@ class SignatureTests(Base):
 
     def test_constructor_params_and_defaults(self):
         s = self.sheet
-        self.assertIn("Constructor: `(store: Map<String, String>, name: String = ..., timeoutMillis: Long = ...)`", s)
+        # `private val store` is not part of the public constructor: it must NOT be listed (the old expectation listed it, a bug)
+        self.assertIn("Constructor: `(name: String = ..., timeoutMillis: Long = ...)`", s)
+        self.assertNotIn("store: Map", s)
         self.assertNotIn('= "x"', s)
         self.assertNotIn("DEFAULT", s)
 

@@ -996,7 +996,7 @@ def render_fun(d):
     if d.generics:
         s += " " + d.generics
     s += " " + ((d.recv + ".") if d.recv else "") + d.name
-    s += "(" + ", ".join(render_param(p) for p in d.params) + ")"
+    s += "(" + ", ".join(render_param(p) for p in d.params if not (set(p["mods"]) & {"private", "protected", "internal"})) + ")"
     if d.ret:
         s += ": " + d.ret
     elif d.expr_body:
@@ -1014,7 +1014,7 @@ def render_prop(d):
 
 
 def render_ctor(d):
-    return "(" + ", ".join(render_param(p) for p in d.params) + ")"
+    return "(" + ", ".join(render_param(p) for p in d.params if not (set(p["mods"]) & {"private", "protected", "internal"})) + ")"
 
 
 def esc(t):
@@ -1045,10 +1045,13 @@ def collect_public(cls, hidden_types, private_names, doc_skipped, counts):
 
 def build(files):
     private_only, public_names = compute_sets(files)
-    hidden_classes = set()
+    hidden_classes, declared_public = set(), set()
     for f in files:
         walk(f.root, lambda d: hidden_classes.add(d.name) if d.kind == "class" and d.eff != "public" else None)
-    hidden_classes -= public_names
+        walk(f.root, lambda d: declared_public.add(d.name) if d.kind == "class" and d.eff == "public" else None)
+    # a name is un-hidden only if some class of that name is DECLARED public. Tokens that merely appear in a public
+    # signature (e.g. an internal supertype of a public class) must not un-hide it.
+    hidden_classes -= declared_public
     return private_only, public_names, hidden_classes
 
 

@@ -214,6 +214,15 @@ def scan_file(path, text, include_local_vals):
                                       "file": path, "line": ln, "raw": raw, "next": ""})
                     else:
                         public.add(pm.group(2))
+                if not restricted_here:
+                    # constructor parameter names of a PUBLIC class are part of its public signature (sheet shows them)
+                    hdr = rest[rest.index("("):]; depth = hdr.count("(") - hdr.count(")")
+                    k = ln
+                    while depth > 0 and k < len(cl_lines) and k - ln < 20:
+                        hdr += " " + cl_lines[k]; depth = hdr.count("(") - hdr.count(")"); k += 1
+                    for pm in re.finditer(r"((?:private|protected|internal)\s+)?(?:(?:val|var)\s+)?(\w+)\s*:", hdr):
+                        if not pm.group(1):          # a private/protected/internal parameter is not public
+                            public.add(pm.group(2))
             if name:
                 if class_level:
                     if "override" in mods or not restricted_here:
