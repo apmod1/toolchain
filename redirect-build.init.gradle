@@ -1,6 +1,11 @@
 // Used with: ./gradlew -I /media/temp_storage/strongbox-build/redirect-build.init.gradle ...
 // Sends build output of the CipherKey1-strongbox worktree to /media/temp_storage. No tracked file is changed.
 // Recreated 2026-12-04 from the original (found in a session transcript); it lives on the build disk, copy it back after a reformat.
+// Also moves the unit-test JVMs' java.io.tmpdir to the build disk: lazysodium's resource-loader extracts libsodium there
+// (3 x 5.3 MB per test run) and leaves it behind. The directory must exist; sb_build.sh creates it before and wipes it after each run.
 allprojects {
     layout.buildDirectory.set(new File("/media/temp_storage/strongbox-build/out", project.path == ":" ? "root" : project.path.substring(1).replace(':', '_')))
+    tasks.withType(org.gradle.api.tasks.testing.Test).configureEach {
+        systemProperty 'java.io.tmpdir', '/media/temp_storage/strongbox-build/tmp'
+    }
 }

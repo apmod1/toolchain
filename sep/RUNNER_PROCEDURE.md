@@ -23,3 +23,6 @@ writes only mutants/MUTANTS.json. Mutation runs stay on GitHub Actions.
 
 ## Real-Gradle results (2026-12-04, rev 747ed8f)
 ck-code compile OK (8m29s cold, first run downloads into the Gradle home on /media/temp_storage); ck-test compile OK (4m35s); ck-test test SealedBlobEqualityTest 9/9 and AuthLockDecisionTest 3/3 OK (about 4-5 min per call, every call builds a fresh scratch tree). The class filter is `--tests *.<ClassName>` (was `com.example.<ClassName>`, which could not reach `com.example.crypto.*`). Needs `redirect-build.init.gradle` on the build disk (copy in the repo root). Gradle home after these runs: 1.3 GB.
+
+## libsodium temp copies (2026-12-04)
+lazysodium's resource-loader extracts libsodium into java.io.tmpdir (3 x 5.3 MB per test run) and leaves it. `redirect-build.init.gradle` now sets java.io.tmpdir of the unit-test JVMs to `<build disk>/strongbox-build/tmp`; `sb_build.sh` creates it before and wipes it after each run (under the lock), so `/tmp` stays clean. Verified on DiscardNeverForConfiguredVaultTest: before 3 dirs in /tmp, after 0 in /tmp and 0 left on the build disk. Needs the init script on the build disk (repo root has the copy).
