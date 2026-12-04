@@ -269,6 +269,7 @@ def main():
     role, cmd, cls = parse(sys.argv[1:])
     if role == "ck-mutant": return mutant_main(cmd, cls)
     man, ws, base_tmp, base, acc, rej, dele = sb_ws.classify(role)
+    assert re.fullmatch(r"[0-9a-f]{40}", man["rev"]), "revision is not a full commit SHA"   # the lists and the tree must share one exact revision
     runid = "%s-%s" % (role, datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
     rundir = os.path.join(RUNS, runid); os.makedirs(rundir, exist_ok=True)
     scratch = None
@@ -294,8 +295,8 @@ def main():
                 try:
                     guard = redact.build_lists(man["rev"], sb_ws.GIT_DIR, work)
                     guard = guard + (work,)
-                except redact.GuardError as e:
-                    guard = None; out.append("  (redaction lists unavailable: %s; messages withheld)" % e)
+                except Exception as e:                  # any failure, not only GuardError: fail closed, never crash with messages
+                    guard = None; out.append("  (redaction lists unavailable: %s; messages withheld)" % type(e).__name__)
                 lines, run, failed, skipped, dropped = filter_results(os.path.join(rundir, "results"), ws, guard, runid)
             finally:
                 shutil.rmtree(work, ignore_errors=True)

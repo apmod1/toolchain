@@ -22,6 +22,7 @@ MUTANTS = [  # (name, old text in redact.py, new text) -- each must make at leas
     ("exception types never checked", "    return fqn.startswith(SAFE_TYPE_PREFIXES) or fqn in allow_fqn", "    return True"),
     ("withhold threshold removed", "    return out, m > MAX_REDACTIONS", "    return out, False"),
     ("generator failure ignored", "        if p.returncode != 0:\n            raise GuardError", "        if False:\n            raise GuardError"),
+    ("bare type names not checked", "    if not sep and QUAL.fullmatch(s):", "    if False:"),
     ("leak check never hits", "    return p.returncode != 0", "    return False"),
 ]
 
@@ -64,6 +65,13 @@ out = R.redact_type_and_message("com.example.crypto.SecretThing: boom", ALLOW, A
 case("private exception type is replaced", out.startswith(R.PLACEHOLDER + " type: ") and "SecretThing" not in out)
 out = R.redact_type_and_message("com.example.crypto.KeyProtectionUnavailableException: no tee", ALLOW, ALLOW_FQN, DENY)[0]
 case("public exception type from the sheet is kept", out.startswith("com.example.crypto.KeyProtectionUnavailableException: "))
+# 8b. bare type names (no message): the type itself is checked
+out = R.redact_type_and_message("com.example.crypto.SecretThing", ALLOW, ALLOW_FQN, DENY)[0]
+case("bare private type name is replaced", out == R.PLACEHOLDER + " type")
+out = R.redact_type_and_message("com.example.crypto.KeyProtectionUnavailableException", ALLOW, ALLOW_FQN, DENY)[0]
+case("bare public type name from the sheet is kept", out == "com.example.crypto.KeyProtectionUnavailableException")
+out = R.redact_type_and_message("java.lang.IllegalStateException", ALLOW, ALLOW_FQN, DENY)[0]
+case("bare java.* type name is kept", out == "java.lang.IllegalStateException")
 # 9. too many redactions in one message withholds it
 _, withheld = R.redact_type_and_message("a failedAttempts b clearVaultX c Absent d performUnconditionalClearLocked", ALLOW, ALLOW_FQN, DENY)
 case("more than %d redactions withholds the message" % R.MAX_REDACTIONS, withheld is True)

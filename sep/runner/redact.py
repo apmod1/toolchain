@@ -75,6 +75,8 @@ def redact_type_and_message(s, allow, allow_fqn, deny):
     """s is '<fqn>: <message>' or '<message>'. Returns (text, withheld)."""
     head, sep, rest = s.partition(": ")
     n = 0
+    if not sep and QUAL.fullmatch(s):            # a bare type name (no message, e.g. "Caused by: com.example.Foo"): check the type too
+        return (s if type_ok(s, allow_fqn) else PLACEHOLDER + " type"), False
     if sep and QUAL.match(head):
         if type_ok(head, allow_fqn):
             head_out = head                       # checked as a whole type name; not re-tokenised
