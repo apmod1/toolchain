@@ -22,6 +22,8 @@ import sys, os, re, json, subprocess, shutil, datetime, tempfile, glob, xml.etre
 SEP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, SEP)
 import sb_ws                                            # classification and git helpers shared with the collector
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I ignores the script folder, so add it explicitly
+import redact                                          # message redaction for the agent-facing test output
 
 TOOLCHAIN = os.path.expanduser("~/toolchain")
 M = os.environ.get("CK_RUN_M", "/media/temp_storage/strongbox-build")
@@ -115,7 +117,9 @@ def test_basenames(ws):
     return {f for _, _, fs in os.walk(os.path.join(ws, "app/src/test")) for f in fs}
 
 
-def filter_results(resdir, ws):
+def filter_results(resdir, ws, guard, ref):
+    """guard = (allow, allow_fqn, deny, work) for the exact revision, or None when the lists could not be built: then no
+    message or cause text is shown at all. Frames are kept only for test files (unchanged)."""
     names = test_basenames(ws); lines, run, failed, skipped, dropped = [], 0, 0, 0, 0
     for f in sorted(glob.glob(os.path.join(resdir, "TEST-*.xml"))):
         for tc in ET.parse(f).getroot().iter("testcase"):
@@ -125,7 +129,14 @@ def filter_results(resdir, ws):
             if bad is None: continue
             failed += 1
             msg = (bad.get("message") or "").replace("\n", " ")[:400]
-            lines.append("FAIL %s > %s: %s" % (tc.get("classname", "").split(".")[-1], tc.get("name"), msg))
+            def clean(text):
+                if guard is None: return "message withheld (redaction lists unavailable)"
+                allow, allow_fqn, deny, work = guard
+                out, withheld = redact.redact_type_and_message(text, allow, allow_fqn, deny)
+                if withheld or (out and redact.leak_hit(out, work)):
+                    return "message withheld (ref %s#%d)" % (ref, failed)
+                return out
+            lines.append("FAIL %s > %s: %s" % (tc.get("classname", "").split(".")[-1], tc.get("name"), clean(msg)))
             causes = 0
             for l in (bad.text or "").splitlines():
                 s = l.strip()
@@ -134,7 +145,7 @@ def filter_results(resdir, ws):
                     if m and m.group(1) in names: lines.append("    at %s:%s" % (m.group(1), m.group(2)))
                     else: dropped += 1                  # a frame in any file the agent cannot see, or without file info
                 elif s.startswith("Caused by:") and causes < 3:
-                    causes += 1; lines.append("    " + s[:300])
+                    causes += 1; lines.append("    Caused by: " + clean(s[len("Caused by:"):].strip()[:300]))
     return lines, run, failed, skipped, dropped
 
 
@@ -278,7 +289,16 @@ def main():
         out += ["  " + d for d in diags[:60]]
         if omitted: out.append("  (%d diagnostic(s) in files you cannot see were omitted)" % omitted)
         if role == "ck-test" and cmd != "compile":
-            lines, run, failed, skipped, dropped = filter_results(os.path.join(rundir, "results"), ws)
+            work = tempfile.mkdtemp(prefix="ckguard_", dir=M)     # on the build disk, never in /tmp
+            try:
+                try:
+                    guard = redact.build_lists(man["rev"], sb_ws.GIT_DIR, work)
+                    guard = guard + (work,)
+                except redact.GuardError as e:
+                    guard = None; out.append("  (redaction lists unavailable: %s; messages withheld)" % e)
+                lines, run, failed, skipped, dropped = filter_results(os.path.join(rundir, "results"), ws, guard, runid)
+            finally:
+                shutil.rmtree(work, ignore_errors=True)
             out.append("TESTS: run %d, failed %d, skipped %d" % (run, failed, skipped))
             out += ["  " + l for l in lines[:MAX_LINES]]
             if dropped: out.append("  (%d stack frame(s) in files you cannot see were omitted)" % dropped)

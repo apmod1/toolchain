@@ -80,7 +80,7 @@ os.chmod(STUB, 0o755)
 ENV0 = dict(os.environ, SEP_ROLES=CFG, SEP_GIT_DIR=REPO + "/.git", SEP_MANIFESTS=TMP + "/manifests", SEP_COLLECTED=TMP + "/collected", SEP_WS_ANY_DEST="1",
             CK_RUN_M=Mdir, CK_RUN_RUNS=TMP + "/runs", CK_RUN_STUB=STUB, STUB_RECORD=TMP + "/record.json", PYTHONDONTWRITEBYTECODE="1")
 def tool(*a, **kw): return sh(sys.executable, SEP + "/sb_ws.py", *a, env=ENV0)
-def run(*a, mode="fail"): return sh(sys.executable, RUNNER, *a, env=dict(ENV0, STUB_MODE=mode))
+def run(*a, mode="fail"): return sh(sys.executable, "-I", RUNNER, *a, env=dict(ENV0, STUB_MODE=mode))   # -I: the production invocation (ck_run.sh)
 for r in ("ck-test", "ck-code", "ck-spec", "ck-mutant"): assert tool("build", r, "--rev", REV).returncode == 0
 
 def tree_hash(d): return hashlib.sha256(json.dumps(sorted((os.path.relpath(os.path.join(a, f), d), hashlib.sha256(open(os.path.join(a, f), "rb").read()).hexdigest()) for a, _, fs in os.walk(d) for f in fs)).encode()).hexdigest()
@@ -108,10 +108,11 @@ case("output: unresolved reference in a test file is shown as is", "yes", "yes" 
 for leak in ("secretField", "SecureVaultRepository", "StrongBoxKeyStoreManager", "A.kt", "mentionsPrivateName", "SECRET-PRODUCTION-LOG-LINE", "777", ":401", "Assert.java", "scratch", "ckrun-"):
     case("output has no leak: %s" % leak, "absent", "absent" if leak not in out else "LEAKED")
 case("output says 1 diagnostic in files you cannot see was omitted", "yes", "yes" if "1 diagnostic(s) in files you cannot see were omitted" in out else "no")
-case("output: failing test with its assertion message", "yes", "yes" if "FAIL T > breaks: expected:<1> but was:<2>" in out else "no")
+# The stub fixture repo is too small to build redaction lists, so the runner must FAIL CLOSED: the message is withheld.
+case("output: failing test name is shown, message withheld (fail closed, lists too small)", "yes", "yes" if "FAIL T > breaks: message withheld (redaction lists unavailable)" in out and "expected:<1>" not in out else "no")
 case("output: the test-file frame is kept", "yes", "yes" if "at T.kt:42" in out else "no")
 case("output: 3 frames from other files omitted", "yes", "yes" if "3 stack frame(s) in files you cannot see were omitted" in out else "no")
-case("output: cause message is kept (observable behaviour)", "yes", "yes" if "Caused by: java.lang.IllegalStateException: Failed to persist telemetry" in out else "no")
+case("output: cause message withheld too (fail closed)", "yes", "yes" if "Caused by:" in out and "Failed to persist telemetry" not in out else "no")
 case("output: counts", "yes", "yes" if "TESTS: run 2, failed 1, skipped 0" in out else "no")
 case("scratch tree is deleted afterwards", "none", "none" if not glob.glob(Mdir + "/ck-run/*") else "LEFT")
 case("no log or results folder left on the build disk", "none", "none" if not glob.glob(Mdir + "/compile-*.log") and not glob.glob(Mdir + "/build-*.log") and not glob.glob(Mdir + "/results/*") else "LEFT")

@@ -29,3 +29,9 @@ lazysodium's resource-loader extracts libsodium into java.io.tmpdir (3 x 5.3 MB 
 
 ## test-all on real Gradle (2026-12-04, rev 747ed8f)
 BUILD SUCCESSFUL in 7m13s, 491 tests in 55 classes, 0 failed, 0 skipped; the runner's counts equal the raw result XML. Build disk free before and after: 2.1 GB; /tmp and the build-disk tmp dir clean afterwards (peak usage during the run was not measured). All tests passed, so the filter's handling of real failures is still untested.
+
+## Redaction of test output (2026-12-04)
+Failure messages and `Caused by:` text now pass through `runner/redact.py` before the agent sees them. Lists are generated for the exact revision on every call: allow = identifiers in the signature sheet (public names, persisted keys); deny = tokens in the forbidden list. An identifier-shaped token (camelCase, `_`, `$`, letters+digits) is kept only if allowed; any denied token is replaced with `‹internal›`; plain words are kept (production message text passes through, by decision). Exception types are kept only for java/kotlin/junit or public sheet FQNs. More than 3 replacements in one message, or a leak-check hit on the redacted text, withholds the message with a reference `<run-id>#<n>`; the raw text stays in `sep/runs/`. If the lists cannot be built, every message is withheld (fail closed).
+Verified on real Gradle: a private-function require() message `Failures do not sum to failedAttempts` reaches the agent as `Failures do not sum to ‹internal›`; a plain production message `Password must not be empty` is unchanged; `test-all` 491/491. Offline: test_redact.py 16/16, 7 of 7 mutants killed; test_ck_run.py 184/184 (now run with -I, the production invocation; it previously hid an import bug).
+Known: test-file frame lines (`File.kt:NN`) are shown by design and trip leakcheck's line-number pattern, so leakcheck is run on messages, not on frames.
+
