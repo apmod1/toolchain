@@ -1,0 +1,5 @@
+<testsuite name="com.example.KeyInspectionGapTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-02T00:23:14.769Z" hostname="Ubuntu" time="9.256">
+  <testcase name="same process - discard keeps the key after a failed adoption when the status preferences were then cleared" classname="com.example.KeyInspectionGapTest" time="8.451"/>
+<testsuite name="com.example.PendingAdoptionLeakProbeTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-02T00:23:24.034Z" hostname="Ubuntu" time="0.146">
+  <testcase name="a seal under a planted key with adopted status preferences makes no commit" classname="com.example.PendingAdoptionLeakProbeTest" time="0.134"/>
+bad-log-hits: 0

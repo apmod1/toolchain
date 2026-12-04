@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.KeyProtectionTruthfulnessTest" tests="5" skipped="0" failures="1" errors="0" timestamp="2026-11-23T03:51:33.767Z" hostname="Ubuntu" time="13.096">
+  <properties/>
+  <testcase name="the hardware key storage checklist is done only for a verified hardware level that is unlock-bound" classname="com.example.KeyProtectionTruthfulnessTest" time="9.905"/>
+  <testcase name="the key protection warning says so when the level could not be verified" classname="com.example.KeyProtectionTruthfulnessTest" time="0.379"/>
+  <testcase name="an inspection that fails is reported as unverifiable, not as software" classname="com.example.KeyProtectionTruthfulnessTest" time="0.123"/>
+  <testcase name="control - a key reported as software is still reported as software" classname="com.example.KeyProtectionTruthfulnessTest" time="0.165"/>
+  <testcase name="use time is report-only - an existing vault whose key cannot be inspected still authenticates" classname="com.example.KeyProtectionTruthfulnessTest" time="1.653">
+    <failure message="java.lang.IllegalStateException: Security storage unavailable — cannot record authentication state" type="java.lang.IllegalStateException">java.lang.IllegalStateException: Security storage unavailable — cannot record authentication state
+	at com.example.crypto.SecureVaultRepository$verifyStoredPasswordInternal$2.invokeSuspend(SecureVaultRepository.kt:910)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:829)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+Caused by: java.lang.IllegalStateException: use-time refusal /*MUTATION-T4*/
+	at com.example.crypto.StrongBoxKeyStoreManager.prepareRateLimitKey(StrongBoxKeyStoreManager.kt:391)
+	at com.example.crypto.SecureVaultRepository.executeRateLimitRatchetLocked(SecureVaultRepository.kt:2010)
+	at com.example.crypto.SecureVaultRepository.flushPendingBucketLocked(SecureVaultRepository.kt:2147)
+	at com.example.crypto.SecureVaultRepository.flushAllPendingUnpersistedStatesLocked(SecureVaultRepository.kt:2082)
+	at com.example.crypto.SecureVaultRepository.access$flushAllPendingUnpersistedStatesLocked(SecureVaultRepository.kt:66)
+	at com.example.crypto.SecureVaultRepository$verifyStoredPasswordInternal$2.invokeSuspend(SecureVaultRepository.kt:906)
+	... 6 more
+</failure>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+]]></system-err>
+</testsuite>

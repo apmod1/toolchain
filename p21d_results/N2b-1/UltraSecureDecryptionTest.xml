@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.UltraSecureDecryptionTest" tests="17" skipped="0" failures="0" errors="0" timestamp="2026-11-23T02:18:22.559Z" hostname="Ubuntu" time="7.814">
+  <properties/>
+  <testcase name="Compose UI - B2 ZeroStringCharArrayCanvas draws CharArray onto native Canvas without Compose semantics" classname="com.example.UltraSecureDecryptionTest" time="0.162"/>
+  <testcase name="ZeroizableUtf8Codec rejects malformed UTF-8 and still wipes input bytes" classname="com.example.UltraSecureDecryptionTest" time="0.065"/>
+  <testcase name="Compose UI - Section C1 InImePassphrasePromptBar types MyVaultPass2026 with percent and equals and decrypts real CK2 token" classname="com.example.UltraSecureDecryptionTest" time="1.338"/>
+  <testcase name="Section C3 - corrupted same-salt CK2 token does NOT lock active unlocked session or trigger backoff" classname="com.example.UltraSecureDecryptionTest" time="0.268"/>
+  <testcase name="Compose UI - B4 IME toolbar badge displays exact envelope version, byte size, and salt status" classname="com.example.UltraSecureDecryptionTest" time="0.322"/>
+  <testcase name="computeCharArrayLineRanges wraps multi-line CharArray without String allocation" classname="com.example.UltraSecureDecryptionTest" time="0.053"/>
+  <testcase name="Section C8 - valid CK2 token encrypting non-UTF-8 bytes wipes buffers and does NOT trigger auth lockout" classname="com.example.UltraSecureDecryptionTest" time="0.682"/>
+  <testcase name="ZeroizableUtf8Codec decodes multi-byte UTF-8, wipes buffers, and ZeroizableChars hashCode never leaks or mutates" classname="com.example.UltraSecureDecryptionTest" time="0.073"/>
+  <testcase name="persisted exponential backoff uses monotonic clock, resists wall-clock jumps, clamps reboots, and detects DataStore tampering" classname="com.example.UltraSecureDecryptionTest" time="1.266"/>
+  <testcase name="EphemeralPeekController isolates decrypted text, wipes at 15s and on all lifecycle triggers" classname="com.example.UltraSecureDecryptionTest" time="0.417"/>
+  <testcase name="Compose UI - Hold-to-Reveal press-and-hold gesture unmasks and release re-masks EphemeralPeekPanelCard" classname="com.example.UltraSecureDecryptionTest" time="0.136"/>
+  <testcase name="real LibsodiumEngine supports legacy CK1 tokens and decryptWithPassphrase unlocks local session" classname="com.example.UltraSecureDecryptionTest" time="0.578"/>
+  <testcase name="A5 and Section C4 C6 C7 - oversized, whitespace-wrapped, multi-token, padded and standard Base64 inputs behave consistently" classname="com.example.UltraSecureDecryptionTest" time="0.555"/>
+  <testcase name="EphemeralPeekController handles CK1 unconfigured and locked states properly" classname="com.example.UltraSecureDecryptionTest" time="0.654"/>
+  <testcase name="real LibsodiumEngine encrypts into CK2 with AAD-bound salt and rejects salt tampering" classname="com.example.UltraSecureDecryptionTest" time="0.234"/>
+  <testcase name="real LibsodiumEngine supports cross-device CK2 decryption and preserves locked local vault" classname="com.example.UltraSecureDecryptionTest" time="0.468"/>
+  <testcase name="Section C2 - 135-char passphrase works across devices without silent 128-char truncation" classname="com.example.UltraSecureDecryptionTest" time="0.515"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

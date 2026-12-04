@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Lint the CipherKey role agent files (names ck-*.md). usage: lint_agents.py [agents_dir]
+Fails (exit 1) if a role agent: has no tools list or a tool outside roles.json for its role (or a forbidden tool such as
+Agent, Skill, ToolSearch, SendMessage, an mcp__ tool); has no PreToolUse hook; has a matcher that is not '*'; hook command
+is not 'python3 <this dir>/role_hook.py' or the script is missing; has no timeout (or above 30); has no onFailure "block";
+has no role in roles.json; or if the hook, roles.json or the runner lie inside any role's write roots."""
+import sys, os, re, json, glob
+SEP = os.path.dirname(os.path.abspath(__file__)); AG = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/.claude/agents")
+cfg = json.load(open(SEP + "/roles.json")); problems = []
+FORBIDDEN = ("Agent", "Skill", "ToolSearch", "SendMessage", "Task", "WebFetch", "WebSearch")
+def real(p): return os.path.realpath(p)
+for f in sorted(glob.glob(AG + "/ck-*.md")):
+    name = os.path.basename(f)[:-3]; txt = open(f).read(); m = re.match(r"---\n(.*?)\n---", txt, re.S); fm = m.group(1) if m else ""
+    def bad(msg): problems.append("%s: %s" % (name, msg))
+    if not m: bad("no frontmatter"); continue
+    nm = re.search(r"^name:\s*(\S+)", fm, re.M)
+    if not nm or nm.group(1) != name: bad("name field does not match the file name")
+    role = cfg["roles"].get(name)
+    if role is None: bad("no role in roles.json"); continue
+    tl = re.search(r"^tools:\s*(.+)$", fm, re.M)
+    if not tl: bad("no tools list (the agent would inherit every tool)")
+    else:
+        tools = [x.strip() for x in tl.group(1).split(",") if x.strip()]
+        for x in tools:
+            if x in FORBIDDEN or x.startswith("mcp__"): bad("forbidden tool %s" % x)
+            if x not in role["tools"]: bad("tool %s is not granted by roles.json" % x)
+    if "PreToolUse" not in fm: bad("no PreToolUse hook")
+    mt = re.search(r'matcher:\s*"([^"]*)"', fm)
+    if not mt or mt.group(1) != "*": bad("matcher is not \"*\" (some tools would run unchecked): %r" % (mt.group(1) if mt else None))
+    cm = re.search(r'command:\s*"([^"]*)"', fm)
+    if not cm or cm.group(1) != "python3 %s/role_hook.py" % SEP: bad("hook command is not python3 %s/role_hook.py: %r" % (SEP, cm.group(1) if cm else None))
+    elif not os.path.isfile(SEP + "/role_hook.py"): bad("hook script missing")
+    to = re.search(r"timeout:\s*(\d+)", fm)
+    if not to or int(to.group(1)) > 30: bad("timeout missing or above 30 s")
+    if not re.search(r'onFailure:\s*"block"', fm): bad('no onFailure: "block" (a crashing or slow hook would let every call through)')
+    wr = [real(r) for r in role["write_roots"]]
+    for prot in (SEP + "/role_hook.py", SEP + "/roles.json", SEP + "/runner", SEP + "/role_hook.log", SEP + "/role_flags.log", SEP + "/sb_ws.py", SEP + "/manifests", SEP + "/collected"):
+        if any(real(prot) == w or real(prot).startswith(w + os.sep) for w in wr): bad("%s lies inside a write root" % prot)
+print("agents checked:", len(glob.glob(AG + "/ck-*.md")), "| problems:", len(problems))
+for p in problems: print("  FAIL", p)
+sys.exit(1 if problems else 0)

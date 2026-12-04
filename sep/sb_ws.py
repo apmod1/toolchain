@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""Role workspaces for the CipherKey agents: build one from a git revision, and collect an agent's changes. stdlib only.
+
+  sb_ws.py build   <role> [--rev REV] [--dest DIR] [--force] [--inject SRC=REL ...]
+  sb_ws.py status  <role>
+  sb_ws.py collect <role> [--check-against WORKTREE]
+
+build:   `git archive` of the role's pathspecs (roles.json "archive_paths") into DEST. No .git, no symlinks (the build
+         fails if the archive holds a symlink or hard link). A manifest (revision, every file's sha256) is written OUTSIDE
+         the workspace, in ~/toolchain/sep/manifests/. DEST must be empty (or --force, which empties it) and must lie
+         under ~/agent-ws/ (SEP_WS_ANY_DEST=1 lifts this, for the offline test only).
+collect: compares the workspace with a baseline rebuilt from git (not from the workspace), and sorts every difference:
+         ACCEPT only an added or modified text file inside the role's write roots and outside its deny and deny_write
+         lists; REJECT everything else (outside the write roots, denied path, symlink, binary, over 1 MiB); a DELETION is
+         listed and never put in the patch. It writes patch.diff (accepted files only), report.txt and accepted.json to
+         ~/toolchain/sep/collected/<role>-<UTC time>/. It never applies anything; with --check-against it runs
+         `git apply --check` in the given worktree (never the main checkout or the -tests checkout). Exit 1 if anything
+         was rejected.
+CipherKey only: GIT_DIR and the protected checkouts below are fixed for this project."""
+import sys, os, json, hashlib, subprocess, tarfile, io, tempfile, shutil, datetime, difflib, argparse
+
+SEP = os.path.dirname(os.path.abspath(__file__))
+ROLES = os.environ.get("SEP_ROLES", SEP + "/roles.json")
+GIT_DIR = os.environ.get("SEP_GIT_DIR", "/home/vboxuser/CipherKey1/.git")
+MANIFESTS = os.environ.get("SEP_MANIFESTS", SEP + "/manifests")
+COLLECTED = os.environ.get("SEP_COLLECTED", SEP + "/collected")
+AGENT_WS = os.path.realpath(os.path.expanduser("~/agent-ws"))
+PROTECTED = [os.path.realpath(p) for p in ("/home/vboxuser/CipherKey1", "/home/vboxuser/CipherKey1-tests")]
+MAX_BYTES = 1024 * 1024
+
+
+def die(msg, code=2):
+    sys.stderr.write("sb_ws: %s\n" % msg)
+    sys.exit(code)
+
+
+def git(*args, inp=None):
+    p = subprocess.run(["git", "--git-dir", GIT_DIR] + list(args), input=inp, capture_output=True)
+    if p.returncode != 0:
+        die("git %s failed: %s" % (" ".join(args[:2]), p.stderr.decode("utf-8", "replace").strip()[:300]))
+    return p.stdout
+
+
+def load_role(role):
+    try:
+        cfg = json.load(open(ROLES))
+        r = cfg["roles"][role]
+    except Exception as e:
+        die("cannot read role %s from roles.json: %r" % (role, e))
+    for k in ("workspace", "archive_paths"):
+        if k not in r:
+            die("role %s has no %s in roles.json" % (role, k))
+    return r
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def walk(root):
+    """{relpath: sha256 or '<SYMLINK>'}; never follows links."""
+    out = {}
+    for d, dirs, files in os.walk(root, followlinks=False):
+        for name in list(dirs):
+            p = os.path.join(d, name)
+            if os.path.islink(p):
+                out[os.path.relpath(p, root)] = "<SYMLINK>"
+                dirs.remove(name)
+        for name in files:
+            p = os.path.join(d, name)
+            rel = os.path.relpath(p, root)
+            out[rel] = "<SYMLINK>" if os.path.islink(p) else sha(open(p, "rb").read())
+    return out
+
+
+def archive_into(rev, pathspecs, dest):
+    existing = [p for p in pathspecs if git("ls-tree", rev, "--", p).strip()]
+    if not existing:
+        die("none of the archive paths exist at %s" % rev)
+    raw = git("archive", "--format=tar", rev, "--", *existing)
+    with tarfile.open(fileobj=io.BytesIO(raw)) as tf:
+        for m in tf.getmembers():
+            if m.issym() or m.islnk():
+                die("the archive holds a link (%s): refused" % m.name)
+            if m.name.startswith("/") or ".." in m.name.split("/"):
+                die("unsafe member name %s" % m.name)
+            if not (m.isfile() or m.isdir()):
+                die("unsupported member type %s" % m.name)
+        tf.extractall(dest)
+    return existing
+
+
+def build(a):
+    r = load_role(a.role)
+    dest = os.path.realpath(a.dest or r["workspace"])
+    if any(dest == p or dest.startswith(p + os.sep) for p in PROTECTED):
+        die("dest lies inside a protected checkout: %s" % dest)
+    if not (os.environ.get("SEP_WS_ANY_DEST") == "1" or dest.startswith(AGENT_WS + os.sep)):
+        die("dest must lie under %s: %s" % (AGENT_WS, dest))
+    rev = git("rev-parse", "--verify", a.rev + "^{commit}").decode().strip()
+    if os.path.isdir(dest) and os.listdir(dest):
+        if not a.force:
+            die("dest is not empty (use --force to empty it): %s" % dest)
+        for n in os.listdir(dest):
+            p = os.path.join(dest, n)
+            shutil.rmtree(p) if os.path.isdir(p) and not os.path.islink(p) else os.remove(p)
+    os.makedirs(dest, exist_ok=True)
+    used = archive_into(rev, r["archive_paths"], dest)
+    injected = {}
+    for item in a.inject or []:
+        src, _, rel = item.partition("=")
+        if not rel or rel.startswith("/") or ".." in rel.split("/"):
+            die("bad --inject %r (use SRC=RELATIVE_PATH)" % item)
+        if os.path.islink(src) or not os.path.isfile(src):
+            die("inject source must be a regular file: %s" % src)
+        os.makedirs(os.path.dirname(os.path.join(dest, rel)), exist_ok=True)
+        shutil.copyfile(src, os.path.join(dest, rel)); injected[rel] = sha(open(src, "rb").read())
+    files = walk(dest)
+    if "<SYMLINK>" in files.values():
+        die("workspace holds a symlink after the build: refused")
+    os.makedirs(MANIFESTS, mode=0o700, exist_ok=True)
+    mpath = os.path.join(MANIFESTS, a.role + ".json")
+    json.dump({"role": a.role, "rev": rev, "built_at": datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None).isoformat(timespec="seconds") + "Z", "dest": dest,
+               "archive_paths": used, "files": files, "injected": injected}, open(mpath, "w"), indent=1)
+    if injected:
+        inj_dir = mpath[:-5] + ".injected"; shutil.rmtree(inj_dir, ignore_errors=True)
+        for rel in injected:
+            os.makedirs(os.path.dirname(os.path.join(inj_dir, rel)), exist_ok=True); shutil.copyfile(os.path.join(dest, rel), os.path.join(inj_dir, rel))
+    print("built %s: %d files at %s from %s; manifest %s" % (a.role, len(files), dest, rev[:12], mpath))
+
+
+def load_manifest(role):
+    try:
+        return json.load(open(os.path.join(MANIFESTS, role + ".json")))
+    except Exception as e:
+        die("no manifest for %s: %r" % (role, e))
+
+
+def baseline(man, tmp):
+    archive_into(man["rev"], man["archive_paths"], tmp)
+    inj_dir = os.path.join(MANIFESTS, man["role"] + ".injected")
+    for rel in man.get("injected", {}):
+        os.makedirs(os.path.dirname(os.path.join(tmp, rel)), exist_ok=True); shutil.copyfile(os.path.join(inj_dir, rel), os.path.join(tmp, rel))
+    return walk(tmp)
+
+
+def rel_roots(r, key):
+    ws = os.path.realpath(r["workspace"])
+    out = []
+    for p in r.get(key, []):
+        rp = os.path.realpath(p)
+        if rp == ws or rp.startswith(ws + os.sep):
+            out.append(os.path.relpath(rp, ws))
+    return out
+
+
+def within(rel, roots):
+    return any(rel == x or rel.startswith(x + os.sep) for x in roots)
+
+
+def classify(role):
+    r = load_role(role); man = load_manifest(role); ws = man["dest"]
+    wr, dn, dw = rel_roots(r, "write_roots"), rel_roots(r, "deny"), rel_roots(r, "deny_write")
+    tmp = tempfile.mkdtemp(prefix="sbws_base_")
+    try:
+        base = baseline(man, tmp); cur = walk(ws)
+        added = sorted(set(cur) - set(base)); deleted = sorted(set(base) - set(cur))
+        modified = sorted(k for k in set(cur) & set(base) if cur[k] != base[k])
+        accepted, rejected = [], []
+        for rel in added + modified:
+            kind = "added" if rel in added else "modified"; why = None
+            if cur[rel] == "<SYMLINK>": why = "symlink"
+            elif not within(rel, wr): why = "outside the role's write roots"
+            elif within(rel, dn) or within(rel, dw): why = "path is denied for this role"
+            else:
+                data = open(os.path.join(ws, rel), "rb").read()
+                if len(data) > MAX_BYTES: why = "larger than 1 MiB"
+                elif b"\0" in data: why = "binary (NUL byte)"
+                else:
+                    try: data.decode("utf-8")
+                    except UnicodeDecodeError: why = "not valid UTF-8"
+            (rejected if why else accepted).append((kind, rel, why))
+        return man, ws, tmp, base, accepted, rejected, deleted
+    except BaseException:
+        shutil.rmtree(tmp, ignore_errors=True); raise
+
+
+def make_patch(ws, tmp, base, accepted):
+    out = []
+    for kind, rel, _ in accepted:
+        new = open(os.path.join(ws, rel), encoding="utf-8").read().splitlines(keepends=True)
+        old = open(os.path.join(tmp, rel), encoding="utf-8", errors="replace").read().splitlines(keepends=True) if kind == "modified" else []
+        out.append("diff --git a/%s b/%s\n" % (rel, rel))
+        if kind == "added": out.append("new file mode 100644\n")
+        body = list(difflib.unified_diff(old, new, "/dev/null" if kind == "added" else "a/" + rel, "b/" + rel))
+        out += [l if l.endswith("\n") else l + "\n\\ No newline at end of file\n" for l in body]
+    return "".join(out)
+
+
+def status(a):
+    man, ws, tmp, base, acc, rej, dele = classify(a.role)
+    shutil.rmtree(tmp, ignore_errors=True)
+    print("%s @ %s: accepted %d, rejected %d, deleted %d" % (a.role, man["rev"][:12], len(acc), len(rej), len(dele)))
+    for k, rel, why in acc: print("  ACCEPT %-8s %s" % (k, rel))
+    for k, rel, why in rej: print("  REJECT %-8s %s (%s)" % (k, rel, why))
+    for rel in dele: print("  DELETED %s (never in the patch)" % rel)
+
+
+def collect(a):
+    man, ws, tmp, base, acc, rej, dele = classify(a.role)
+    try:
+        out = os.path.join(COLLECTED, "%s-%s" % (a.role, datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None).strftime("%Y%m%dT%H%M%SZ")))
+        os.makedirs(out, exist_ok=True)
+        patch = make_patch(ws, tmp, base, acc)
+        open(os.path.join(out, "patch.diff"), "w").write(patch)
+        json.dump({"role": a.role, "rev": man["rev"], "accepted": [x[:2] for x in acc], "rejected": rej, "deleted": dele}, open(os.path.join(out, "accepted.json"), "w"), indent=1)
+        lines = ["role %s, revision %s, workspace %s" % (a.role, man["rev"], ws), "accepted %d, rejected %d, deleted %d" % (len(acc), len(rej), len(dele))]
+        lines += ["ACCEPT %s %s" % (k, rel) for k, rel, _ in acc] + ["REJECT %s %s (%s)" % (k, rel, why) for k, rel, why in rej] + ["DELETED %s (not in the patch)" % rel for rel in dele]
+        check = ""
+        if a.check_against:
+            wt = os.path.realpath(a.check_against)
+            if any(wt == p or wt.startswith(p + os.sep) for p in PROTECTED): die("refusing to check against a protected checkout: %s" % wt)
+            if acc:
+                p = subprocess.run(["git", "-C", wt, "apply", "--check", os.path.join(out, "patch.diff")], capture_output=True, text=True)
+                check = "git apply --check in %s: %s" % (wt, "OK" if p.returncode == 0 else "FAILED " + p.stderr.strip()[:300])
+                lines.append(check)
+        open(os.path.join(out, "report.txt"), "w").write("\n".join(lines) + "\n")
+        print("\n".join(lines)); print("written to", out)
+        sys.exit(1 if rej or (check and "FAILED" in check) else 0)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def main():
+    ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest="cmd", required=True)
+    b = sub.add_parser("build"); b.add_argument("role"); b.add_argument("--rev", default="origin/main"); b.add_argument("--dest"); b.add_argument("--force", action="store_true"); b.add_argument("--inject", action="append")
+    s = sub.add_parser("status"); s.add_argument("role")
+    c = sub.add_parser("collect"); c.add_argument("role"); c.add_argument("--check-against")
+    a = ap.parse_args()
+    {"build": build, "status": status, "collect": collect}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()

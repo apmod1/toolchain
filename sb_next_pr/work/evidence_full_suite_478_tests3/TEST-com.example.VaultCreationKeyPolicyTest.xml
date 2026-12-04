@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.VaultCreationKeyPolicyTest" tests="24" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:07:48.372Z" hostname="Ubuntu" time="4.803">
+  <properties/>
+  <testcase name="pin - a refusal at the new vault's keys keeps the wrapping key, which was verified" classname="com.example.VaultCreationKeyPolicyTest" time="0.447"/>
+  <testcase name="after a refusal the retry generates a fresh wrapping key instead of reusing the refused one" classname="com.example.VaultCreationKeyPolicyTest" time="0.261"/>
+  <testcase name="the software refusal says what the KeyStore reported and the accepted levels, and does not claim what the device can do" classname="com.example.VaultCreationKeyPolicyTest" time="0.038"/>
+  <testcase name="a new vault is refused with its own message when the key level cannot be verified" classname="com.example.VaultCreationKeyPolicyTest" time="0.055"/>
+  <testcase name="an UNKNOWN level for the new vault's keys is refused as an internal error and the prepared keys are deleted" classname="com.example.VaultCreationKeyPolicyTest" time="0.24"/>
+  <testcase name="an UNKNOWN wrapping-key level is refused as an internal error, creates nothing and is never called software-backed" classname="com.example.VaultCreationKeyPolicyTest" time="0.037"/>
+  <testcase name="a new vault refused because the wrapping key cannot be verified removes that key" classname="com.example.VaultCreationKeyPolicyTest" time="0.03"/>
+  <testcase name="pin - rotating the password of an existing vault keeps its wrapping key" classname="com.example.VaultCreationKeyPolicyTest" time="0.492"/>
+  <testcase name="a failing removal does not replace the refusal, and the next refusal removes the key" classname="com.example.VaultCreationKeyPolicyTest" time="0.043"/>
+  <testcase name="rotating the password of an existing vault is never refused because of the key level" classname="com.example.VaultCreationKeyPolicyTest" time="0.523"/>
+  <testcase name="the policy is an allowlist - only a verified StrongBox or TEE level counts as hardware" classname="com.example.VaultCreationKeyPolicyTest" time="0.03"/>
+  <testcase name="the unverifiable refusal at the wrapping key is the exact plain text and promises no retry" classname="com.example.VaultCreationKeyPolicyTest" time="0.049"/>
+  <testcase name="an existing vault whose key reads as software still unlocks" classname="com.example.VaultCreationKeyPolicyTest" time="0.358"/>
+  <testcase name="a new vault refused because the wrapping key reads as software removes that key" classname="com.example.VaultCreationKeyPolicyTest" time="0.03"/>
+  <testcase name="pin - a verified wrapping key is adopted by the vault creation, not replaced" classname="com.example.VaultCreationKeyPolicyTest" time="0.227"/>
+  <testcase name="the keys the new vault will use are checked too, not only the wrapping key" classname="com.example.VaultCreationKeyPolicyTest" time="0.389"/>
+  <testcase name="a new vault on keys that report a secure but unspecified level is refused, not accepted as a trusted environment" classname="com.example.VaultCreationKeyPolicyTest" time="0.06"/>
+  <testcase name="the wrapping key is checked on its own - a software wrapping key is refused even when the new vault's keys are hardware" classname="com.example.VaultCreationKeyPolicyTest" time="0.052"/>
+  <testcase name="the sealer reads the level of an existing rate-limit key and reports a missing or uninspectable one as unverifiable" classname="com.example.VaultCreationKeyPolicyTest" time="0.101"/>
+  <testcase name="a new vault is refused on a software-only keystore and nothing is left behind" classname="com.example.VaultCreationKeyPolicyTest" time="0.509"/>
+  <testcase name="the wrapping key is checked on its own - an unverifiable wrapping key is refused even when the new vault's keys are hardware" classname="com.example.VaultCreationKeyPolicyTest" time="0.059"/>
+  <testcase name="the unverifiable refusal at the new vault's keys is the same exact text and promises no retry" classname="com.example.VaultCreationKeyPolicyTest" time="0.413"/>
+  <testcase name="a new vault on a platform that cannot tell the security level is refused as unverifiable, not as software" classname="com.example.VaultCreationKeyPolicyTest" time="0.066"/>
+  <testcase name="a TEE-backed keystore is accepted" classname="com.example.VaultCreationKeyPolicyTest" time="0.278"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

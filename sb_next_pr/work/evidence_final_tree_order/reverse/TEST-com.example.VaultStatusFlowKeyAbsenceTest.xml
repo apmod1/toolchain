@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.VaultStatusFlowKeyAbsenceTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-02T01:40:25.378Z" hostname="Ubuntu" time="2.571">
+  <properties/>
+  <testcase name="T6b - the repository's getHardwareBackingLevel with an existing key returns the sealer's level and leaves the same key present" classname="com.example.VaultStatusFlowKeyAbsenceTest" time="0.263"/>
+  <testcase name="T3 - with a created vault, collecting the status flow leaves the key present and the status configured" classname="com.example.VaultStatusFlowKeyAbsenceTest" time="1.089"/>
+  <testcase name="T1 - with no vault and no wrapping key, collecting the status flow leaves the key absent and the status not configured" classname="com.example.VaultStatusFlowKeyAbsenceTest" time="0.138"/>
+  <testcase name="T6a - the repository's getHardwareBackingLevel with no key returns UNKNOWN and leaves the key absent" classname="com.example.VaultStatusFlowKeyAbsenceTest" time="0.083"/>
+  <testcase name="T4 - with a key and no vault, collecting the status flow leaves the key present, the status not configured and reports the key's level" classname="com.example.VaultStatusFlowKeyAbsenceTest" time="0.126"/>
+  <testcase name="T2 - after a created vault is cleared, collecting the status flow leaves the key absent and the status not configured" classname="com.example.VaultStatusFlowKeyAbsenceTest" time="0.472"/>
+  <testcase name="T5 - with a created vault whose key was deleted from the KeyStore, collecting the status flow leaves the key absent and the status configured" classname="com.example.VaultStatusFlowKeyAbsenceTest" time="0.359"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Exception in thread "DefaultDispatcher-worker-1 @coroutine#2" java.nio.file.NoSuchFileException: /tmp/junit4354516584980405010/junit8300857944843388780
+	at java.base/sun.nio.fs.UnixException.translateToIOException(UnixException.java:92)
+	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:106)
+	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:111)
+	at java.base/sun.nio.fs.UnixFileSystemProvider.createDirectory(UnixFileSystemProvider.java:462)
+	at java.base/java.nio.file.Files.createDirectory(Files.java:700)
+	at java.base/java.nio.file.TempFileHelper.create(TempFileHelper.java:134)
+	at java.base/java.nio.file.TempFileHelper.createTempDirectory(TempFileHelper.java:171)
+	at java.base/java.nio.file.Files.createTempDirectory(Files.java:977)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.rules.TemporaryFolder.createTemporaryFolderWithNioApi(TemporaryFolder.java:265)
+	at org.junit.rules.TemporaryFolder.createTemporaryFolderIn(TemporaryFolder.java:237)
+	at org.junit.rules.TemporaryFolder.newFolder(TemporaryFolder.java:232)
+	at com.example.VaultStatusFlowKeyAbsenceTest.setUp$lambda$0(VaultStatusFlowKeyAbsenceTest.kt:64)
+	at androidx.datastore.preferences.core.PreferenceDataStoreFactory$create$delegate$1.invoke(PreferenceDataStoreFactory.jvmAndroid.kt:63)
+	at androidx.datastore.preferences.core.PreferenceDataStoreFactory$create$delegate$1.invoke(PreferenceDataStoreFactory.jvmAndroid.kt:60)
+	at androidx.datastore.core.FileStorage.createConnection(FileStorage.kt:48)
+	at androidx.datastore.core.DataStoreImpl$storageConnectionDelegate$1.invoke(DataStoreImpl.kt:181)
+	at androidx.datastore.core.DataStoreImpl$storageConnectionDelegate$1.invoke(DataStoreImpl.kt:180)
+	at kotlin.SynchronizedLazyImpl.getValue(LazyJVM.kt:86)
+	at androidx.datastore.core.DataStoreImpl.getStorageConnection$datastore_core_release(DataStoreImpl.kt:183)
+	at androidx.datastore.core.DataStoreImpl$coordinator$2.invoke(DataStoreImpl.kt:184)
+	at androidx.datastore.core.DataStoreImpl$coordinator$2.invoke(DataStoreImpl.kt:184)
+	at kotlin.SynchronizedLazyImpl.getValue(LazyJVM.kt:86)
+	at androidx.datastore.core.DataStoreImpl.getCoordinator(DataStoreImpl.kt:184)
+	at androidx.datastore.core.DataStoreImpl.readAndInitOrPropagateAndThrowFailure(DataStoreImpl.kt:264)
+	at androidx.datastore.core.DataStoreImpl.access$readAndInitOrPropagateAndThrowFailure(DataStoreImpl.kt:48)
+	at androidx.datastore.core.DataStoreImpl$readState$2.invokeSuspend(DataStoreImpl.kt:218)
+	at androidx.datastore.core.DataStoreImpl$readState$2.invoke(DataStoreImpl.kt)
+	at androidx.datastore.core.DataStoreImpl$readState$2.invoke(DataStoreImpl.kt)
+	at kotlinx.coroutines.intrinsics.UndispatchedKt.startUndspatched(Undispatched.kt:66)
+	at kotlinx.coroutines.intrinsics.UndispatchedKt.startUndispatchedOrReturn(Undispatched.kt:43)
+	at kotlinx.coroutines.BuildersKt__Builders_commonKt.withContext(Builders.common.kt:165)
+	at kotlinx.coroutines.BuildersKt.withContext(Unknown Source)
+	at androidx.datastore.core.DataStoreImpl.readState(DataStoreImpl.kt:211)
+	at androidx.datastore.core.DataStoreImpl.access$readState(DataStoreImpl.kt:48)
+	at androidx.datastore.core.DataStoreImpl$data$1.invokeSuspend(DataStoreImpl.kt:72)
+	at androidx.datastore.core.DataStoreImpl$data$1.invoke(DataStoreImpl.kt)
+	at androidx.datastore.core.DataStoreImpl$data$1.invoke(DataStoreImpl.kt)
+	at kotlinx.coroutines.flow.SafeFlow.collectSafely(Builders.kt:57)
+	at kotlinx.coroutines.flow.AbstractFlow.collect(Flow.kt:226)
+	at kotlinx.coroutines.flow.FlowKt__ReduceKt.first(Reduce.kt:196)
+	at kotlinx.coroutines.flow.FlowKt.first(Unknown Source)
+	at com.example.crypto.SecureVaultRepository$4.invokeSuspend(SecureVaultRepository.kt:425)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
+	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:820)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [CoroutineId(2), "coroutine#2":StandaloneCoroutine{Cancelling}@712fe3f3, Dispatchers.IO]
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+]]></system-err>
+</testsuite>

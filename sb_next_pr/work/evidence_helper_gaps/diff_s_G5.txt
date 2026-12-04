@@ -1,0 +1,4 @@
+118c118
+<                 if (alive.isNotEmpty()) {
+---
+>                 if (false) {

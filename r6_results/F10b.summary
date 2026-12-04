@@ -1,0 +1,5 @@
+run 1: tests=9 caught_by=1 lockVault zeroes the key copies of an in-flight encrypt before it retu
+run 2: tests=9 caught_by=1 lockVault zeroes the key copies of an in-flight encrypt before it retu
+run 3: tests=9 caught_by=1 lockVault zeroes the key copies of an in-flight encrypt before it retu
+run 4: tests=9 caught_by=1 lockVault zeroes the key copies of an in-flight encrypt before it retu
+DONE

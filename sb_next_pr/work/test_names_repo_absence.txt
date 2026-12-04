@@ -1,0 +1,4 @@
+VaultStatusFlowKeyAbsenceTest
+  T1 - with no vault and no wrapping key, collecting the status flow leaves the key absent and the status not configured
+  T2 - after a created vault is cleared, collecting the status flow leaves the key absent and the status not configured
+  T3 - with a created vault, collecting the status flow leaves the key present and the status configured

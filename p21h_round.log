@@ -1,0 +1,7 @@
+fixed#1: tests=6 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+H1#1: tests=6 failing=2 ['P2_1 - no production mutable function-typed property outsi', 'P2_1 - no production identifier is named as a test hook'] (compile_error=False) | restored=yes residue=none cached=False
+H2#1: tests=6 failing=1 ['P2_1 - no production mutable function-typed property outsi'] (compile_error=False) | restored=yes residue=none cached=False
+H3#1: tests=6 failing=1 ['P2_1 - no production mutable function-typed property outsi'] (compile_error=False) | restored=yes residue=none cached=False
+H4#1: tests=6 failing=1 ['P2_1 - no production mutable function-typed property outsi'] (compile_error=False) | restored=yes residue=none cached=False
+H5#1: tests=6 failing=1 ['P2_1 - no production identifier is named as a test hook'] (compile_error=False) | restored=yes residue=none cached=False
+driver exit 0

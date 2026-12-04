@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.SensitiveStateGapTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-23T02:07:17.378Z" hostname="Ubuntu" time="0.804">
+  <properties/>
+  <testcase name="T11 - two rapid lockVault calls conflate in StateFlow yet a late observer still sees the later sequence and older requests stay dead" classname="com.example.SensitiveStateGapTest" time="0.216"/>
+  <testcase name="T26 - plaintext and passphrases never reach DataStore, anchor prefs, clipboard, logs or app files while peeks are open" classname="com.example.SensitiveStateGapTest" time="0.584"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

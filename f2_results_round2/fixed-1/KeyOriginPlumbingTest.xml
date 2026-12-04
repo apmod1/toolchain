@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.KeyOriginPlumbingTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-11-22T04:47:30.164Z" hostname="Ubuntu" time="14.056">
+  <properties/>
+  <testcase name="follow-up F2 Compose - a key, Backspace and Enter carry the origin of the state that was rendered" classname="com.example.KeyOriginPlumbingTest" time="13.307"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

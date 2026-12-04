@@ -1,0 +1,14 @@
+docs: correct the P13 entries after a fact check against git and the artifacts
+
+A dated paragraph at the end of 12.13. The ci branch forks from f34bafa and does not
+contain the result paragraph; the commit id of the run, the 489 distinct tests and
+the earlier kill by the second B3 test are not verifiable from the artifacts or the
+committed text; "earlier text is unchanged" means no line deleted but five lines
+changed in place by dated notes; the "checked by script" claim rests on a script that
+reads a working tree; the freeze file was already in the tooling commit; the workflow
+also has workflow_dispatch and a stale header comment. Earlier text is unchanged.
+No code changes.
+
+Authorship: Claude co-wrote this commit. The earlier commit aee61b5, already in the repository history, was co-written by OpenAI models (Sol and Astra).
+
+Co-Authored by Claude

@@ -1,0 +1,25 @@
+test: label the teardown helper guarantee tests H1 to H6 instead of G1 to G6
+
+TearDownKeyStateGuaranteesTest numbered its tests G1 to G6, the same labels that
+AdoptionAfterFailedCommitTest (G1, G1b, G2, G3, G5) and DiscardNeverForConfiguredVaultTest
+(G4) already use for other tests, so a reader could take one family for the other. The
+helper tests are now H1 to H6 (H for helper); the two tests that were G3 are both H3.
+Test names and comments only: 14 lines, each a test name or a comment line, checked by
+script; no code, assertion, string literal or import changes. The worker names inside the
+tests keep their lowercase g1 to g5 prefixes.
+
+Mapping (old -> new): G1 -> H1 (opens every gate), G2 -> H2 (interrupts every worker),
+G3 -> H3 (joins workers; two tests, gate release and interrupt release), G4 -> H4 (a
+never-started worker does not make the helper throw), G5 -> H5 (an alive worker makes
+the helper throw and skips the key deletion), G6 -> H6 (the helper's own delete
+failure is rethrown after the provider is reinstalled). The G labels of
+AdoptionAfterFailedCommitTest (the pending-adoption flag tests) and of
+DiscardNeverForConfiguredVaultTest are unchanged. The result files of mutation round
+4b, run on commit 51a0cfd before this rename, cite the old names G1 to G6.
+
+Run alone: 7 tests, 0 failures. Full uncached suite: 491 executions, 489 distinct,
+0 failures, 0 errors, 0 skipped (counted from the result XML).
+
+Authorship: Claude co-wrote this commit. The earlier commit aee61b5, already in the repository history, was co-written by OpenAI models (Sol and Astra).
+
+Co-Authored by Claude

@@ -1,0 +1,5 @@
+BASE_unmutated PASSED 0 []
+H4_msg_and_flag KILLED 4 ['AUTH-LOCK decrypt CK1 - a lock after the derived keys are re', 'AUTH-LOCK decrypt CK2 - a lock before the unseal does not co', 'AUTH-LOCK decrypt CK2 - a lock after the derived keys are re']
+H4c_msg_only KILLED 4 ['AUTH-LOCK decrypt CK1 - a lock after the derived keys are re', 'AUTH-LOCK decrypt CK2 - a lock before the unseal does not co', 'AUTH-LOCK decrypt CK2 - a lock after the derived keys are re']
+H4d_flag_only KILLED 4 ['AUTH-LOCK decrypt CK1 - a lock after the derived keys are re', 'AUTH-LOCK decrypt CK2 - a lock before the unseal does not co', 'AUTH-LOCK decrypt CK2 - a lock after the derived keys are re']
+restored True

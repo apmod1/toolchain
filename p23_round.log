@@ -1,0 +1,10 @@
+fixed#1: tests=5 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+T1#1: tests=5 failing=2 ['the key protection warning says so when the level could no', 'an inspection that fails is reported as unverifiable, not '] (compile_error=False) | restored=yes residue=none cached=False
+T1b#1: tests=5 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+T2#1: tests=5 failing=1 ['the key protection warning says so when the level could no'] (compile_error=False) | restored=yes residue=none cached=False
+T3#1: tests=5 failing=1 ['the hardware key storage checklist is done only for a veri'] (compile_error=False) | restored=yes residue=none cached=False
+T3b#1: tests=5 failing=1 ['the hardware key storage checklist is done only for a veri'] (compile_error=False) | restored=yes residue=none cached=False
+T5#1: tests=5 failing=1 ['the hardware key storage checklist is done only for a veri'] (compile_error=False) | restored=yes residue=none cached=False
+T4#1: tests=5 failing=1 ['use time is report-only - an existing vault whose key cann'] (compile_error=False) | restored=yes residue=none cached=False
+T4b#1: tests=5 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+driver exit 0

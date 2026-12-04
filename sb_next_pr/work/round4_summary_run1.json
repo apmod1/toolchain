@@ -1,0 +1,1839 @@
+{
+ "parts": {
+  "A": {
+   "total": 34,
+   "groups": {
+    "1": [
+     "m03",
+     "m12",
+     "m14",
+     "m16",
+     "m20",
+     "m22",
+     "m23",
+     "m24",
+     "m29",
+     "m30"
+    ],
+    "2": [],
+    "3": [],
+    "4": [
+     "m01",
+     "m02",
+     "m04",
+     "m05",
+     "m06",
+     "m07",
+     "m08",
+     "m09",
+     "m10",
+     "m11",
+     "m13",
+     "m15",
+     "m17",
+     "m18",
+     "m19",
+     "m21",
+     "m25",
+     "m26",
+     "m27",
+     "m28",
+     "m31",
+     "m32",
+     "m33",
+     "m34"
+    ]
+   },
+   "failed_in_teardown": [
+    "m03"
+   ],
+   "timeout": [],
+   "timeout_full_reruns": {},
+   "flaky_unresolved": [],
+   "invalid": [],
+   "with_infra_reruns": {},
+   "incomplete_or_missing": [],
+   "equation": "10 + 0 + 0 + 24 + 0 + 0 = 34"
+  },
+  "B": {
+   "total": 4,
+   "groups": {
+    "1": [
+     "M19"
+    ],
+    "2": [],
+    "3": [],
+    "4": [
+     "P06_pending_kept_for_new_key",
+     "D04_discard_pending_kept",
+     "F02_generation_failure_sets_pending"
+    ]
+   },
+   "failed_in_teardown": [],
+   "timeout": [],
+   "timeout_full_reruns": {},
+   "flaky_unresolved": [],
+   "invalid": [],
+   "with_infra_reruns": {},
+   "incomplete_or_missing": [],
+   "equation": "1 + 0 + 0 + 3 + 0 + 0 = 4"
+  },
+  "C": {
+   "total": 24,
+   "groups": {
+    "1": [],
+    "2": [
+     "S01_inspect_creates_key",
+     "S02_level_getter_prepares",
+     "S03_unlocked_getter_prepares",
+     "S04_warning_getter_prepares",
+     "S05_absent_reads_unverifiable",
+     "S06_inspect_deletes_legacy",
+     "S07_inspect_adopts",
+     "S08_inspect_discards_unadopted",
+     "S09_wipe_keeps_wrapping_key",
+     "S10_wipe_recreates_key",
+     "S11_no_absent_guard_in_status",
+     "R01_status_prepares_key",
+     "R02_status_prepares_when_unconfigured",
+     "R03_configured_requires_key",
+     "R04_level_unknown_when_unconfigured",
+     "R05_wipe_skips_key_deletion",
+     "R06_wipe_prepares_key_after",
+     "R07_wipe_deletes_keys_first",
+     "R08_init_warms_key",
+     "R09_init_sweeps_keys_on_empty_store",
+     "R10_public_level_prepares",
+     "R12_status_drops_stale_key_when_unconfigured"
+    ],
+    "3": [
+     "S12_discard_ignores_marker",
+     "R11_creation_discards_checked_key"
+    ],
+    "4": []
+   },
+   "failed_in_teardown": [],
+   "timeout": [],
+   "timeout_full_reruns": {},
+   "flaky_unresolved": [],
+   "invalid": [],
+   "with_infra_reruns": {},
+   "incomplete_or_missing": [],
+   "equation": "0 + 22 + 2 + 0 + 0 + 0 = 24"
+  }
+ },
+ "rows": [
+  {
+   "id": "m01",
+   "part": "A",
+   "description": "gates are never opened",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m02",
+   "part": "A",
+   "description": "only the first gate is opened",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m03",
+   "part": "A",
+   "description": "openOthers() is never called",
+   "runs": 1,
+   "group": 1,
+   "label": "failed in teardown",
+   "killing_tests": [
+    "KeyFailureReportingTest > deleteRateLimitBucketKeys with a failing first delete still deletes the other key and reports the failure",
+    "KeyFailureReportingTest > retireOlderRateLimitKeys reports a failed delete of an older generation and still removes the other older ones",
+    "ProtectionStatusCommitFailureTest > a removal that fails does not mask the commit failure and leaves the key in the KeyStore unrecorded and without the unadopted marker - no preferences view",
+    "TearDownKeyStateTest > an exception from the openOthers step is rethrown and the provider is reinstalled"
+   ],
+   "new_tests_killing": [
+    "TearDownKeyStateTest > an exception from the openOthers step is rethrown and the provider is reinstalled"
+   ],
+   "failed_in_teardown": true,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "m04",
+   "part": "A",
+   "description": "gates and openOthers run only after the join (too late, gates stay closed while joining)",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m05",
+   "part": "A",
+   "description": "workers are never interrupted",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m06",
+   "part": "A",
+   "description": "only the first worker is interrupted",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m07",
+   "part": "A",
+   "description": "interrupt uses thread.interrupt() unconditionally (candidate equivalent)",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m08",
+   "part": "A",
+   "description": "interrupt and join merged into one loop (each worker interrupted then joined before the next is interrupted)",
+   "runs": 2,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived",
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED",
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED",
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m09",
+   "part": "A",
+   "description": "workers are never joined",
+   "runs": 2,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived",
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED",
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED",
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m10",
+   "part": "A",
+   "description": "JOIN_MILLIS bound shortened to 1 ms",
+   "runs": 2,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived",
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED",
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED",
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m11",
+   "part": "A",
+   "description": "join uses Worker.join (which re-interrupts) instead of Thread.join (candidate near-equivalent)",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m12",
+   "part": "A",
+   "description": "a single worker still alive is tolerated (threshold > 1)",
+   "runs": 1,
+   "group": 1,
+   "label": "",
+   "killing_tests": [
+    "TearDownKeyStateTest > a worker blocked on a held monitor makes the helper throw an AssertionError naming it and the provider is reinstalled"
+   ],
+   "new_tests_killing": [
+    "TearDownKeyStateTest > a worker blocked on a held monitor makes the helper throw an AssertionError naming it and the provider is reinstalled"
+   ],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "m13",
+   "part": "A",
+   "description": "alive test uses !finished instead of isAlive",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m14",
+   "part": "A",
+   "description": "failure message no longer names the worker",
+   "runs": 1,
+   "group": 1,
+   "label": "",
+   "killing_tests": [
+    "TearDownKeyStateTest > a worker blocked on a held monitor makes the helper throw an AssertionError naming it and the provider is reinstalled"
+   ],
+   "new_tests_killing": [
+    "TearDownKeyStateTest > a worker blocked on a held monitor makes the helper throw an AssertionError naming it and the provider is reinstalled"
+   ],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "m15",
+   "part": "A",
+   "description": "alive worker is only recorded as the failure, the delete still runs",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m16",
+   "part": "A",
+   "description": "wrapping key delete is dropped",
+   "runs": 1,
+   "group": 1,
+   "label": "",
+   "killing_tests": [
+    "PendingAdoptionFlagSurvivesProviderResetTest > a failed adoption commit followed by tearDownKeyState leaves the next seal under a planted adopted key without a commit",
+    "PendingAdoptionLeakProbeTest > a seal under a planted key with adopted status preferences makes no commit"
+   ],
+   "new_tests_killing": [
+    "PendingAdoptionFlagSurvivesProviderResetTest > a failed adoption commit followed by tearDownKeyState leaves the next seal under a planted adopted key without a commit",
+    "PendingAdoptionLeakProbeTest > a seal under a planted key with adopted status preferences makes no commit"
+   ],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "m17",
+   "part": "A",
+   "description": "delete runs before the workers are interrupted and joined",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m18",
+   "part": "A",
+   "description": "delete runs before the alive check",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m19",
+   "part": "A",
+   "description": "reinstall moved out of finally, after the try (candidate equivalent: inner catch takes every Throwable)",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m20",
+   "part": "A",
+   "description": "reinstall moved out of finally AND inner catch narrowed to Exception (reinstall skipped when an Error is thrown)",
+   "runs": 1,
+   "group": 1,
+   "label": "",
+   "killing_tests": [
+    "TearDownKeyStateTest > a worker blocked on a held monitor makes the helper throw an AssertionError naming it and the provider is reinstalled"
+   ],
+   "new_tests_killing": [
+    "TearDownKeyStateTest > a worker blocked on a held monitor makes the helper throw an AssertionError naming it and the provider is reinstalled"
+   ],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "m21",
+   "part": "A",
+   "description": "inner catch narrowed to Exception, finally kept (candidate equivalent)",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m22",
+   "part": "A",
+   "description": "earlier failure is never rethrown",
+   "runs": 1,
+   "group": 1,
+   "label": "",
+   "killing_tests": [
+    "TearDownKeyStateTest > a worker blocked on a held monitor makes the helper throw an AssertionError naming it and the provider is reinstalled",
+    "TearDownKeyStateTest > an exception from the openOthers step is rethrown and the provider is reinstalled"
+   ],
+   "new_tests_killing": [
+    "TearDownKeyStateTest > a worker blocked on a held monitor makes the helper throw an AssertionError naming it and the provider is reinstalled",
+    "TearDownKeyStateTest > an exception from the openOthers step is rethrown and the provider is reinstalled"
+   ],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "m23",
+   "part": "A",
+   "description": "failure is rethrown inside finally BEFORE the reinstall",
+   "runs": 1,
+   "group": 1,
+   "label": "",
+   "killing_tests": [
+    "TearDownKeyStateTest > a worker blocked on a held monitor makes the helper throw an AssertionError naming it and the provider is reinstalled",
+    "TearDownKeyStateTest > an exception from the openOthers step is rethrown and the provider is reinstalled"
+   ],
+   "new_tests_killing": [
+    "TearDownKeyStateTest > a worker blocked on a held monitor makes the helper throw an AssertionError naming it and the provider is reinstalled",
+    "TearDownKeyStateTest > an exception from the openOthers step is rethrown and the provider is reinstalled"
+   ],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "m24",
+   "part": "A",
+   "description": "reinstall is skipped when a failure was recorded",
+   "runs": 1,
+   "group": 1,
+   "label": "",
+   "killing_tests": [
+    "TearDownKeyStateTest > a worker blocked on a held monitor makes the helper throw an AssertionError naming it and the provider is reinstalled",
+    "TearDownKeyStateTest > an exception from the openOthers step is rethrown and the provider is reinstalled"
+   ],
+   "new_tests_killing": [
+    "TearDownKeyStateTest > a worker blocked on a held monitor makes the helper throw an AssertionError naming it and the provider is reinstalled",
+    "TearDownKeyStateTest > an exception from the openOthers step is rethrown and the provider is reinstalled"
+   ],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "m25",
+   "part": "A",
+   "description": "a failure of the delete call itself is swallowed (try/catch around only that call)",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m26",
+   "part": "A",
+   "description": "delete failure caught separately and recorded into failure (candidate equivalent)",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m27",
+   "part": "A",
+   "description": "delete moved out of the guarded block to after the finally (runs after the reinstall, runs even when a worker is alive, its failure is thrown directly)",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m28",
+   "part": "A",
+   "description": "reinstall moved to the very start (finally left empty)",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m29",
+   "part": "A",
+   "description": "reinstall moved to just before the join (finally left empty)",
+   "runs": 1,
+   "group": 1,
+   "label": "",
+   "killing_tests": [
+    "TearDownKeyStateTest > an exception from the openOthers step is rethrown and the provider is reinstalled"
+   ],
+   "new_tests_killing": [
+    "TearDownKeyStateTest > an exception from the openOthers step is rethrown and the provider is reinstalled"
+   ],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "m30",
+   "part": "A",
+   "description": "reinstall moved to just before the delete (finally left empty; skipped when an earlier step throws)",
+   "runs": 1,
+   "group": 1,
+   "label": "",
+   "killing_tests": [
+    "TearDownKeyStateTest > a worker blocked on a held monitor makes the helper throw an AssertionError naming it and the provider is reinstalled",
+    "TearDownKeyStateTest > an exception from the openOthers step is rethrown and the provider is reinstalled"
+   ],
+   "new_tests_killing": [
+    "TearDownKeyStateTest > a worker blocked on a held monitor makes the helper throw an AssertionError naming it and the provider is reinstalled",
+    "TearDownKeyStateTest > an exception from the openOthers step is rethrown and the provider is reinstalled"
+   ],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "m31",
+   "part": "A",
+   "description": "extra reinstall before the delete, finally reinstall kept",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m32",
+   "part": "A",
+   "description": "delete called with a non-empty first set",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m33",
+   "part": "A",
+   "description": "delete called with a non-empty second set",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m34",
+   "part": "A",
+   "description": "delete called with the same non-empty set in both positions",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "P06_pending_kept_for_new_key",
+   "part": "B",
+   "description": "a newly generated wrapping key no longer resets the pending adoption flag",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": true,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    null
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "D04_discard_pending_kept",
+   "part": "B",
+   "description": "discard does not reset the pending adoption flag",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": true,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    null
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "F02_generation_failure_sets_pending",
+   "part": "B",
+   "description": "a total generation failure sets the pending adoption flag",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": true,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    null
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "M19",
+   "part": "B",
+   "description": "deleteKeysExcept does not clear pendingAdoption",
+   "runs": 1,
+   "group": 1,
+   "label": "",
+   "killing_tests": [
+    "PendingAdoptionFlagSurvivesProviderResetTest > a failed adoption commit followed by tearDownKeyState leaves the next seal under a planted adopted key without a commit",
+    "PendingAdoptionLeakProbeTest > a seal under a planted key with adopted status preferences makes no commit"
+   ],
+   "new_tests_killing": [
+    "PendingAdoptionFlagSurvivesProviderResetTest > a failed adoption commit followed by tearDownKeyState leaves the next seal under a planted adopted key without a commit",
+    "PendingAdoptionLeakProbeTest > a seal under a planted key with adopted status preferences makes no commit"
+   ],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": true,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    null
+   ],
+   "full_rerun_status": [
+    "FAILED"
+   ]
+  },
+  {
+   "id": "S01_inspect_creates_key",
+   "part": "C",
+   "description": "inspectWrappingKey reads the key with getOrCreateKeyLocked(): every getter creates an absent key",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "ReadOnlyKeyInspectionTest > A1 - with no key the getters over the real preferences leave stale metadata exactly as it was",
+    "ReadOnlyKeyInspectionTest > A1 - with no key the getters report UNKNOWN false null and change nothing, whatever stale metadata is stored",
+    "ReadOnlyKeyInspectionTest > A2 - after deleteKeysExcept the same manager reports the absent defaults, also after stale metadata appears, and read nothing back",
+    "ReadOnlyKeyInspectionTest > A2 - after discardUnadoptedWrappingKey the same manager reports the absent defaults, also after stale metadata appears, and read nothing back",
+    "ReadOnlyKeyInspectionTest > A4 - a planted legacy v1 key stays in place after every getter call when the current key exists",
+    "ReadOnlyKeyInspectionTest > A4 - a planted legacy v1 key stays in place after every getter call when there is no current key",
+    "ReadOnlyKeyInspectionTest > A5 - after a restart - metadata that survived a failed clear is not reported as the properties of a key that is gone",
+    "ReadOnlyKeyInspectionTest > A5 - same process - after a failed clear in discard the getters report the absent defaults",
+    "ReadOnlyKeyInspectionTest > T-twomanagers - two managers over one Context see each other's metadata writes through the getters immediately",
+    "VaultStatusFlowKeyAbsenceTest > T1 - with no vault and no wrapping key, collecting the status flow leaves the key absent and the status not configured",
+    "VaultStatusFlowKeyAbsenceTest > T2 - after a created vault is cleared, collecting the status flow leaves the key absent and the status not configured",
+    "VaultStatusFlowKeyAbsenceTest > T5 - with a created vault whose key was deleted from the KeyStore, collecting the status flow leaves the key absent and the status configured",
+    "VaultStatusFlowKeyAbsenceTest > T6a - the repository's getHardwareBackingLevel with no key returns UNKNOWN and leaves the key absent"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "S02_level_getter_prepares",
+   "part": "C",
+   "description": "getHardwareBackingLevel() calls prepareWrappingKey() (creates the key)",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "ReadOnlyKeyInspectionTest > A1 - with no key the getters over the real preferences leave stale metadata exactly as it was",
+    "ReadOnlyKeyInspectionTest > A1 - with no key the getters report UNKNOWN false null and change nothing, whatever stale metadata is stored",
+    "ReadOnlyKeyInspectionTest > A2 - after deleteKeysExcept the same manager reports the absent defaults, also after stale metadata appears, and read nothing back",
+    "ReadOnlyKeyInspectionTest > A2 - after discardUnadoptedWrappingKey the same manager reports the absent defaults, also after stale metadata appears, and read nothing back",
+    "ReadOnlyKeyInspectionTest > A4 - a planted legacy v1 key stays in place after every getter call when the current key exists",
+    "ReadOnlyKeyInspectionTest > A4 - a planted legacy v1 key stays in place after every getter call when there is no current key",
+    "ReadOnlyKeyInspectionTest > A5 - after a restart - metadata that survived a failed clear is not reported as the properties of a key that is gone",
+    "ReadOnlyKeyInspectionTest > A5 - same process - after a failed clear in discard the getters report the absent defaults",
+    "ReadOnlyKeyInspectionTest > T-twomanagers - two managers over one Context see each other's metadata writes through the getters immediately",
+    "VaultStatusFlowKeyAbsenceTest > T1 - with no vault and no wrapping key, collecting the status flow leaves the key absent and the status not configured",
+    "VaultStatusFlowKeyAbsenceTest > T2 - after a created vault is cleared, collecting the status flow leaves the key absent and the status not configured",
+    "VaultStatusFlowKeyAbsenceTest > T5 - with a created vault whose key was deleted from the KeyStore, collecting the status flow leaves the key absent and the status configured",
+    "VaultStatusFlowKeyAbsenceTest > T6a - the repository's getHardwareBackingLevel with no key returns UNKNOWN and leaves the key absent"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "S03_unlocked_getter_prepares",
+   "part": "C",
+   "description": "isUnlockedDeviceRequired() calls prepareWrappingKey() first",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "ReadOnlyKeyInspectionTest > A1 - with no key the getters over the real preferences leave stale metadata exactly as it was",
+    "ReadOnlyKeyInspectionTest > A1 - with no key the getters report UNKNOWN false null and change nothing, whatever stale metadata is stored",
+    "ReadOnlyKeyInspectionTest > A2 - after deleteKeysExcept the same manager reports the absent defaults, also after stale metadata appears, and read nothing back",
+    "ReadOnlyKeyInspectionTest > A2 - after discardUnadoptedWrappingKey the same manager reports the absent defaults, also after stale metadata appears, and read nothing back",
+    "ReadOnlyKeyInspectionTest > A4 - a planted legacy v1 key stays in place after every getter call when the current key exists",
+    "ReadOnlyKeyInspectionTest > A4 - a planted legacy v1 key stays in place after every getter call when there is no current key",
+    "ReadOnlyKeyInspectionTest > A5 - after a restart - metadata that survived a failed clear is not reported as the properties of a key that is gone",
+    "ReadOnlyKeyInspectionTest > A5 - same process - after a failed clear in discard the getters report the absent defaults",
+    "ReadOnlyKeyInspectionTest > T-twomanagers - two managers over one Context see each other's metadata writes through the getters immediately",
+    "VaultStatusFlowKeyAbsenceTest > T1 - with no vault and no wrapping key, collecting the status flow leaves the key absent and the status not configured",
+    "VaultStatusFlowKeyAbsenceTest > T2 - after a created vault is cleared, collecting the status flow leaves the key absent and the status not configured",
+    "VaultStatusFlowKeyAbsenceTest > T5 - with a created vault whose key was deleted from the KeyStore, collecting the status flow leaves the key absent and the status configured"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "S04_warning_getter_prepares",
+   "part": "C",
+   "description": "getKeyProtectionWarning() calls prepareWrappingKey() before inspecting",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "ReadOnlyKeyInspectionTest > A1 - with no key the getters over the real preferences leave stale metadata exactly as it was",
+    "ReadOnlyKeyInspectionTest > A1 - with no key the getters report UNKNOWN false null and change nothing, whatever stale metadata is stored",
+    "ReadOnlyKeyInspectionTest > A2 - after deleteKeysExcept the same manager reports the absent defaults, also after stale metadata appears, and read nothing back",
+    "ReadOnlyKeyInspectionTest > A2 - after discardUnadoptedWrappingKey the same manager reports the absent defaults, also after stale metadata appears, and read nothing back",
+    "ReadOnlyKeyInspectionTest > A4 - a planted legacy v1 key stays in place after every getter call when the current key exists",
+    "ReadOnlyKeyInspectionTest > A4 - a planted legacy v1 key stays in place after every getter call when there is no current key",
+    "ReadOnlyKeyInspectionTest > A5 - after a restart - metadata that survived a failed clear is not reported as the properties of a key that is gone",
+    "ReadOnlyKeyInspectionTest > A5 - same process - after a failed clear in discard the getters report the absent defaults",
+    "ReadOnlyKeyInspectionTest > T-twomanagers - two managers over one Context see each other's metadata writes through the getters immediately",
+    "VaultStatusFlowKeyAbsenceTest > T1 - with no vault and no wrapping key, collecting the status flow leaves the key absent and the status not configured",
+    "VaultStatusFlowKeyAbsenceTest > T2 - after a created vault is cleared, collecting the status flow leaves the key absent and the status not configured",
+    "VaultStatusFlowKeyAbsenceTest > T5 - with a created vault whose key was deleted from the KeyStore, collecting the status flow leaves the key absent and the status configured"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "S05_absent_reads_unverifiable",
+   "part": "C",
+   "description": "an absent key reports UNVERIFIABLE instead of UNKNOWN",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "ReadOnlyKeyInspectionTest > A1 - with no key the getters over the real preferences leave stale metadata exactly as it was",
+    "ReadOnlyKeyInspectionTest > A1 - with no key the getters report UNKNOWN false null and change nothing, whatever stale metadata is stored",
+    "ReadOnlyKeyInspectionTest > A2 - after deleteKeysExcept the same manager reports the absent defaults, also after stale metadata appears, and read nothing back",
+    "ReadOnlyKeyInspectionTest > A2 - after discardUnadoptedWrappingKey the same manager reports the absent defaults, also after stale metadata appears, and read nothing back",
+    "ReadOnlyKeyInspectionTest > A5 - after a restart - metadata that survived a failed clear is not reported as the properties of a key that is gone",
+    "ReadOnlyKeyInspectionTest > A5 - same process - after a failed clear in discard the getters report the absent defaults",
+    "ReadOnlyKeyInspectionTest > T-twomanagers - two managers over one Context see each other's metadata writes through the getters immediately",
+    "VaultStatusFlowKeyAbsenceTest > T6a - the repository's getHardwareBackingLevel with no key returns UNKNOWN and leaves the key absent"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "S06_inspect_deletes_legacy",
+   "part": "C",
+   "description": "inspectWrappingKey removes the legacy v1 key (as the creation path does)",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "ReadOnlyKeyInspectionTest > A4 - a planted legacy v1 key stays in place after every getter call when the current key exists",
+    "ReadOnlyKeyInspectionTest > A4 - a planted legacy v1 key stays in place after every getter call when there is no current key"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "S07_inspect_adopts",
+   "part": "C",
+   "description": "inspectWrappingKey commits the adoption marker (a read writes the metadata preferences)",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "ReadOnlyKeyInspectionTest > A1 - with no key the getters over the real preferences leave stale metadata exactly as it was",
+    "ReadOnlyKeyInspectionTest > A1 - with no key the getters report UNKNOWN false null and change nothing, whatever stale metadata is stored",
+    "ReadOnlyKeyInspectionTest > A2 - after deleteKeysExcept the same manager reports the absent defaults, also after stale metadata appears, and read nothing back",
+    "ReadOnlyKeyInspectionTest > A2 - after discardUnadoptedWrappingKey the same manager reports the absent defaults, also after stale metadata appears, and read nothing back",
+    "ReadOnlyKeyInspectionTest > A3 - a StrongBox key reports STRONGBOX, the stored binding and no warning",
+    "ReadOnlyKeyInspectionTest > A3 - a TEE key reports TRUSTED_ENVIRONMENT, the stored binding and no warning",
+    "ReadOnlyKeyInspectionTest > A3 - a key whose KeyInfo cannot be read reports UNVERIFIABLE with a warning that says so",
+    "ReadOnlyKeyInspectionTest > A3 - a software key reports SOFTWARE with a non-null warning that contains the word software",
+    "ReadOnlyKeyInspectionTest > A3 - the stored boolean and the stored warning are reported as stored, not recomputed",
+    "ReadOnlyKeyInspectionTest > A5 - after a restart - metadata that survived a failed clear is not reported as the properties of a key that is gone"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "S08_inspect_discards_unadopted",
+   "part": "C",
+   "description": "inspectWrappingKey discards an unadopted key first (read-time cleanup)",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "ReadOnlyKeyInspectionTest > A1 - with no key the getters over the real preferences leave stale metadata exactly as it was",
+    "ReadOnlyKeyInspectionTest > A1 - with no key the getters report UNKNOWN false null and change nothing, whatever stale metadata is stored",
+    "ReadOnlyKeyInspectionTest > A2 - after deleteKeysExcept the same manager reports the absent defaults, also after stale metadata appears, and read nothing back",
+    "ReadOnlyKeyInspectionTest > A2 - after discardUnadoptedWrappingKey the same manager reports the absent defaults, also after stale metadata appears, and read nothing back",
+    "ReadOnlyKeyInspectionTest > A3 - a StrongBox key reports STRONGBOX, the stored binding and no warning",
+    "ReadOnlyKeyInspectionTest > A3 - a TEE key reports TRUSTED_ENVIRONMENT, the stored binding and no warning",
+    "ReadOnlyKeyInspectionTest > A3 - a key whose KeyInfo cannot be read reports UNVERIFIABLE with a warning that says so",
+    "ReadOnlyKeyInspectionTest > A3 - a software key reports SOFTWARE with a non-null warning that contains the word software",
+    "ReadOnlyKeyInspectionTest > A3 - the level is read from the key on every call, so a level that changes is reported",
+    "ReadOnlyKeyInspectionTest > A3 - the stored boolean and the stored warning are reported as stored, not recomputed",
+    "ReadOnlyKeyInspectionTest > A4 - a planted legacy v1 key stays in place after every getter call when the current key exists",
+    "ReadOnlyKeyInspectionTest > A5 - after a restart - metadata that survived a failed clear is not reported as the properties of a key that is gone",
+    "ReadOnlyKeyInspectionTest > T-twomanagers - two managers over one Context see each other's metadata writes through the getters immediately",
+    "VaultStatusFlowKeyAbsenceTest > T4 - with a key and no vault, collecting the status flow leaves the key present, the status not configured and reports the key's level",
+    "VaultStatusFlowKeyAbsenceTest > T6b - the repository's getHardwareBackingLevel with an existing key returns the sealer's level and leaves the same key present"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "S09_wipe_keeps_wrapping_key",
+   "part": "C",
+   "description": "deleteKeysExcept no longer collects KEY_ALIAS for deletion (only the legacy alias)",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "ReadOnlyKeyInspectionTest > A2 - after deleteKeysExcept the same manager reports the absent defaults, also after stale metadata appears, and read nothing back",
+    "ReadOnlyKeyInspectionTest > T-twomanagers - two managers over one Context see each other's metadata writes through the getters immediately",
+    "VaultStatusFlowKeyAbsenceTest > T2 - after a created vault is cleared, collecting the status flow leaves the key absent and the status not configured"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "S10_wipe_recreates_key",
+   "part": "C",
+   "description": "deleteKeysExcept generates a fresh wrapping key right after the old one is gone",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "ReadOnlyKeyInspectionTest > A2 - after deleteKeysExcept the same manager reports the absent defaults, also after stale metadata appears, and read nothing back",
+    "ReadOnlyKeyInspectionTest > T-twomanagers - two managers over one Context see each other's metadata writes through the getters immediately",
+    "VaultStatusFlowKeyAbsenceTest > T2 - after a created vault is cleared, collecting the status flow leaves the key absent and the status not configured"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "S11_no_absent_guard_in_status",
+   "part": "C",
+   "description": "readProtectionStatusLocked drops the absent-key guard: stale metadata or the fallback warning is reported for no key",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "ReadOnlyKeyInspectionTest > A1 - with no key the getters over the real preferences leave stale metadata exactly as it was",
+    "ReadOnlyKeyInspectionTest > A1 - with no key the getters report UNKNOWN false null and change nothing, whatever stale metadata is stored",
+    "ReadOnlyKeyInspectionTest > A2 - after deleteKeysExcept the same manager reports the absent defaults, also after stale metadata appears, and read nothing back",
+    "ReadOnlyKeyInspectionTest > A2 - after discardUnadoptedWrappingKey the same manager reports the absent defaults, also after stale metadata appears, and read nothing back",
+    "ReadOnlyKeyInspectionTest > A5 - after a restart - metadata that survived a failed clear is not reported as the properties of a key that is gone",
+    "ReadOnlyKeyInspectionTest > A5 - same process - after a failed clear in discard the getters report the absent defaults",
+    "ReadOnlyKeyInspectionTest > T-twomanagers - two managers over one Context see each other's metadata writes through the getters immediately"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "S12_discard_ignores_marker",
+   "part": "C",
+   "description": "discardUnadoptedWrappingKey no longer checks the unadopted marker (also deletes an adopted key)",
+   "runs": 1,
+   "group": 3,
+   "label": "",
+   "killing_tests": [
+    "AdoptionAfterFailedCommitTest > G3 - after a restart - a key that sealed something is never discarded",
+    "AdoptionAfterFailedCommitTest > G3 - same process - a key that sealed something is never discarded",
+    "KeyInspectionConcurrencyTest > B3 - a discard issued while seal has stored a new key and not yet recorded it leaves the key present and adopted",
+    "KeyInspectionConcurrencyTest > B3 - discard cannot run between seal's key lookup and its adoption commit",
+    "KeyInspectionGapTest > same process - discard keeps the key after a failed adoption followed by a successful retry seal",
+    "KeyInspectionGapTest > same process - discard keeps the key after a failed adoption when the status preferences were then cleared",
+    "StatusCommitFailureViewsTest > double failure - after a restart - the key reads as having no stored metadata and discard keeps it",
+    "UnadoptedWrappingKeyTest > pin - a key that has sealed something is never discarded and still unseals",
+    "UnadoptedWrappingKeyTest > pin - a key without the marker cannot be proven unused and is never discarded",
+    "UnadoptedWrappingKeyTest > pin - an existing vault whose key later reads as software keeps its key and still unseals"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "FAILED"
+   ]
+  },
+  {
+   "id": "R01_status_prepares_key",
+   "part": "C",
+   "description": "the status snapshot obtains the level with prepareWrappingKey() (creates the key on every status read)",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "VaultStatusFlowKeyAbsenceTest > T1 - with no vault and no wrapping key, collecting the status flow leaves the key absent and the status not configured",
+    "VaultStatusFlowKeyAbsenceTest > T2 - after a created vault is cleared, collecting the status flow leaves the key absent and the status not configured",
+    "VaultStatusFlowKeyAbsenceTest > T5 - with a created vault whose key was deleted from the KeyStore, collecting the status flow leaves the key absent and the status configured"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "R02_status_prepares_when_unconfigured",
+   "part": "C",
+   "description": "the status snapshot prepares the key only while the vault is not configured",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "VaultStatusFlowKeyAbsenceTest > T1 - with no vault and no wrapping key, collecting the status flow leaves the key absent and the status not configured",
+    "VaultStatusFlowKeyAbsenceTest > T2 - after a created vault is cleared, collecting the status flow leaves the key absent and the status not configured"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "R03_configured_requires_key",
+   "part": "C",
+   "description": "isConfigured additionally requires the wrapping key to be present (level != UNKNOWN)",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "VaultStatusFlowKeyAbsenceTest > T5 - with a created vault whose key was deleted from the KeyStore, collecting the status flow leaves the key absent and the status configured"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "R04_level_unknown_when_unconfigured",
+   "part": "C",
+   "description": "the status reports level UNKNOWN whenever the vault is not configured, without asking the sealer",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "VaultStatusFlowKeyAbsenceTest > T4 - with a key and no vault, collecting the status flow leaves the key present, the status not configured and reports the key's level"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "R05_wipe_skips_key_deletion",
+   "part": "C",
+   "description": "performUnconditionalClearLocked no longer calls deleteKeysExcept",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "ClearVaultAtomicityTest > B1 clear - a DataStore write failure is a clean no-op and the correct password unlocks immediately",
+    "ClearVaultAtomicityTest > B1 clear - a deleteKey failure throws, keeps anti-replay state, fails closed, and recovers by configuring a new vault",
+    "VaultStatusFlowKeyAbsenceTest > T2 - after a created vault is cleared, collecting the status flow leaves the key absent and the status not configured"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "R06_wipe_prepares_key_after",
+   "part": "C",
+   "description": "performUnconditionalClearLocked calls prepareWrappingKey() right after deleteKeysExcept",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "VaultStatusFlowKeyAbsenceTest > T2 - after a created vault is cleared, collecting the status flow leaves the key absent and the status not configured"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "R07_wipe_deletes_keys_first",
+   "part": "C",
+   "description": "deleteKeysExcept is moved to run before the DataStore edit (wipe step order)",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "ClearVaultAtomicityTest > B1 clear - a DataStore write failure is a clean no-op and the correct password unlocks immediately",
+    "ClearVaultAtomicityTest > B1 clear - a deleteKey failure throws, keeps anti-replay state, fails closed, and recovers by configuring a new vault"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "R08_init_warms_key",
+   "part": "C",
+   "description": "the repository init block prepares the wrapping key at start-up (restart creates the key)",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "VaultStatusFlowKeyAbsenceTest > T1 - with no vault and no wrapping key, collecting the status flow leaves the key absent and the status not configured",
+    "VaultStatusFlowKeyAbsenceTest > T2 - after a created vault is cleared, collecting the status flow leaves the key absent and the status not configured",
+    "VaultStatusFlowKeyAbsenceTest > T5 - with a created vault whose key was deleted from the KeyStore, collecting the status flow leaves the key absent and the status configured",
+    "VaultStatusFlowKeyAbsenceTest > T6a - the repository's getHardwareBackingLevel with no key returns UNKNOWN and leaves the key absent"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "R09_init_sweeps_keys_on_empty_store",
+   "part": "C",
+   "description": "at start-up, an empty DataStore triggers deleteKeysExcept(empty, empty) as an orphan sweep",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "VaultStatusFlowKeyAbsenceTest > T4 - with a key and no vault, collecting the status flow leaves the key present, the status not configured and reports the key's level",
+    "VaultStatusFlowKeyAbsenceTest > T6b - the repository's getHardwareBackingLevel with an existing key returns the sealer's level and leaves the same key present"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "R10_public_level_prepares",
+   "part": "C",
+   "description": "the repository's public getHardwareBackingLevel() calls prepareWrappingKey()",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "VaultStatusFlowKeyAbsenceTest > T6a - the repository's getHardwareBackingLevel with no key returns UNKNOWN and leaves the key absent"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "R11_creation_discards_checked_key",
+   "part": "C",
+   "description": "vault creation discards the just-checked key on every path, not only on refusal",
+   "runs": 1,
+   "group": 3,
+   "label": "",
+   "killing_tests": [
+    "VaultCreationKeyPolicyTest > pin - a verified wrapping key is adopted by the vault creation, not replaced"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "FAILED"
+   ]
+  },
+  {
+   "id": "R12_status_drops_stale_key_when_unconfigured",
+   "part": "C",
+   "description": "the status snapshot of a not-configured vault deletes all keys (deleteKeysExcept(empty, empty)) as stale-key cleanup",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "ClearVaultAtomicityTest > B1 clear - a DataStore write failure is a clean no-op and the correct password unlocks immediately",
+    "ClearVaultAtomicityTest > B1 clear - with no vault configured the wipe is rejected and foreign throttling and keys are untouched",
+    "VaultStatusFlowKeyAbsenceTest > T4 - with a key and no vault, collecting the status flow leaves the key present, the status not configured and reports the key's level"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  }
+ ]
+}

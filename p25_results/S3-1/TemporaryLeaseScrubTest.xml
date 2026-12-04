@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.TemporaryLeaseScrubTest" tests="16" skipped="0" failures="1" errors="0" timestamp="2026-11-23T08:21:42.817Z" hostname="Ubuntu" time="19.049">
+  <properties/>
+  <testcase name="AUTH-LOCK decrypt CK2 - a lock with a WRONG password still counts the failure" classname="com.example.TemporaryLeaseScrubTest" time="9.95"/>
+  <testcase name="AUTH-LOCK decrypt CK1 - a lock after the derived keys are registered does not count a correct password as a failure" classname="com.example.TemporaryLeaseScrubTest" time="0.845">
+    <failure message="java.lang.AssertionError: A correct password overtaken by a lock must not count as a failed authentication expected:&lt;0&gt; but was:&lt;1&gt;" type="java.lang.AssertionError">java.lang.AssertionError: A correct password overtaken by a lock must not count as a failed authentication expected:&lt;0&gt; but was:&lt;1&gt;
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at com.example.TemporaryLeaseScrubTest.assertCorrectPasswordNotCounted(TemporaryLeaseScrubTest.kt:438)
+	at com.example.TemporaryLeaseScrubTest.assertCorrectPasswordNotCounted$default(TemporaryLeaseScrubTest.kt:433)
+	at com.example.TemporaryLeaseScrubTest.AUTH-LOCK decrypt CK1 - a lock after the derived keys are registered does not count a correct password as a failure(TemporaryLeaseScrubTest.kt:470)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:26)
+	at org.junit.rules.ExternalResource$1.evaluate(ExternalResource.java:54)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.robolectric.RobolectricTestRunner$HelperTestRunner$1.evaluate(RobolectricTestRunner.java:524)
+	at org.robolectric.internal.SandboxTestRunner.executeInSandbox(SandboxTestRunner.java:494)
+	at org.robolectric.internal.SandboxTestRunner.access$900(SandboxTestRunner.java:67)
+	at org.robolectric.internal.SandboxTestRunner$7.evaluate(SandboxTestRunner.java:442)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.robolectric.internal.SandboxTestRunner.access$600(SandboxTestRunner.java:67)
+	at org.robolectric.internal.SandboxTestRunner$6.evaluate(SandboxTestRunner.java:333)
+	at org.robolectric.internal.SandboxTestRunner$3.evaluate(SandboxTestRunner.java:233)
+	at org.robolectric.internal.SandboxTestRunner$5.lambda$evaluate$0(SandboxTestRunner.java:317)
+	at org.robolectric.internal.bytecode.Sandbox.lambda$runOnMainThread$0(Sandbox.java:101)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+</failure>
+  </testcase>
+  <testcase name="AUTH-LOCK unlock - a verified password with a mismatched unsealed key and no lock is still counted" classname="com.example.TemporaryLeaseScrubTest" time="0.527"/>
+  <testcase name="AUTH-LOCK decrypt CK1 - a verified password with a mismatched unsealed key and no lock is still counted" classname="com.example.TemporaryLeaseScrubTest" time="0.549"/>
+  <testcase name="AUTH-LOCK decrypt CK2 - a lock before the unseal does not count a correct password as a failure" classname="com.example.TemporaryLeaseScrubTest" time="0.858"/>
+  <testcase name="AUTH-LOCK decrypt CK2 - a lock after the derived keys are registered does not count a correct password as a failure" classname="com.example.TemporaryLeaseScrubTest" time="0.587"/>
+  <testcase name="lockVault zeroes the key copies of an in-flight encrypt before it returns" classname="com.example.TemporaryLeaseScrubTest" time="0.276"/>
+  <testcase name="AUTH-LOCK unlock - a lock after the derived keys are registered does not count a correct password as a failure" classname="com.example.TemporaryLeaseScrubTest" time="0.6"/>
+  <testcase name="AUTH-LOCK unlock - a lock with a WRONG password still counts the failure" classname="com.example.TemporaryLeaseScrubTest" time="0.543"/>
+  <testcase name="a lock between a verified passphrase and activation makes the decrypt abort without counting a failed authentication" classname="com.example.TemporaryLeaseScrubTest" time="0.56"/>
+  <testcase name="lockVault zeroes the key copy of an in-flight decrypt before it returns" classname="com.example.TemporaryLeaseScrubTest" time="0.372"/>
+  <testcase name="AUTH-LOCK decrypt CK2 - a verified password with a mismatched unsealed key and no lock is still counted" classname="com.example.TemporaryLeaseScrubTest" time="0.541"/>
+  <testcase name="AUTH-LOCK decrypt CK1 - a lock with a WRONG password still counts the failure" classname="com.example.TemporaryLeaseScrubTest" time="0.526"/>
+  <testcase name="a lock between a verified password and activation never reports a successful unlock" classname="com.example.TemporaryLeaseScrubTest" time="0.412"/>
+  <testcase name="no key copy handed to the provider still holds key bytes once its operation has finished" classname="com.example.TemporaryLeaseScrubTest" time="0.534"/>
+  <testcase name="a lock during verification, before the key comparison, fails the decrypt closed and zeroes the derived keys" classname="com.example.TemporaryLeaseScrubTest" time="0.541"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+]]></system-err>
+</testsuite>

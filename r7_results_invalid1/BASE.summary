@@ -1,0 +1,4 @@
+run 1: tests=9 caught_by=1 stale prompt - a key commit waiting at the gate while a lock lands app
+run 2: tests=9 caught_by=1 stale prompt - a key commit waiting at the gate while a lock lands app
+run 3: tests=9 caught_by=1 stale prompt - a key commit waiting at the gate while a lock lands app
+DONE

@@ -1,0 +1,5 @@
+run 1: tests=9 caught_by=2 stale prompt - a key commit waiting at the gate while a lock lands app; stale prompt - a key that arrives after a lock the controller was neve
+run 2: tests=9 caught_by=2 stale prompt - a key commit waiting at the gate while a lock lands app; stale prompt - a key that arrives after a lock the controller was neve
+run 3: tests=9 caught_by=2 stale prompt - a key commit waiting at the gate while a lock lands app; stale prompt - a key that arrives after a lock the controller was neve
+run 4: tests=9 caught_by=2 stale prompt - a key commit waiting at the gate while a lock lands app; stale prompt - a key that arrives after a lock the controller was neve
+DONE

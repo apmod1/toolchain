@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.VaultStatusFlowKeyAbsenceTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:07:53.216Z" hostname="Ubuntu" time="0.892">
+  <properties/>
+  <testcase name="T6b - the repository's getHardwareBackingLevel with an existing key returns the sealer's level and leaves the same key present" classname="com.example.VaultStatusFlowKeyAbsenceTest" time="0.05"/>
+  <testcase name="T3 - with a created vault, collecting the status flow leaves the key present and the status configured" classname="com.example.VaultStatusFlowKeyAbsenceTest" time="0.271"/>
+  <testcase name="T1 - with no vault and no wrapping key, collecting the status flow leaves the key absent and the status not configured" classname="com.example.VaultStatusFlowKeyAbsenceTest" time="0.046"/>
+  <testcase name="T6a - the repository's getHardwareBackingLevel with no key returns UNKNOWN and leaves the key absent" classname="com.example.VaultStatusFlowKeyAbsenceTest" time="0.027"/>
+  <testcase name="T4 - with a key and no vault, collecting the status flow leaves the key present, the status not configured and reports the key's level" classname="com.example.VaultStatusFlowKeyAbsenceTest" time="0.031"/>
+  <testcase name="T2 - after a created vault is cleared, collecting the status flow leaves the key absent and the status not configured" classname="com.example.VaultStatusFlowKeyAbsenceTest" time="0.241"/>
+  <testcase name="T5 - with a created vault whose key was deleted from the KeyStore, collecting the status flow leaves the key absent and the status configured" classname="com.example.VaultStatusFlowKeyAbsenceTest" time="0.213"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

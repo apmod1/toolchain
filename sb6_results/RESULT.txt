@@ -1,0 +1,8 @@
+file restored: True
+('C0_control', 0, [], False, False, False, False)
+('T1_step1_catch_removed', 1, ['step 1 - a StrongBox spec rejected with InvalidAlgorithmParameterException falls back to a bound TEE key', 'a binding rejected with InvalidAlgorithmParameterException everywhere ends in an unbound StrongBox key with a warning', 'rate-limit keys use the same chain and also fall through'], False, False, False, False)
+('T2_step2_catch_removed', 1, ['step 2 - a bound TEE spec rejected with InvalidAlgorithmParameterException falls on to an unbound key and says so', 'a binding rejected with InvalidAlgorithmParameterException everywhere ends in an unbound StrongBox key with a warning'], False, False, False, False)
+('T3_step4_rethrows_other_type', 1, ['the last step is final - when every spec is rejected the failure is thrown and nothing is created'], False, False, False, False)
+('T4_step1_catch_broadened_to_Exception', 1, ['pin - an unrelated runtime failure at step 1 is not swallowed and creates no key'], False, False, False, False)
+('T4b_step2_catch_broadened_to_Exception', 1, ['pin - an unrelated runtime failure at step 2 is not swallowed and creates no key'], False, False, False, False)
+DONE

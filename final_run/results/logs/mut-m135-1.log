@@ -1,0 +1,25 @@
+    java.lang.AssertionError at PromptCloseSequenceTest.kt:152
+
+PromptCloseSequenceTest > B5 controller - local session expiry advances the close sequence FAILED
+    java.lang.AssertionError at PromptCloseSequenceTest.kt:179
+
+PromptCloseSequenceTest > B5 controller - Cancel advances the close sequence exactly once FAILED
+    java.lang.AssertionError at PromptCloseSequenceTest.kt:139
+
+9 tests completed, 6 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/vboxuser/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1m 48s
+32 actionable tasks: 5 executed, 27 up-to-date
+Configuration cache entry reused.
+EXIT=1

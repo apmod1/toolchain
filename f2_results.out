@@ -1,0 +1,12 @@
+fixed#1: tests=13 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+F2a#1: tests=13 failing=3 ['o:input pressed while the prompt was showing, processed af', 'o:input from a prompt that was replaced by a newer prompt ', '- a key waiting at the gate while the prompt closes is dis'] (compile_error=False) | restored=yes residue=none cached=False
+F2b#1: tests=13 failing=3 ['o:input pressed while the prompt was showing, processed af', 'o:input from a prompt that was replaced by a newer prompt ', '- a Backspace waiting at the gate while the prompt closes '] (compile_error=False) | restored=yes residue=none cached=False
+F2c#1: tests=13 failing=3 ['- an Enter waiting at the gate while the prompt closes is ', 'o:input pressed while the prompt was showing, processed af', 'o:input from a prompt that was replaced by a newer prompt '] (compile_error=False) | restored=yes residue=none cached=False
+F2d#1: tests=13 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+F2e#1: tests=13 failing=10 ['stale prompt - a key commit waiting at the gate while a lo', '- an Enter waiting at the gate while the prompt closes is ', 'o:input pressed while the prompt was showing, processed af', 'o:input from a prompt that was replaced by a newer prompt ', '- a Backspace waiting at the gate while the prompt closes ', 'stale prompt - a key that arrives after a lock the control', 'control - with a current prompt a key commit is appended t', 'o:host-origin input reaches the host even when a prompt op', '- a key waiting at the gate while the prompt closes is dis', 'o:input from the current prompt reaches the secure buffer '] (compile_error=False) | restored=yes residue=none cached=False
+F2e2#1: tests=13 failing=1 ['- a Backspace waiting at the gate while the prompt closes '] (compile_error=False) | restored=yes residue=none cached=False
+F2e3#1: tests=13 failing=1 ['- an Enter waiting at the gate while the prompt closes is '] (compile_error=False) | restored=yes residue=none cached=False
+F2f#1: tests=13 failing=1 ['Compose - a key, Backspace and Enter carry the origin of t'] (compile_error=False) | restored=yes residue=none cached=False
+F2g#1: tests=13 failing=1 ['Compose - a key, Backspace and Enter carry the origin of t'] (compile_error=False) | restored=yes residue=none cached=False
+F2h#1: tests=13 failing=1 ['o:host-origin input reaches the host even when a prompt op'] (compile_error=False) | restored=yes residue=none cached=False
+driver_exit=0

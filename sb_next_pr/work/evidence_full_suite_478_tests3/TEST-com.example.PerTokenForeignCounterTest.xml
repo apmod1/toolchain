@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.PerTokenForeignCounterTest" tests="21" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:06:07.706Z" hostname="Ubuntu" time="14.991">
+  <properties/>
+  <testcase name="OVERFLOW - the ninth token shares the overflow entry, and a success never clears the overflow entry" classname="com.example.PerTokenForeignCounterTest" time="2.251"/>
+  <testcase name="FORMAT - a legacy foreign blob with no failures block reads as all overflow, and a legacy local blob as none" classname="com.example.PerTokenForeignCounterTest" time="0.038"/>
+  <testcase name="ATTACK - two guesses on a target, a success on another token, then a third guess engages the cooldown" classname="com.example.PerTokenForeignCounterTest" time="0.827"/>
+  <testcase name="CONTROL - wrong guesses on a token, then its right passphrase, clear that token's failures" classname="com.example.PerTokenForeignCounterTest" time="0.569"/>
+  <testcase name="LOCKOUT - a success on a token whose failures engaged a cooldown leaves no lockout timing behind" classname="com.example.PerTokenForeignCounterTest" time="0.912"/>
+  <testcase name="ATTACK - the per-token counts survive a restart of the repository" classname="com.example.PerTokenForeignCounterTest" time="0.92"/>
+  <testcase name="FORMAT - a foreign state with per-token failures round-trips through the sealed payload" classname="com.example.PerTokenForeignCounterTest" time="0.034"/>
+  <testcase name="CARRY - a token's own failures survive an authorized wipe and are cleared by its own success" classname="com.example.PerTokenForeignCounterTest" time="0.782"/>
+  <testcase name="MIGRATION - a legacy foreign key whose records are gone is migrated fail closed and the migrated state is persisted" classname="com.example.PerTokenForeignCounterTest" time="0.332"/>
+  <testcase name="ATTACK - the per-token counts are carried by configuring a local vault" classname="com.example.PerTokenForeignCounterTest" time="1.032"/>
+  <testcase name="CONTROL - a typo on one spelling of a token and the right passphrase on another spelling clear its failures" classname="com.example.PerTokenForeignCounterTest" time="0.525"/>
+  <testcase name="FORMAT - sealing enforces the sum for a foreign bucket and forbids per-token failures on a local one" classname="com.example.PerTokenForeignCounterTest" time="0.035"/>
+  <testcase name="FORMAT - a present failures block is checked strictly, and every malformed form is rejected" classname="com.example.PerTokenForeignCounterTest" time="0.056"/>
+  <testcase name="TAMPER - a DataStore copy and an anchor copy that differ only in the failures map are not trusted" classname="com.example.PerTokenForeignCounterTest" time="0.394"/>
+  <testcase name="ATTACK - a success on one token clears that token's failures only, and the others stay counted" classname="com.example.PerTokenForeignCounterTest" time="0.724"/>
+  <testcase name="CARRY - a token's own failures survive configuring a local vault and are cleared by its own success" classname="com.example.PerTokenForeignCounterTest" time="1.05"/>
+  <testcase name="ATTACK - the per-token counts are carried by an authorized wipe" classname="com.example.PerTokenForeignCounterTest" time="0.883"/>
+  <testcase name="HEAL - a healed foreign bucket is persisted, so an attempt after the cooldown is processed and not refused" classname="com.example.PerTokenForeignCounterTest" time="1.034"/>
+  <testcase name="OVERFLOW - a repeat failure on a token that already has an entry still goes to its own entry when the map is full" classname="com.example.PerTokenForeignCounterTest" time="1.607"/>
+  <testcase name="ATTACK - the same attack with an own token that carries the target's exact salt" classname="com.example.PerTokenForeignCounterTest" time="0.91"/>
+  <testcase name="MIGRATION - control - with no legacy key nothing is migrated and there is no cooldown" classname="com.example.PerTokenForeignCounterTest" time="0.046"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

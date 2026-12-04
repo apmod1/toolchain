@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.TearDownKeyStateGuaranteesTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-02T04:02:08.563Z" hostname="Ubuntu" time="12.02">
+  <properties/>
+  <testcase name="G6 - a failure of the teardown's own key deletion is rethrown and the provider is reinstalled" classname="com.example.TearDownKeyStateGuaranteesTest" time="9.113"/>
+  <testcase name="G3 - a worker released by a gate that needs 200 ms to finish is waited for and the helper does not throw" classname="com.example.TearDownKeyStateGuaranteesTest" time="0.339"/>
+  <testcase name="G1 - the helper opens every gate it is given and both workers parked on them have finished when it returns" classname="com.example.TearDownKeyStateGuaranteesTest" time="0.335"/>
+  <testcase name="G2 - the helper interrupts every worker, so two workers in interruptible waits are both interrupted and finished" classname="com.example.TearDownKeyStateGuaranteesTest" time="0.105"/>
+  <testcase name="G4 - a worker that was never started does not make the helper throw" classname="com.example.TearDownKeyStateGuaranteesTest" time="0.096"/>
+  <testcase name="G5 - a worker blocked inside a wrapping-key generation makes the helper throw an AssertionError naming it and not hang" classname="com.example.TearDownKeyStateGuaranteesTest" time="1.094"/>
+  <testcase name="G3 - a worker released by an interrupt that needs 200 ms to finish is waited for and the helper does not throw" classname="com.example.TearDownKeyStateGuaranteesTest" time="0.275"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

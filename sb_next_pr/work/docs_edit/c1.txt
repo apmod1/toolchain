@@ -1,0 +1,12 @@
+test: name the first B3 test after the span it parks, the adoption commit
+
+The test parks seal() inside its adoption commit and issues a discard there; it does
+not park seal() between the key lookup and the adoption, as its old name said. The
+test is renamed from "B3 - discard cannot run between seal's key lookup and its
+adoption commit" to "B3 - a discard issued while seal is inside its adoption commit
+leaves the key present and adopted". Name only: one line, no code or assertion
+changes. Its assertion message still says "between lookup and adoption".
+
+Authorship: Claude co-wrote this commit. The earlier commit aee61b5, already in the repository history, was co-written by OpenAI models (Sol and Astra).
+
+Co-Authored by Claude

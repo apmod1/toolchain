@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.CipherKeyImeServiceTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-11-20T09:00:28.772Z" hostname="Ubuntu" time="22.09">
+  <properties/>
+  <testcase name="CipherKeyImeService rejects 49094 ASCII and oversized UTF-8 before host write and round-trips 49093 ASCII at 65536 token limit" classname="com.example.CipherKeyImeServiceTest" time="12.679"/>
+  <testcase name="b4B2B6_imeMilestonesAndForeignPeekSurvivesLockedStatusEmissionsAndScrubsOnExternalLock" classname="com.example.CipherKeyImeServiceTest" time="2.398"/>
+  <testcase name="A7 - hostile InputConnection write refusal or silent edit drop displays error banner and never claims success" classname="com.example.CipherKeyImeServiceTest" time="0.554"/>
+  <testcase name="Section C Input 7 and B1 - CipherKeyImeService cancels passphrase prompt on selection change, isolates host IC, and attaches ViewTree owners" classname="com.example.CipherKeyImeServiceTest" time="1.662"/>
+  <testcase name="A3 A4 A8 - CipherKeyImeService scrubs active peek and prompt on invalid decrypt requests, window hide, finishInput, and monotonic deadline resume" classname="com.example.CipherKeyImeServiceTest" time="0.823"/>
+  <testcase name="B5 wiring - a lock arriving at the real service closes the real prompt and the real panel returns to QWERTY" classname="com.example.CipherKeyImeServiceTest" time="0.666"/>
+  <testcase name="A7 - switching selection directly from Token A to Token B clears Token A stale metadata immediately" classname="com.example.CipherKeyImeServiceTest" time="0.39"/>
+  <testcase name="A2 - async encryption cancels on selection or focus change and blocks stale overwrite on both getSelectedText and ExtractedText paths" classname="com.example.CipherKeyImeServiceTest" time="0.613"/>
+  <testcase name="B5 wiring - the host moving the selection closes the real prompt and the real panel returns to QWERTY" classname="com.example.CipherKeyImeServiceTest" time="0.616"/>
+  <testcase name="B2 - CipherKeyImeService encrypts via ExtractedText fallback, handles Select All, and locks vault with foreign peek wipe" classname="com.example.CipherKeyImeServiceTest" time="0.375"/>
+  <testcase name="b6Issue1And2_b4Issue3_delayedLockObserverReconciliationPromptInvalidationAndStrictHostReplacementVerification" classname="com.example.CipherKeyImeServiceTest" time="0.653"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+]]></system-err>
+</testsuite>

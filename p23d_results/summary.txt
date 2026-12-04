@@ -1,0 +1,3 @@
+fixed#1: tests=23 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+Q1#1: tests=23 failing=2 ['the wrapping key is checked on its own - a software wrappi', 'the wrapping key is checked on its own - an unverifiable w'] (compile_error=False) | restored=yes residue=none cached=False
+Q2#1: tests=23 failing=1 ['the keys the new vault will use are checked too, not only '] (compile_error=False) | restored=yes residue=none cached=False

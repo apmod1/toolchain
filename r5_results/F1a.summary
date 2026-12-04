@@ -1,0 +1,5 @@
+ClearVaultAtomicityTest tests=6 failures=0 errors=0
+HardwareVaultSealerContractTest tests=3 failures=0 errors=0
+SecurityAuditRegressionTest tests=39 failures=1 errors=0
+   CAUGHT BY: Audit Findings 1 to 10 - KeyStore delete verification, in-flight auth vs lock, prompt gate, bootId reboot lock :: java.lang.AssertionError: Finding 1: clearVaultResult() MUST fail when KeyStore alias remains present after deleteEntry
+TOTAL tests=48 failed=1

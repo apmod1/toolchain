@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.KeyProtectionTruthfulnessTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-02T01:40:28.096Z" hostname="Ubuntu" time="1.93">
+  <properties/>
+  <testcase name="the hardware key storage checklist is done only for a verified hardware level that is unlock-bound" classname="com.example.KeyProtectionTruthfulnessTest" time="0.044"/>
+  <testcase name="the key protection warning says so when the level could not be verified" classname="com.example.KeyProtectionTruthfulnessTest" time="0.05"/>
+  <testcase name="an inspection that fails is reported as unverifiable, not as software" classname="com.example.KeyProtectionTruthfulnessTest" time="0.045"/>
+  <testcase name="control - a key reported as software is still reported as software" classname="com.example.KeyProtectionTruthfulnessTest" time="0.047"/>
+  <testcase name="the detail of the software level says what the KeyStore reported, not what the device lacks" classname="com.example.KeyProtectionTruthfulnessTest" time="0.038"/>
+  <testcase name="a secure but unspecified security level is not accepted as a trusted environment" classname="com.example.KeyProtectionTruthfulnessTest" time="0.085"/>
+  <testcase name="a platform that cannot tell the security level reads as unverifiable, not as software" classname="com.example.KeyProtectionTruthfulnessTest" time="0.075"/>
+  <testcase name="a security level value the sealer does not know reads as unverifiable" classname="com.example.KeyProtectionTruthfulnessTest" time="0.069"/>
+  <testcase name="control - software, trusted environment and StrongBox each keep their own level" classname="com.example.KeyProtectionTruthfulnessTest" time="0.058"/>
+  <testcase name="a key that cannot be created is reported as unverifiable, not as software" classname="com.example.KeyProtectionTruthfulnessTest" time="0.036"/>
+  <testcase name="use time is report-only - an existing vault whose key cannot be inspected still authenticates" classname="com.example.KeyProtectionTruthfulnessTest" time="0.547"/>
+  <testcase name="the warning for a key reported as software says what the KeyStore reported, not what the device lacks" classname="com.example.KeyProtectionTruthfulnessTest" time="0.051"/>
+  <testcase name="use time is report-only for the foreign throttle of a device with no vault" classname="com.example.KeyProtectionTruthfulnessTest" time="0.764"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

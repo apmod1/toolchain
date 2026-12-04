@@ -1,0 +1,8 @@
+ci: freeze the inputs of the P13 run
+
+Checksums of the mutant files and drivers and the object ids of the three target
+files, app/src, gradle and the Gradle build files, taken from the previous commit.
+
+Authorship: Claude co-wrote this commit. The earlier commit aee61b5, already in the repository history, was co-written by OpenAI models (Sol and Astra).
+
+Co-Authored by Claude

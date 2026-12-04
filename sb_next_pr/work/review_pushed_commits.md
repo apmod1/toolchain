@@ -1,0 +1,50 @@
+# Review of commits 63e32d4, ef3d01f, e93baf4, 03387ef (read-only)
+
+| commit | claim | verdict | evidence |
+|---|---|---|---|
+| ef3d01f | Eleven test classes now use tearDownKeyState in @After | VERIFIED | git diff: KeyFailureReporting, KeyInspectionConcurrency, KeyInspectionGap, KeyInspectionOneUnit, KeyLockScope, KeyOutputGap, KeyProtectionTruthfulness, ProtectionStatusCommitFailure, RateLimitLastStepGuard, ReadOnlyKeyInspection, StatusCommitFailureViews = 11 |
+| ef3d01f | ProtectionStatusCommitFailureTest gains an @After | VERIFIED | diff adds `@After fun restoreDefaultKeyStoreProvider()` plus import org.junit.After (+6 lines) |
+| ef3d01f | Two classes (KeyFailureReportingTest, ProtectionStatusCommitFailureTest) clear their injected delete failure first | VERIFIED for these two being the ones that do it (lambda `{ config.failDeleteEntryPredicate = null }` only there). CANNOT VERIFY "would otherwise fail" for the other nine (not run). Note StatusCommitFailureViewsTest sets the predicate at line 71 and resets it in-test at 75 (not in teardown), so it relies on the test body |
+| ef3d01f | KeyLockScopeTest also joins the parked getter | VERIFIED | diff adds `getter.join()` |
+| ef3d01f | No assertion, test name or test body changed | VERIFIED | `git diff -w ef3d01f~1 ef3d01f -- app/src/test`: only teardown lines, the new helper, one added `getter.join()` (a line added inside a test body) and the new @After. No @Test/assert line touched. Caveat: the sentence "no test body changed" is loose, because getter.join() is added in a test body, though the message names it |
+| ef3d01f | Order of steps in tearDownKeyState (gates, others, interrupt, join 1 s, fail if alive and skip deletion, delete via plain manager, reinstall always, earlier failure thrown after) | VERIFIED | code in ConcurrencyTestKit.kt diff matches |
+| ef3d01f | Deletion clears the pending state only once the wrapping key is gone | CANNOT VERIFY | production semantics not read in this review (only the KDoc in the helper states it) |
+| ef3d01f | No production file changed | VERIFIED | `git diff --stat 63e32d4~1 03387ef -- app/src/main` empty; all 4 commits touch only app/src/test and docs |
+| ef3d01f | 471 tests, 0 failures/errors/skipped, 469 before + 2 | VERIFIED | JUnit XML CipherKey1-sb-tests2: 471/0/0/0 (worktree HEAD 03387ef, tests identical to e93baf4). 469: round 3b CI `tests_run: 469`. Consistent with tests3 = 478 = 471 + 7 (VaultStatusFlowKeyAbsenceTest, not in these commits). "uncached" cannot be verified from XML |
+| ef3d01f | Not verified: AssertionError path for a live worker | VERIFIED (no test exercises it; no test in the 11 classes asserts it) |
+| e93baf4 | Two tests exist in PendingAdoptionFlagSurvivesProviderResetTest, with the stated behaviour, using a planted key | VERIFIED | file has the two tests; XML 2 tests 0 failures in tests2 and tests3 |
+| e93baf4 | Second test failed with "commits on the new status preferences expected:<0> but was:<1>" when the helper's key deletion was removed, passed when restored (byte for byte) | CANNOT VERIFY | CipherKey1-sb-mut3 holds one XML (19:20) where the second test fails with exactly that message, but it does not say whether the cause was a removed helper deletion or the X04 mutant; the restored-byte-for-byte check has no file evidence |
+| e93baf4 | Planted-key state is not reachable through the manager | CANNOT VERIFY | argument by reading production, not examined here |
+| 03387ef | Appendix/9.5: P08 run against the new class fails its first test with `commits on the new status preferences: 0` and not the other test | CANNOT VERIFY | the only surviving XML (mut3) is the later X04-style run; no P08 log of the local run on disk. Round 3 itself shows P08 KILLED by AdoptionAfterFailedCommitTest G1, G1b (+1) = matches the unchanged A.2 text |
+| 03387ef | X04 fails the second test with the `expected:<0> but was:<1>` message and not the control test | VERIFIED (consistent) | mut3 XML: test 1 (reset) passes, test 2 fails with that message. Which mutant that run used is not recorded in the file, so this is consistent evidence, not proof |
+| 03387ef | X04 was a survivor of R3 and R3b (full suite) | VERIFIED | ci_results_3b summary.json/shard-0: X04 FULL_SURVIVED, tests_run 469; ci_results summary lists it as survivor |
+| 03387ef | P06, D04, F02 not run again | VERIFIED (no evidence of a run; they are R3b equivalent candidates with 469 tests only). Note there are 5 equivalent candidates, the fifth is V01, which the note does not mention (it does not claim to) |
+| 03387ef | Production file restored after each run and hash checked | CANNOT VERIFY | no record |
+| 03387ef | `app/src/main` identical to the round-3 tested tree apart from comment-only 74b7901 | VERIFIED | `git diff 9daac71 03387ef -- app/src/main` = 4 insertions/3 deletions, only KDoc lines (git diff -w, comment filter leaves nothing). The 9.5 note says "round 3 mutation rounds' tree"; R3b was run on hardening tip 8491ff1 (not diffed here) |
+| 03387ef | 9.5 claim: stale pending flag has no observable effect for a key the manager generated, but does for a key planted directly | CANNOT VERIFY (production reading) |
+| 03387ef | "By reading, no existing test does that (plant a key and seal) ... the only KeyGenerator uses in the test sources are SunJCE ones in the two test-support files" | WRONG (first half) | UnadoptedWrappingKeyTest.kt:155 plants a key at StrongBoxKeyStoreManager.KEY_ALIAS with `setKeyEntry` and calls `manager.seal` with marker true. KeyOutputGapTest/ProtectionStatusCommitFailureTest/LegacyKeyCleanupTest/InstallIdFormatTest/ReadOnlyKeyInspectionTest also plant keys (other aliases). The second half is VERIFIED for pre-existing sources: KeyGenerator appears only in RobolectricSecurityTestSupport (line 288, SunJCE) and StrictFakeHardwareVaultSealer (line 135, SunJCE), comments elsewhere; the new test class (e93baf4) uses KeyGenerator "AndroidKeyStore", not an existing test |
+| 03387ef | Grep confidence: no existing test plants a key into the fake AndroidKeyStore | WRONG as a general statement; see above. Grep over `setKeyEntry`/`setEntry`/`KeyStore.getInstance` on app/src/test is moderately reliable for direct KeyStore planting, but it cannot rule out planting through TestAndroidKeyStore internals or helpers |
+| 03387ef | Probe passed after KeyInspectionGapTest in two agent runs | CANNOT VERIFY (one run only) | only ~/toolchain/sb_next_pr/work/b1 survives: one run with Concurrency, Gap, OneUnit, PendingAdoptionFlagSurvivesProviderResetTest and PendingAdoptionIsolationProbeTest, probe passed 1/1 at 18:28. The second run is not on disk. Also that run had five classes, not "the two classes" and the order of execution is not stored |
+| 03387ef | "the two review points" and their descriptions (Gap lacks key deletion, four classes interrupt without join, KeyLockScope test never joins getter) | VERIFIED for code state before ef3d01f (the four @After blocks had no join; getter.join() added) |
+| 03387ef | "no teardown except the one of AdoptionAfterFailedCommitTest cleared the state" | CANNOT VERIFY (not checked at ef3d01f~1) |
+| 03387ef | Process: test agent left unchanged seven classes that only create a key (e.g. VaultCreationKeyPolicyTest, UnadoptedWrappingKeyTest) | CANNOT VERIFY (agent log not in primary sources). Git side VERIFIED: neither class changed in ef3d01f. Count seven not checked. Note UnadoptedWrappingKeyTest plants a key, so "only create a key through the manager" is inaccurate for it |
+| 03387ef | Two subset runs in reversed order were planned and not done | VERIFIED as far as evidence goes (no reversed-order results on disk; b1/b2/b3 are in forward order) |
+| 03387ef | Not verified: GitHub runner on these two commits | VERIFIED (no CI result for them in local files) |
+| 63e32d4 | Branch pushed, first push 0a22983, later pushes fast-forward, tip 07d79fc at the time | VERIFIED (partly) | reflog of origin/hardening/strongbox-inspection-lock: 0a22983, 07d79fc, 03387ef, each "update by push"; no force shown; reflog may be incomplete before 0a22983 |
+| 63e32d4 | A pull request was opened | CANNOT VERIFY (no gh/network allowed) |
+| 63e32d4 | ci/mutation-round3 and round3b still on the remote | VERIFIED (locally cached remote refs; not fetched, so current remote state unconfirmed) |
+| 63e32d4 | Entry 12.11 originally said the branch was not pushed | VERIFIED | HISTORY line 726 "The hardening branch itself has not been pushed" |
+
+## Items that are WRONG or CANNOT VERIFY
+WRONG
+1. 03387ef, 9.5/A.2 and the diary paragraph: "By reading, no existing test does that" (seal under a key put into the fake KeyStore directly). UnadoptedWrappingKeyTest.kt:155 plants a key at KEY_ALIAS and seals (marker true); KeyOutputGapTest, ProtectionStatusCommitFailureTest, LegacyKeyCleanupTest, InstallIdFormatTest, ReadOnlyKeyInspectionTest plant keys with setKeyEntry too. Whether any is affected by a stale flag is a separate question, but the sentence as written is false. Also the "classes that only create a key through the manager" description of UnadoptedWrappingKeyTest is inaccurate.
+CANNOT VERIFY
+2. e93baf4/03387ef: the byte-for-byte restored helper check and that the failing run was caused by removing the helper's deletion (mut3 XML shows the failure but not its cause).
+3. P08 local run results (first test fails with `...: 0`, not the other); no log left.
+4. Production file restored and hash checked after each mutant run.
+5. Probe passed in "two agent runs": only one on disk (b1), and it ran five classes.
+6. Test agent process claims (seven classes left unchanged, "deviation from the brief"): no agent log.
+7. "No teardown except AdoptionAfterFailedCommitTest cleared the state"; "deletion clears pending state only once key is gone"; "planted-key state not reachable through the manager": production semantics, not checked.
+8. A pull request was opened; remote state of ci/ branches (no network).
+9. Loose wording: "no test body changed" while getter.join() was added in one test body (stated separately in the message).
+10. "uncached" suite for the 471 count: XML does not show it.

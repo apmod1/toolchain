@@ -1,0 +1,10 @@
+baseline-1 {'targeted': ('PASSED', 491, 0, True, 413), 'full': ('PASSED', 491, 0, True, 146), 'holder': ('PASSED', 2, 0, True, 30)}
+baseline-2 {'targeted': ('PASSED', 491, 0, True, 137), 'full': ('PASSED', 491, 0, True, 139), 'holder': ('PASSED', 2, 0, True, 21)}
+record id P13_adopt_after_lookup_gap part B run 1 seconds 167 git_status ''
+{'status': 'PASSED', 'reason': '', 'failing': '...', 'teardown': '...', 'tests_run': 491, 'exit': 0, 'task_executed': True, 'compile_error': False, 'seconds': 167, 'limit': 1500, 'log': '...', 'infra_reruns': []}
+ failing: []
+ teardown: []
+record id P13_adopt_after_lookup_gap part B run 2 seconds 103 git_status ''
+{'status': 'FAILED', 'reason': '', 'failing': '...', 'teardown': '...', 'tests_run': 491, 'exit': 1, 'task_executed': True, 'compile_error': False, 'seconds': 103, 'limit': 1500, 'log': '...', 'infra_reruns': []}
+ failing: ['KeyInspectionConcurrencyTest > B3 - a discard issued while seal has stored a new key and not yet recorded it leaves the key present and adopted']
+ teardown: []

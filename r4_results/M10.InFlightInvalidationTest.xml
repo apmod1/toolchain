@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.InFlightInvalidationTest" tests="11" skipped="0" failures="1" errors="0" timestamp="2026-11-20T07:48:20.054Z" hostname="Ubuntu" time="13.293">
+  <properties/>
+  <testcase name="T14 - session expiry between a successful decrypt and publication publishes nothing and wipes the plaintext" classname="com.example.InFlightInvalidationTest" time="8.57">
+    <failure message="java.lang.AssertionError: No peek may be published" type="java.lang.AssertionError">java.lang.AssertionError: No peek may be published
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertFalse(Assert.java:65)
+	at com.example.InFlightInvalidationTest.assertNothingPublished(InFlightInvalidationTest.kt:197)
+	at com.example.InFlightInvalidationTest.access$assertNothingPublished(InFlightInvalidationTest.kt:51)
+	at com.example.InFlightInvalidationTest$T14 - session expiry between a successful decrypt and publication publishes nothing and wipes the plaintext$1.invokeSuspend(InFlightInvalidationTest.kt:320)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.test.TestDispatcher.processEvent$kotlinx_coroutines_test(TestDispatcher.kt:24)
+	at kotlinx.coroutines.test.TestCoroutineScheduler.tryRunNextTaskUnless$kotlinx_coroutines_test(TestCoroutineScheduler.kt:99)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt$runTest$2$1$workRunner$1.invokeSuspend(TestBuilders.kt:326)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:94)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:70)
+	at kotlinx.coroutines.BuildersKt.runBlocking(Unknown Source)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:48)
+	at kotlinx.coroutines.BuildersKt.runBlocking$default(Unknown Source)
+	at kotlinx.coroutines.test.TestBuildersJvmKt.createTestResult(TestBuildersJvm.kt:10)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt.runTest-8Mi8wO0(TestBuilders.kt:309)
+	at kotlinx.coroutines.test.TestBuildersKt.runTest-8Mi8wO0(Unknown Source)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt.runTest-8Mi8wO0(TestBuilders.kt:167)
+	at kotlinx.coroutines.test.TestBuildersKt.runTest-8Mi8wO0(Unknown Source)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt.runTest-8Mi8wO0$default(TestBuilders.kt:159)
+	at kotlinx.coroutines.test.TestBuildersKt.runTest-8Mi8wO0$default(Unknown Source)
+	at com.example.InFlightInvalidationTest.T14 - session expiry between a successful decrypt and publication publishes nothing and wipes the plaintext(InFlightInvalidationTest.kt:303)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:26)
+	at org.junit.rules.ExternalResource$1.evaluate(ExternalResource.java:54)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.robolectric.RobolectricTestRunner$HelperTestRunner$1.evaluate(RobolectricTestRunner.java:524)
+	at org.robolectric.internal.SandboxTestRunner.executeInSandbox(SandboxTestRunner.java:494)
+	at org.robolectric.internal.SandboxTestRunner.access$900(SandboxTestRunner.java:67)
+	at org.robolectric.internal.SandboxTestRunner$7.evaluate(SandboxTestRunner.java:442)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.robolectric.internal.SandboxTestRunner.access$600(SandboxTestRunner.java:67)
+	at org.robolectric.internal.SandboxTestRunner$6.evaluate(SandboxTestRunner.java:333)
+	at org.robolectric.internal.SandboxTestRunner$3.evaluate(SandboxTestRunner.java:233)
+	at org.robolectric.internal.SandboxTestRunner$5.lambda$evaluate$0(SandboxTestRunner.java:317)
+	at org.robolectric.internal.bytecode.Sandbox.lambda$runOnMainThread$0(Sandbox.java:101)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+</failure>
+  </testcase>
+  <testcase name="T14 - an editor switch during an in-flight submit zeroes the passphrase and publishes nothing" classname="com.example.InFlightInvalidationTest" time="0.664"/>
+  <testcase name="T14 - service teardown during an in-flight submit zeroes the passphrase and publishes nothing" classname="com.example.InFlightInvalidationTest" time="0.367"/>
+  <testcase name="T14 - a selection change during an in-flight submit zeroes the passphrase and publishes nothing" classname="com.example.InFlightInvalidationTest" time="0.674"/>
+  <testcase name="T14 - an editor switch during an in-flight local decrypt publishes nothing" classname="com.example.InFlightInvalidationTest" time="0.401"/>
+  <testcase name="T05 - a stale-epoch milestone that arrives while clearVault is mid-wipe is rejected and the flags stay false" classname="com.example.InFlightInvalidationTest" time="0.27"/>
+  <testcase name="T14 - a selection change during an in-flight local decrypt publishes nothing" classname="com.example.InFlightInvalidationTest" time="0.362"/>
+  <testcase name="T14 - a session that is already expired when the request runs publishes nothing" classname="com.example.InFlightInvalidationTest" time="0.394"/>
+  <testcase name="T05 - a milestone write already in flight when clearVault starts is serialized before the wipe and cannot survive it" classname="com.example.InFlightInvalidationTest" time="0.274"/>
+  <testcase name="T14 control - an uninterrupted local decrypt does open the peek" classname="com.example.InFlightInvalidationTest" time="0.392"/>
+  <testcase name="T14 - service teardown during an in-flight local decrypt publishes nothing" classname="com.example.InFlightInvalidationTest" time="0.329"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+]]></system-err>
+</testsuite>

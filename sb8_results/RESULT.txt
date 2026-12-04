@@ -1,0 +1,14 @@
+file restored: True
+('C0_control', 0, [], False, False, False, False)
+('V1_toString_override_removed', 1, ['toString shows only the lengths and not the bytes'], False, False, False, False)
+('V2_toString_prints_iv_bytes', 1, ['toString shows only the lengths and not the bytes'], False, False, False, False)
+('V3_toString_prints_ciphertext_bytes', 1, ['toString shows only the lengths and not the bytes'], False, False, False, False)
+('V4_equals_casts_instead_of_is_check', 1, ['a blob is not equal to null or to another type and does not throw'], False, False, False, False)
+('V5_equals_only_iv', 1, ['a different iv or a different ciphertext makes blobs unequal'], False, False, False, False)
+('V6_equals_only_ciphertext', 1, ['a different iv or a different ciphertext makes blobs unequal'], False, False, False, False)
+('V7_equals_reference_for_iv', 1, ['a blob is found in a hash set and a hash map by content', 'two blobs with identical bytes in different arrays are equal and hash the same'], False, False, False, False)
+('V8_hashCode_ignores_ciphertext', 1, ['the hash depends on both arrays'], False, False, False, False)
+('V9_hashCode_ignores_iv', 1, ['the hash depends on both arrays'], False, False, False, False)
+('V10_hashCode_identity', 1, ['a blob is found in a hash set and a hash map by content', 'two blobs with identical bytes in different arrays are equal and hash the same'], False, False, False, False)
+('V11_data_modifier_restored', 1, ['it is not a data class, so there is no copy that shares the arrays and no component functions'], False, False, False, False)
+DONE

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.ProductionSourceHygieneTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-11-20T16:57:26.824Z" hostname="Ubuntu" time="0.306">
+  <properties/>
+  <testcase name="T25 - no force-clear or unauthenticated wipe bypass exists in production sources" classname="com.example.ProductionSourceHygieneTest" time="0.056"/>
+  <testcase name="T25 - no repository-owned lockout ticker or stationary-clock escape branch exists in production sources" classname="com.example.ProductionSourceHygieneTest" time="0.029"/>
+  <testcase name="T25 and S8 - no production identifier is a test-only entry point or test-only state" classname="com.example.ProductionSourceHygieneTest" time="0.086"/>
+  <testcase name="S9 - production sources contain no logging or stack-trace printing that could carry secrets" classname="com.example.ProductionSourceHygieneTest" time="0.131"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

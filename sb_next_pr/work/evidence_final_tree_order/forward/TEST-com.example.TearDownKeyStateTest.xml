@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.TearDownKeyStateTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-02T01:39:35.131Z" hostname="Ubuntu" time="1.108">
+  <properties/>
+  <testcase name="an exception from the openOthers step is rethrown and the provider is reinstalled" classname="com.example.TearDownKeyStateTest" time="0.027"/>
+  <testcase name="a worker blocked on a held monitor makes the helper throw an AssertionError naming it and the provider is reinstalled" classname="com.example.TearDownKeyStateTest" time="1.033"/>
+  <testcase name="with all workers finished the helper does not throw and a wrapping key created through the manager is gone afterwards" classname="com.example.TearDownKeyStateTest" time="0.045"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

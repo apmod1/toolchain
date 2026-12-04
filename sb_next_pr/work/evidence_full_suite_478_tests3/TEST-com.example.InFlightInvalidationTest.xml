@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.InFlightInvalidationTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:05:49.471Z" hostname="Ubuntu" time="4.618">
+  <properties/>
+  <testcase name="T14 - session expiry between a successful decrypt and publication publishes nothing and wipes the plaintext" classname="com.example.InFlightInvalidationTest" time="0.52"/>
+  <testcase name="T14 - an editor switch during an in-flight submit zeroes the passphrase and publishes nothing" classname="com.example.InFlightInvalidationTest" time="0.499"/>
+  <testcase name="T14 - service teardown during an in-flight submit zeroes the passphrase and publishes nothing" classname="com.example.InFlightInvalidationTest" time="0.358"/>
+  <testcase name="T14 - a selection change during an in-flight submit zeroes the passphrase and publishes nothing" classname="com.example.InFlightInvalidationTest" time="0.362"/>
+  <testcase name="T14 - an editor switch during an in-flight local decrypt publishes nothing" classname="com.example.InFlightInvalidationTest" time="0.389"/>
+  <testcase name="T05 - a stale-epoch milestone that arrives while clearVault is mid-wipe is rejected and the flags stay false" classname="com.example.InFlightInvalidationTest" time="0.3"/>
+  <testcase name="T14 - a selection change during an in-flight local decrypt publishes nothing" classname="com.example.InFlightInvalidationTest" time="0.516"/>
+  <testcase name="T14 - a session that is already expired when the request runs publishes nothing" classname="com.example.InFlightInvalidationTest" time="0.476"/>
+  <testcase name="T05 - a milestone write already in flight when clearVault starts is serialized before the wipe and cannot survive it" classname="com.example.InFlightInvalidationTest" time="0.351"/>
+  <testcase name="T14 control - an uninterrupted local decrypt does open the peek" classname="com.example.InFlightInvalidationTest" time="0.446"/>
+  <testcase name="T14 - service teardown during an in-flight local decrypt publishes nothing" classname="com.example.InFlightInvalidationTest" time="0.369"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

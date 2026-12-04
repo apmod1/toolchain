@@ -1,0 +1,21 @@
+docs: record the teardown order defect, helper tests, mutation rounds 4 and 4b, CI results
+
+The security review history gets a dated paragraph at the end of 12.11: the probe
+order finding, the order defect of the shared teardown and its fix, the tests added
+for the teardown helper (491 executions, 489 distinct, 0 failures, counted from the
+result files), the CI results of the pull request, and the mutation rounds 4 and 4b
+with all four groups per part (round 4: 10/0/0/24, 1/0/0/3, 18/4/2/0 regrouped
+with a driver table of 0/22/2/0; round 4b: 25/0/0/9) and the provenance of the
+failed first run of round 4. The paragraph lists
+the mutant ids of every group of both rounds and the change made by each of the nine
+round-4b survivors (m07 m08 m11 m19 m21 m26 m32 m33 m34: seven equivalent candidates
+and two timing-only, by reading). Part B of round 4 is P06, D04, F02 and M19: M19 is
+killed, the other three survive the full suite.
+
+The review gets a note on the seven renamed tests, a note that the helper and
+repository-level mutants of rounds 4 and 4b have no rows in Appendix A, and dated
+notes in the rows of M19, M13, D02, P13 and C04. No code changes.
+
+Authorship: Claude co-wrote this commit. The earlier commit aee61b5, already in the repository history, was co-written by OpenAI models (Sol and Astra).
+
+Co-Authored by Claude

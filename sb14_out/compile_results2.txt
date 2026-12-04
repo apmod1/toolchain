@@ -1,0 +1,19 @@
+R05_delete_bucket_stops_at_first_failure | exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut2.log / BUILD SUCCESSFUL in 1m 21s
+R12_ensure_marker_no_monitor | exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut2.log / BUILD SUCCESSFUL in 1m 36s
+R14_prepare_rate_limit_no_monitor | exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut2.log / BUILD SUCCESSFUL in 1m 26s
+R18_delete_marker_failure_swallowed | exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut2.log / BUILD SUCCESSFUL in 1m 28s
+R21_sweep_keeps_shared_rate_limit_key | exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut2.log / BUILD SUCCESSFUL in 1m 53s
+C01_seal_cipher_inside_wrapping_monitor | exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut2.log / BUILD SUCCESSFUL in 1m 26s
+C02_seal_rate_limit_cipher_inside_monitor | exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut2.log / BUILD SUCCESSFUL in 1m 25s
+C03_unseal_rate_limit_lookup_inside_monitor | exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut2.log / BUILD SUCCESSFUL in 1m 26s
+C04_unseal_cipher_inside_wrapping_monitor | exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut2.log / BUILD SUCCESSFUL in 1m 28s
+C05_unseal_rate_limit_cipher_inside_monitor | exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut2.log / BUILD SUCCESSFUL in 1m 46s
+F01_step4_records_before_generating | exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut2.log / BUILD SUCCESSFUL in 1m 32s
+F02_generation_failure_sets_pending | exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut2.log / BUILD SUCCESSFUL in 1m 25s
+F03_legacy_delete_after_generation | exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut2.log / BUILD SUCCESSFUL in 1m 29s
+V01_delete_failure_swallowed | exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut2.log / BUILD SUCCESSFUL in 1m 46s
+V06_discard_clear_by_apply | exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut2.log / BUILD SUCCESSFUL in 1m 25s
+V08_discard_clears_before_delete | exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut2.log / BUILD SUCCESSFUL in 1m 30s
+V09_adopt_failure_does_not_throw | exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut2.log / BUILD SUCCESSFUL in 1m 26s
+V10_record_by_apply | exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut2.log / BUILD SUCCESSFUL in 1m 27s
+git status clean

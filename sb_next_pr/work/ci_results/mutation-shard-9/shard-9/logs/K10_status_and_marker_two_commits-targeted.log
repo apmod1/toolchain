@@ -1,0 +1,86 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.3.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Reusing configuration cache.
+> Task :app:preBuild UP-TO-DATE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:cleanTestDebugUnitTest
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:kspDebugKotlin SKIPPED
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:generateDebugRFile UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugUnitTestManifest UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:packageDebugUnitTestForUnitTest UP-TO-DATE
+> Task :app:generateDebugUnitTestConfig UP-TO-DATE
+> Task :app:compileDebugKotlin
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:kspDebugUnitTestKotlin SKIPPED
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+ProtectionStatusCommitFailureTest > adoption - a failing commit makes seal throw with no blob, and the key stays unadopted until a retry succeeds - same process, stored marker FAILED
+    java.lang.AssertionError at ProtectionStatusCommitFailureTest.kt:179
+
+ProtectionStatusCommitFailureTest > the status and the unadopted marker are written in one commit FAILED
+    java.lang.AssertionError at ProtectionStatusCommitFailureTest.kt:196
+
+ProtectionStatusCommitFailureTest > step 3 - a commit that returns false once aborts instead of silently replacing the StrongBox key - same process and stored preferences FAILED
+    java.lang.AssertionError at ProtectionStatusCommitFailureTest.kt:92
+
+ProtectionStatusCommitFailureTest > adoption commits once, so a second seal makes no commit at all FAILED
+    java.lang.IllegalStateException at ProtectionStatusCommitFailureTest.kt:206
+
+ProtectionStatusCommitFailureTest > step 1 - a commit that returns false once aborts and removes the unrecorded key - same process and stored preferences FAILED
+    java.lang.AssertionError at ProtectionStatusCommitFailureTest.kt:92
+
+ProtectionStatusCommitFailureTest > step 2 - a commit that returns false once aborts and removes the unrecorded key - same process and stored preferences FAILED
+    java.lang.AssertionError at ProtectionStatusCommitFailureTest.kt:92
+
+StatusCommitFailureViewsTest > status commit fails and the key is removed - same process reads the claim from memory, after a restart nothing FAILED
+    java.lang.AssertionError at StatusCommitFailureViewsTest.kt:86
+
+StatusCommitFailureViewsTest > double failure - after a restart - the key reads as having no stored metadata and discard keeps it FAILED
+    java.lang.AssertionError at StatusCommitFailureViewsTest.kt:111
+
+StatusCommitFailureViewsTest > double failure - same process - the key is reported as present and the unadopted marker reads true FAILED
+    java.lang.AssertionError at StatusCommitFailureViewsTest.kt:100
+
+198 tests completed, 9 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/CipherKey1/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1m 1s
+31 actionable tasks: 6 executed, 25 up-to-date
+Configuration cache entry reused.

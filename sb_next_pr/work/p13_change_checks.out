@@ -1,0 +1,4 @@
+production: removed 0 added 4 all added are // comments: True
+code lines identical when // lines are dropped: True
+P13 anchor matches in the new file: 1 time(s)
+test: changed lines 1 1 | both are test-name lines: True

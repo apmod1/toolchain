@@ -1,0 +1,25 @@
+    java.lang.AssertionError at PerTokenForeignCounterTest.kt:271
+
+PerTokenForeignCounterTest > OVERFLOW - a repeat failure on a token that already has an entry still goes to its own entry when the map is full FAILED
+    java.lang.AssertionError at PerTokenForeignCounterTest.kt:250
+
+SecurityAuditRegressionTest > Finding A5 - no-vault device preserves foreign-token rate-limit state across process and DataStore recreation without false 15m lockout FAILED
+    java.lang.AssertionError at SecurityAuditRegressionTest.kt:1246
+
+75 tests completed, 10 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/vboxuser/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 2m 41s
+32 actionable tasks: 5 executed, 27 up-to-date
+Configuration cache entry reused.
+EXIT=1

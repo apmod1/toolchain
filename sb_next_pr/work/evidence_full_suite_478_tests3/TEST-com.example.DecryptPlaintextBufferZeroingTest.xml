@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.DecryptPlaintextBufferZeroingTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:05:32.768Z" hostname="Ubuntu" time="3.385">
+  <properties/>
+  <testcase name="every decrypt uses its own buffer and every buffer is zeroed" classname="com.example.DecryptPlaintextBufferZeroingTest" time="0.96"/>
+  <testcase name="an exception after the tag verified leaves the plaintext byte buffer zeroed" classname="com.example.DecryptPlaintextBufferZeroingTest" time="0.359"/>
+  <testcase name="malformed UTF-8 CK2 payload leaves the plaintext byte buffer zeroed" classname="com.example.DecryptPlaintextBufferZeroingTest" time="0.211"/>
+  <testcase name="malformed UTF-8 CK1 payload leaves the plaintext byte buffer zeroed" classname="com.example.DecryptPlaintextBufferZeroingTest" time="0.338"/>
+  <testcase name="an empty authenticated payload decrypts to empty text and nothing is left behind" classname="com.example.DecryptPlaintextBufferZeroingTest" time="0.508"/>
+  <testcase name="a large successful decrypt leaves the plaintext byte buffer zeroed" classname="com.example.DecryptPlaintextBufferZeroingTest" time="0.293"/>
+  <testcase name="a plaintext length shorter than the buffer decodes only that prefix and the whole buffer is zeroed" classname="com.example.DecryptPlaintextBufferZeroingTest" time="0.203"/>
+  <testcase name="plaintext containing NUL characters is returned whole and the buffer is zeroed" classname="com.example.DecryptPlaintextBufferZeroingTest" time="0.153"/>
+  <testcase name="successful CK2 decrypt leaves the plaintext byte buffer zeroed" classname="com.example.DecryptPlaintextBufferZeroingTest" time="0.152"/>
+  <testcase name="successful CK1 decrypt leaves the plaintext byte buffer zeroed" classname="com.example.DecryptPlaintextBufferZeroingTest" time="0.169"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

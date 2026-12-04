@@ -1,0 +1,10 @@
+ci: tooling to run mutant P13 alone
+
+Throw-away branch; never merged. The mutation driver and workflow of round 4b, changed
+so that part B is the single mutant P13_adopt_after_lookup_gap, run twice against the
+full suite (P13 is added to the set of mutants that run twice), and the workflow runs
+on this branch only with one shard. The frozen file list follows in the next commit.
+
+Authorship: Claude co-wrote this commit. The earlier commit aee61b5, already in the repository history, was co-written by OpenAI models (Sol and Astra).
+
+Co-Authored by Claude

@@ -1,0 +1,75 @@
+
+Welcome to Gradle 9.3.1!
+
+Here are the highlights of this release:
+ - Test reporting improvements
+ - Error and warning improvements
+ - Build authoring improvements
+
+For more details see https://docs.gradle.org/9.3.1/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.3.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Calculating task graph as no cached configuration is available for tasks: cleanTestDebugUnitTest testDebugUnitTest --tests com.example.ReadOnlyKeyInspectionTest --tests com.example.KeyInspectionGapTest --tests com.example.KeyInspectionConcurrencyTest --tests com.example.KeyInspectionOneUnitTest --tests com.example.AdoptionAfterFailedCommitTest --tests com.example.StatusCommitFailureViewsTest --tests com.example.ProtectionStatusCommitFailureTest --tests com.example.ProtectionMetadataOnDeleteTest --tests com.example.LegacyKeyCleanupTest --tests com.example.KeyGenInvalidParamsFallbackTest --tests com.example.RateLimitLastStepGuardTest --tests com.example.DiscardNeverForConfiguredVaultTest --tests com.example.HardwareVaultSealerContractTest --tests com.example.KeyProtectionTruthfulnessTest --tests com.example.ExampleRobolectricTest --tests com.example.UnadoptedWrappingKeyTest --tests com.example.VaultCreationKeyPolicyTest --tests com.example.ForeignThrottleAcrossWipeTest --tests com.example.ClearVaultAtomicityTest --tests com.example.RateLimitAliasCollisionTest --tests com.example.InstallIdFormatTest --tests com.example.KeyLockScopeTest --tests com.example.KeyFailureReportingTest --tests com.example.KeyOutputGapTest
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:cleanTestDebugUnitTest UP-TO-DATE
+> Task :app:generateDebugResources
+> Task :app:generateDebugBuildConfig
+> Task :app:kspDebugKotlin SKIPPED
+> Task :app:packageDebugResources
+> Task :app:mapDebugSourceSetPaths
+> Task :app:javaPreCompileDebug
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:processDebugNavigationResources
+> Task :app:checkDebugAarMetadata
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:mergeDebugResources
+> Task :app:parseDebugLocalResources
+> Task :app:compileDebugNavigationResources
+> Task :app:mergeDebugAssets
+> Task :app:generateDebugRFile
+> Task :app:processDebugMainManifest
+> Task :app:processDebugUnitTestManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:processDebugResources
+> Task :app:packageDebugUnitTestForUnitTest
+> Task :app:generateDebugUnitTestConfig
+> Task :app:compileDebugKotlin
+> Task :app:processDebugJavaRes
+> Task :app:compileDebugJavaWithJavac
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:kspDebugUnitTestKotlin SKIPPED
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+
+> Task :app:testDebugUnitTest
+
+KeyFailureReportingTest > discardUnadoptedWrappingKey throws when a lying preferences double reports a successful clear that left entries behind FAILED
+    java.lang.AssertionError at KeyFailureReportingTest.kt:149
+
+KeyFailureReportingTest > a failed clear of the status preferences makes discardUnadoptedWrappingKey throw, and the clear is a commit not an apply FAILED
+    java.lang.AssertionError at KeyFailureReportingTest.kt:72
+
+223 tests completed, 2 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/CipherKey1/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1m 28s
+31 actionable tasks: 30 executed, 1 up-to-date
+Configuration cache entry stored.

@@ -1,0 +1,25 @@
+> Task :app:testDebugUnitTest
+
+SessionMaterialLeaseRaceTest > a provider exception leaves no key bytes behind and no registered lease, for encrypt and for decrypt FAILED
+    java.lang.AssertionError at SessionMaterialLeaseRaceTest.kt:279
+
+SessionMaterialLeaseRaceTest > a cancelled encrypt leaves no key bytes behind and no registered lease FAILED
+    java.lang.AssertionError at SessionMaterialLeaseRaceTest.kt:261
+
+7 tests completed, 2 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/vboxuser/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1m 48s
+32 actionable tasks: 5 executed, 27 up-to-date
+Configuration cache entry reused.
+EXIT=1

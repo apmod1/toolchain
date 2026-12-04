@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.StalePromptKeyCommitTest" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-11-23T02:03:49.272Z" hostname="Ubuntu" time="10.087">
+  <properties/>
+  <testcase name="stale prompt - a key commit waiting at the gate while a lock lands appends nothing" classname="com.example.StalePromptKeyCommitTest" time="0.364"/>
+  <testcase name="follow-up F2 control - with no prompt open a key, a Backspace and an Enter reach the host" classname="com.example.StalePromptKeyCommitTest" time="0.255"/>
+  <testcase name="editor teardown discards waiting input" classname="com.example.StalePromptKeyCommitTest" time="1.07"/>
+  <testcase name="follow-up F2 - an Enter waiting at the gate while the prompt closes is discarded and never reaches the host" classname="com.example.StalePromptKeyCommitTest" time="1.02"/>
+  <testcase name="follow-up F2 origin - keyOriginOf follows the rendered state" classname="com.example.StalePromptKeyCommitTest" time="0.043"/>
+  <testcase name="follow-up F2 origin - input pressed while the prompt was showing, processed after a lock closed it, is discarded" classname="com.example.StalePromptKeyCommitTest" time="0.35"/>
+  <testcase name="follow-up F2 origin - input from a prompt that was replaced by a newer prompt is discarded and does not touch the new one" classname="com.example.StalePromptKeyCommitTest" time="0.336"/>
+  <testcase name="follow-up F2 - a Backspace waiting at the gate while the prompt closes is discarded and never reaches the host" classname="com.example.StalePromptKeyCommitTest" time="1.065"/>
+  <testcase name="editor switching discards waiting input" classname="com.example.StalePromptKeyCommitTest" time="0.791"/>
+  <testcase name="stale prompt - a key that arrives after a lock the controller was never told about is dropped and nothing is appended" classname="com.example.StalePromptKeyCommitTest" time="0.42"/>
+  <testcase name="control - with a current prompt a key commit is appended to the passphrase" classname="com.example.StalePromptKeyCommitTest" time="0.652"/>
+  <testcase name="follow-up F2 origin - host-origin input reaches the host even when a prompt opened after it was pressed" classname="com.example.StalePromptKeyCommitTest" time="0.458"/>
+  <testcase name="expiry discards waiting input" classname="com.example.StalePromptKeyCommitTest" time="0.963"/>
+  <testcase name="follow-up F2 - a key waiting at the gate while the prompt closes is discarded and never reaches the host" classname="com.example.StalePromptKeyCommitTest" time="0.924"/>
+  <testcase name="authorized clear discards waiting input" classname="com.example.StalePromptKeyCommitTest" time="1.037"/>
+  <testcase name="follow-up F2 origin - input from the current prompt reaches the secure buffer and never the host" classname="com.example.StalePromptKeyCommitTest" time="0.325"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

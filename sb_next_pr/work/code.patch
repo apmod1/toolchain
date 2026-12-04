@@ -1,0 +1,687 @@
+diff --git a/app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt b/app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt
+index f3ed9c0..3b6379a 100644
+--- a/app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt
++++ b/app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt
+@@ -52,20 +52,31 @@ interface HardwareVaultSealer {
+      */
+     fun prepareWrappingKey(): HardwareBackingLevel
+ 
++    /**
++     * The protection level of the existing vault wrapping key. Inspection only: it never creates, replaces or deletes a
++     * key and never writes the metadata preferences. UNKNOWN means that no wrapping key exists; UNVERIFIABLE means that
++     * a key exists but it or its KeyInfo cannot be read. Use [prepareWrappingKey] to create the key.
++     */
+     fun getHardwareBackingLevel(): HardwareBackingLevel
+ 
+     /**
+      * The protection level of an EXISTING rate-limit key. UNVERIFIABLE if the key does not exist or cannot be inspected.
+-     * Used when a new vault is created, to apply the key-protection policy to the keys that vault will use.
++     * This differs on purpose from [getHardwareBackingLevel], which reports UNKNOWN for a missing wrapping key: a missing
++     * rate-limit key is treated as a key that cannot be verified. Used when a new vault is created, to apply the
++     * key-protection policy to the keys that vault will use.
+      */
+     fun getRateLimitKeyBackingLevel(bucketId: String, keyGen: Long): HardwareBackingLevel
++
+     /**
+-     * Whether the key protecting the vault is bound to the device being unlocked. No default body: an implementation
+-     * must say what it does, so none can claim protection by omission.
++     * Whether the key protecting the vault is bound to the device being unlocked. Inspection only; false when no wrapping
++     * key exists. No default body: an implementation must say what it does, so none can claim protection by omission.
+      */
+     fun isUnlockedDeviceRequired(): Boolean
+ 
+-    /** A user-facing warning about a weaker key protection, or null if there is none. No default body, for the same reason. */
++    /**
++     * A user-facing warning about a weaker key protection, or null if there is none (always null when no wrapping key
++     * exists). Inspection only. No default body, for the same reason.
++     */
+     fun getKeyProtectionWarning(): String?
+ 
+     /**
+@@ -131,11 +142,40 @@ interface HardwareVaultSealer {
+     }
+ }
+ 
++/**
++ * Android KeyStore implementation of [HardwareVaultSealer].
++ *
++ * Locking. Two monitors are shared by every instance in the process (they are companion-level, because the KeyStore and
++ * the metadata preferences are shared by every manager over the same Context):
++ * - the WRAPPING monitor guards the vault wrapping key and everything that describes it: [prepareWrappingKey], the key
++ *   lookup/creation and adoption step of [seal], [discardUnadoptedWrappingKey], the three inspection getters, the pending
++ *   adoption flag and every access to the metadata preferences;
++ * - the RATE-LIMIT monitor guards the rate-limit keys and the foreign install markers (creation, lookup, listing and
++ *   deletion).
++ * [deleteKeysExcept] takes the wrapping monitor first and then the rate-limit monitor. Nothing takes the wrapping monitor
++ * while holding the rate-limit monitor. [unseal] and [unsealRateLimit] take no monitor, and the Cipher work of [seal] and
++ * [sealRateLimit] runs outside both. Private functions whose name ends in `Locked` require the caller to hold the
++ * monitor that guards what they touch.
++ */
+ class StrongBoxKeyStoreManager(
+     private val context: Context
+ ) : HardwareVaultSealer {
+ 
+     companion object {
++        /** The wrapping monitor (see the class documentation). */
++        private object WrappingMonitor
++
++        /** The rate-limit monitor (see the class documentation). Never taken before [WrappingMonitor] is released. */
++        private object RateLimitMonitor
++
++        /**
++         * True after the commit that marks the wrapping key as in use returned false, until an adoption commit succeeds,
++         * a wrapping key is generated, or the key is discarded or deleted. Guarded by [WrappingMonitor]. Android applies a
++         * failed commit to the preferences' in-memory map and does not roll it back, so after such a failure the marker
++         * reads as already adopted although the disk still says unadopted; this flag makes the next adoption commit again.
++         */
++        private var pendingAdoption = false
++
+         const val KEYSTORE_PROVIDER = "AndroidKeyStore"
+         private const val LEGACY_KEY_ALIAS = "cipherkey_strongbox_wrap_v1"
+         const val KEY_ALIAS = "cipherkey_strongbox_wrap_v2"
+@@ -207,16 +247,11 @@ class StrongBoxKeyStoreManager(
+         context.applicationContext.getSharedPreferences(META_PREFS, Context.MODE_PRIVATE)
+     }
+ 
+-    @Volatile
+-    private var cachedUnlockedDeviceRequired: Boolean? = null
+-
+-    @Volatile
+-    private var cachedWarning: String? = null
+-
+     private fun loadKeyStore(): KeyStore =
+         KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+ 
+-    private fun getOrCreateKey(): SecretKey {
++    /** Returns the wrapping key, creating it if absent. The caller holds [WrappingMonitor]. */
++    private fun getOrCreateKeyLocked(): SecretKey {
+         val keyStore = loadKeyStore()
+         // Remove any legacy v1 key that was generated without device-unlock constraints. A delete that fails or
+         // leaves the alias behind throws, so no wrapping key is returned or created while the legacy key remains.
+@@ -224,27 +259,15 @@ class StrongBoxKeyStoreManager(
+ 
+         val existing = keyStore.getKey(KEY_ALIAS, null) as? SecretKey
+         if (existing != null) {
+-            if (cachedUnlockedDeviceRequired == null) {
+-                if (metaPrefs.contains(PREF_UNLOCKED_DEVICE_REQUIRED)) {
+-                    cachedUnlockedDeviceRequired = metaPrefs.getBoolean(PREF_UNLOCKED_DEVICE_REQUIRED, false)
+-                    cachedWarning = metaPrefs.getString(PREF_PROTECTION_WARNING, null)
+-                } else {
+-                    val deviceSecure = isDeviceSecure()
+-                    cachedUnlockedDeviceRequired = false
+-                    cachedWarning = if (deviceSecure) {
+-                        "Key protection state unknown; re-seal recommended"
+-                    } else {
+-                        "No secure lock screen; unlocked-device key binding disabled"
+-                    }
+-                }
+-            }
+             return existing
+         }
+ 
++        pendingAdoption = false
+         return generateKeyForAlias(KEY_ALIAS, recordTelemetry = true)
+     }
+ 
+-    private fun getOrCreateRateLimitKey(alias: String): SecretKey {
++    /** Returns the rate-limit key or marker for [alias], creating it if absent. The caller holds [RateLimitMonitor]. */
++    private fun getOrCreateRateLimitKeyLocked(alias: String): SecretKey {
+         val keyStore = loadKeyStore()
+         val existing = keyStore.getKey(alias, null) as? SecretKey
+         if (existing != null) {
+@@ -347,6 +370,8 @@ class StrongBoxKeyStoreManager(
+      *   map and does not undo it when the disk write fails (AOSP SharedPreferencesImpl, read at 8.0, 14 and main). So
+      *   this process can still read the status and the unadopted marker as written: the key reads as recorded and
+      *   unadopted, and [discardUnadoptedWrappingKey] would remove it.
++     *
++     * The caller holds [WrappingMonitor].
+      */
+     private fun recordProtectionStatusOrRemoveKey(alias: String, unlockedRequired: Boolean, warning: String?) {
+         try {
+@@ -362,13 +387,12 @@ class StrongBoxKeyStoreManager(
+     }
+ 
+     /**
+-     * Commits the protection status of a freshly generated key and only then writes the two cache fields, so the cache
+-     * fields are never set from a commit that returned false. This does not make an unpersisted claim unreadable: on
+-     * Android the preferences' in-memory map already holds the new values when the disk write fails and keeps them, so
+-     * after a failed commit this process can still read them from the preferences, and a read that finds the cache fields
+-     * empty loads them into the cache. A restart drops them, unless a later commit to these preferences succeeded first:
+-     * a commit writes the whole in-memory map, those values included. A commit that returns false throws;
+-     * [recordProtectionStatusOrRemoveKey] then removes the key it was recording.
++     * Commits the protection status of a freshly generated key together with the unadopted marker, in one commit. A commit
++     * that returns false throws; [recordProtectionStatusOrRemoveKey] then removes the key it was recording. This does not
++     * make an unpersisted claim unreadable: on Android the preferences' in-memory map already holds the new values when
++     * the disk write fails and keeps them, so after a failed commit this process can still read them from the
++     * preferences. A restart drops them, unless a later commit to these preferences succeeded first: a commit writes the
++     * whole in-memory map, those values included. The caller holds [WrappingMonitor].
+      */
+     private fun recordProtectionStatus(unlockedRequired: Boolean, warning: String?) {
+         val committed = metaPrefs.edit()
+@@ -379,24 +403,80 @@ class StrongBoxKeyStoreManager(
+         if (!committed) {
+             throw IllegalStateException("Failed to persist KeyStore protection telemetry")
+         }
+-        cachedUnlockedDeviceRequired = unlockedRequired
+-        cachedWarning = warning
+     }
+ 
+     /**
+      * Marks the wrapping key as in use, before anything is encrypted under it, so a key that has been handed to [seal] is
+-     * not considered unused again (even if the encryption then fails). Does nothing, and makes no commit, for a key that
+-     * is not marked unadopted. If the commit fails this throws, so no blob is produced by that attempt under a key still
+-     * marked unused. A later attempt in the same process does produce one: Android has already set the marker to false in
+-     * the preferences' in-memory map, so [metaPrefs] reads it as adopted, this method returns without a commit, and the
+-     * disk still says unadopted until some later commit to these preferences succeeds (a commit writes the whole map).
++     * not considered unused again (even if the encryption then fails). It commits when the marker reads unadopted, or
++     * when an earlier adoption commit failed ([pendingAdoption]) and the preferences still contain the marker entry. It
++     * makes no commit for a key whose marker reads adopted or is absent and has no failed adoption pending. If the commit
++     * fails this throws, so no blob is produced by that attempt under a key still marked unused, and [pendingAdoption] is
++     * set: Android has already set the marker to false in the preferences' in-memory map, so without the flag a retry
++     * would read the marker as adopted and skip the commit, and the disk would still say unadopted. The flag is cleared by
++     * a successful adoption commit. The caller holds [WrappingMonitor].
+      */
+-    private fun adoptWrappingKey() {
+-        if (!metaPrefs.getBoolean(PREF_KEY_PROVISIONAL, false)) return
++    private fun adoptWrappingKeyLocked() {
++        val markerUnadopted = metaPrefs.getBoolean(PREF_KEY_PROVISIONAL, false)
++        val retryFailedCommit = pendingAdoption && metaPrefs.contains(PREF_KEY_PROVISIONAL)
++        if (!markerUnadopted && !retryFailedCommit) return
+         val committed = metaPrefs.edit().putBoolean(PREF_KEY_PROVISIONAL, false).commit()
+         if (!committed) {
++            pendingAdoption = true
+             throw IllegalStateException("Failed to record that the wrapping key is in use")
+         }
++        pendingAdoption = false
++    }
++
++    /**
++     * The protection status of the wrapping key as stored: (unlocked-device binding, warning). The caller holds
++     * [WrappingMonitor]. With no key, the preferences are not read and the status is (false, null). With a key, a
++     * stored status is returned as stored; a key without stored status is reported as not bound, with a fallback
++     * warning chosen by whether the device has a secure lock screen, computed on every call.
++     */
++    private fun readProtectionStatusLocked(keyExists: Boolean): Pair<Boolean, String?> {
++        if (!keyExists) return false to null
++        if (metaPrefs.contains(PREF_UNLOCKED_DEVICE_REQUIRED)) {
++            return metaPrefs.getBoolean(PREF_UNLOCKED_DEVICE_REQUIRED, false) to
++                metaPrefs.getString(PREF_PROTECTION_WARNING, null)
++        }
++        val warning = if (isDeviceSecure()) {
++            "Key protection state unknown; re-seal recommended"
++        } else {
++            "No secure lock screen; unlocked-device key binding disabled"
++        }
++        return false to warning
++    }
++
++    /** What the three inspection getters report, read as one unit. */
++    private class WrappingInspection(
++        val level: HardwareBackingLevel,
++        val unlockedRequired: Boolean,
++        val warning: String?
++    )
++
++    /**
++     * Reads key presence, protection status and KeyInfo inside one critical section, without creating, replacing or
++     * deleting anything and without committing the metadata preferences (the legacy v1 key is left alone). No key: level
++     * UNKNOWN, status (false, null). A key that cannot be read, or whose KeyInfo cannot be read: level UNVERIFIABLE.
++     */
++    private fun inspectWrappingKey(): WrappingInspection = synchronized(WrappingMonitor) {
++        try {
++            var keyExists = true
++            val key: SecretKey? = try {
++                (loadKeyStore().getKey(KEY_ALIAS, null) as? SecretKey).also { keyExists = it != null }
++            } catch (_: Throwable) {
++                null
++            }
++            val (unlockedRequired, warning) = readProtectionStatusLocked(keyExists)
++            val level = when {
++                !keyExists -> HardwareBackingLevel.UNKNOWN
++                key == null -> HardwareBackingLevel.UNVERIFIABLE
++                else -> inspectKeyBackingLevel(key)
++            }
++            WrappingInspection(level, unlockedRequired, warning)
++        } catch (_: Throwable) {
++            WrappingInspection(HardwareBackingLevel.UNVERIFIABLE, false, null)
++        }
+     }
+ 
+     private fun isDeviceSecure(): Boolean {
+@@ -471,10 +551,13 @@ class StrongBoxKeyStoreManager(
+         }
+     }
+ 
++    /** UNVERIFIABLE for a missing key (see the interface; unlike [getHardwareBackingLevel], which reports UNKNOWN). */
+     override fun getRateLimitKeyBackingLevel(bucketId: String, keyGen: Long): HardwareBackingLevel {
+         return try {
+-            val key = loadKeyStore().getKey(rateLimitKeyAlias(bucketId, keyGen), null) as? SecretKey
+-                ?: return HardwareBackingLevel.UNVERIFIABLE
++            val alias = rateLimitKeyAlias(bucketId, keyGen)
++            val key = synchronized(RateLimitMonitor) {
++                loadKeyStore().getKey(alias, null) as? SecretKey
++            } ?: return HardwareBackingLevel.UNVERIFIABLE
+             inspectKeyBackingLevel(key)
+         } catch (_: Throwable) {
+             HardwareBackingLevel.UNVERIFIABLE
+@@ -483,36 +566,28 @@ class StrongBoxKeyStoreManager(
+ 
+     override fun prepareWrappingKey(): HardwareBackingLevel {
+         return try {
+-            val secretKey = getOrCreateKey()
+-            inspectKeyBackingLevel(secretKey)
++            synchronized(WrappingMonitor) {
++                inspectKeyBackingLevel(getOrCreateKeyLocked())
++            }
+         } catch (_: Throwable) {
+             HardwareBackingLevel.UNVERIFIABLE
+         }
+     }
+ 
+-    override fun getHardwareBackingLevel(): HardwareBackingLevel {
+-        return try {
+-            val secretKey = getOrCreateKey()
+-            inspectKeyBackingLevel(secretKey)
+-        } catch (_: Throwable) {
+-            HardwareBackingLevel.UNVERIFIABLE
+-        }
+-    }
++    /** Inspection only: UNKNOWN when no wrapping key exists, never creates a key. See [HardwareVaultSealer.getHardwareBackingLevel]. */
++    override fun getHardwareBackingLevel(): HardwareBackingLevel = inspectWrappingKey().level
+ 
+-    override fun isUnlockedDeviceRequired(): Boolean {
+-        if (cachedUnlockedDeviceRequired == null) {
+-            runCatching { getOrCreateKey() }
+-        }
+-        return cachedUnlockedDeviceRequired == true
+-    }
++    /** Inspection only: the stored binding, false when no wrapping key exists or the key has no stored metadata. */
++    override fun isUnlockedDeviceRequired(): Boolean = inspectWrappingKey().unlockedRequired
+ 
++    /**
++     * Inspection only: null when no wrapping key exists. Otherwise the stored warning (or the fallback text for a key
++     * without stored metadata), followed by a note about the level for SOFTWARE and UNVERIFIABLE keys.
++     */
+     override fun getKeyProtectionWarning(): String? {
+-        if (cachedUnlockedDeviceRequired == null) {
+-            runCatching { getOrCreateKey() }
+-        }
+-        val baseWarning = cachedWarning
+-        val level = getHardwareBackingLevel()
+-        val levelNote = when (level) {
++        val inspection = inspectWrappingKey()
++        val baseWarning = inspection.warning
++        val levelNote = when (inspection.level) {
+             // Only what the KeyStore reported is known; the fallback chain can end in a software-backed key when the key
+             // cannot be created in StrongBox or TEE, so this says nothing about what the device is capable of.
+             HardwareBackingLevel.SOFTWARE -> "Android KeyStore reported a software-backed key, not StrongBox or TEE"
+@@ -527,8 +602,11 @@ class StrongBoxKeyStoreManager(
+     }
+ 
+     override fun seal(plaintext: ByteArray, associatedData: ByteArray): SealedBlob {
+-        val key = getOrCreateKey()
+-        adoptWrappingKey()
++        val key = synchronized(WrappingMonitor) {
++            val wrappingKey = getOrCreateKeyLocked()
++            adoptWrappingKeyLocked()
++            wrappingKey
++        }
+         val cipher = Cipher.getInstance(TRANSFORMATION)
+         cipher.init(Cipher.ENCRYPT_MODE, key)
+         cipher.updateAAD(associatedData)
+@@ -563,7 +641,7 @@ class StrongBoxKeyStoreManager(
+         val alias = rateLimitKeyAlias(bucketId, keyGen)
+         // Report-only at use time: a key whose protection level cannot be inspected is still used, because an
+         // inspection error must never refuse an authentication. The level is checked when a vault is CREATED.
+-        getOrCreateRateLimitKey(alias)
++        synchronized(RateLimitMonitor) { getOrCreateRateLimitKeyLocked(alias) }
+     }
+ 
+     override fun sealRateLimit(
+@@ -573,7 +651,7 @@ class StrongBoxKeyStoreManager(
+         associatedData: ByteArray
+     ): SealedBlob {
+         val alias = rateLimitKeyAlias(bucketId, keyGen)
+-        val key = getOrCreateRateLimitKey(alias)
++        val key = synchronized(RateLimitMonitor) { getOrCreateRateLimitKeyLocked(alias) }
+         val cipher = Cipher.getInstance(TRANSFORMATION)
+         cipher.init(Cipher.ENCRYPT_MODE, key)
+         cipher.updateAAD(associatedData)
+@@ -602,56 +680,60 @@ class StrongBoxKeyStoreManager(
+     }
+ 
+     override fun retireOlderRateLimitKeys(bucketId: String, keepMinKeyGen: Long) {
+-        val keyStore = loadKeyStore()
+-        val toDelete = mutableListOf<String>()
+-        val aliases = keyStore.aliases()
+-        while (aliases.hasMoreElements()) {
+-            val alias = aliases.nextElement()
+-            val parsed = parseRateLimitAlias(alias) ?: continue
+-            if (parsed.first == bucketId && parsed.second < keepMinKeyGen) {
+-                toDelete.add(alias)
++        synchronized(RateLimitMonitor) {
++            val keyStore = loadKeyStore()
++            val toDelete = mutableListOf<String>()
++            val aliases = keyStore.aliases()
++            while (aliases.hasMoreElements()) {
++                val alias = aliases.nextElement()
++                val parsed = parseRateLimitAlias(alias) ?: continue
++                if (parsed.first == bucketId && parsed.second < keepMinKeyGen) {
++                    toDelete.add(alias)
++                }
+             }
+-        }
+-        val failures = mutableListOf<Throwable>()
+-        for (alias in toDelete) {
+-            try {
+-                deleteAliasVerified(keyStore, alias)
+-            } catch (t: Throwable) {
+-                failures.add(t)
++            val failures = mutableListOf<Throwable>()
++            for (alias in toDelete) {
++                try {
++                    deleteAliasVerified(keyStore, alias)
++                } catch (t: Throwable) {
++                    failures.add(t)
++                }
++            }
++            if (failures.isNotEmpty()) {
++                throw IllegalStateException(
++                    "Failed to retire ${failures.size} older rate-limit KeyStore key(s) for bucket '$bucketId'",
++                    failures.first()
++                )
+             }
+-        }
+-        if (failures.isNotEmpty()) {
+-            throw IllegalStateException(
+-                "Failed to retire ${failures.size} older rate-limit KeyStore key(s) for bucket '$bucketId'",
+-                failures.first()
+-            )
+         }
+     }
+ 
+     override fun deleteRateLimitBucketKeys(bucketId: String) {
+-        val keyStore = loadKeyStore()
+-        val toDelete = mutableListOf<String>()
+-        val aliases = keyStore.aliases()
+-        while (aliases.hasMoreElements()) {
+-            val alias = aliases.nextElement()
+-            val parsed = parseRateLimitAlias(alias) ?: continue
+-            if (parsed.first == bucketId) {
+-                toDelete.add(alias)
++        synchronized(RateLimitMonitor) {
++            val keyStore = loadKeyStore()
++            val toDelete = mutableListOf<String>()
++            val aliases = keyStore.aliases()
++            while (aliases.hasMoreElements()) {
++                val alias = aliases.nextElement()
++                val parsed = parseRateLimitAlias(alias) ?: continue
++                if (parsed.first == bucketId) {
++                    toDelete.add(alias)
++                }
+             }
+-        }
+-        val failures = mutableListOf<Throwable>()
+-        for (alias in toDelete) {
+-            try {
+-                deleteAliasVerified(keyStore, alias)
+-            } catch (t: Throwable) {
+-                failures.add(t)
++            val failures = mutableListOf<Throwable>()
++            for (alias in toDelete) {
++                try {
++                    deleteAliasVerified(keyStore, alias)
++                } catch (t: Throwable) {
++                    failures.add(t)
++                }
++            }
++            if (failures.isNotEmpty()) {
++                throw IllegalStateException(
++                    "Failed to delete ${failures.size} rate-limit KeyStore key(s) for bucket '$bucketId'",
++                    failures.first()
++                )
+             }
+-        }
+-        if (failures.isNotEmpty()) {
+-            throw IllegalStateException(
+-                "Failed to delete ${failures.size} rate-limit KeyStore key(s) for bucket '$bucketId'",
+-                failures.first()
+-            )
+         }
+     }
+ 
+@@ -661,31 +743,35 @@ class StrongBoxKeyStoreManager(
+     }
+ 
+     override fun getRateLimitKeyGenerations(bucketId: String): Set<Long> {
+-        val keyStore = loadKeyStore()
+-        val result = mutableSetOf<Long>()
+-        val aliases = keyStore.aliases()
+-        while (aliases.hasMoreElements()) {
+-            val alias = aliases.nextElement()
+-            val parsed = parseRateLimitAlias(alias) ?: continue
+-            if (parsed.first == bucketId) {
+-                result.add(parsed.second)
++        synchronized(RateLimitMonitor) {
++            val keyStore = loadKeyStore()
++            val result = mutableSetOf<Long>()
++            val aliases = keyStore.aliases()
++            while (aliases.hasMoreElements()) {
++                val alias = aliases.nextElement()
++                val parsed = parseRateLimitAlias(alias) ?: continue
++                if (parsed.first == bucketId) {
++                    result.add(parsed.second)
++                }
+             }
++            return result
+         }
+-        return result
+     }
+ 
+     override fun listRateLimitBuckets(): Set<String> {
+-        val keyStore = loadKeyStore()
+-        val result = mutableSetOf<String>()
+-        val aliases = keyStore.aliases()
+-        while (aliases.hasMoreElements()) {
+-            val alias = aliases.nextElement()
+-            val parsed = parseRateLimitAlias(alias) ?: continue
+-            if (parsed.first.isNotEmpty()) {
+-                result.add(parsed.first)
++        synchronized(RateLimitMonitor) {
++            val keyStore = loadKeyStore()
++            val result = mutableSetOf<String>()
++            val aliases = keyStore.aliases()
++            while (aliases.hasMoreElements()) {
++                val alias = aliases.nextElement()
++                val parsed = parseRateLimitAlias(alias) ?: continue
++                if (parsed.first.isNotEmpty()) {
++                    result.add(parsed.first)
++                }
+             }
++            return result
+         }
+-        return result
+     }
+ 
+     override fun ensureForeignInstallMarker(installId: String) {
+@@ -694,99 +780,109 @@ class StrongBoxKeyStoreManager(
+         require(FOREIGN_INSTALL_ID_REGEX.matches(installId)) { "installId must be 32 lowercase hex characters" }
+         val alias = "$FOREIGN_INSTALL_MARKER_PREFIX$installId"
+         // Report-only, as for the rate-limit keys.
+-        getOrCreateRateLimitKey(alias)
++        synchronized(RateLimitMonitor) { getOrCreateRateLimitKeyLocked(alias) }
+     }
+ 
+     override fun getRegisteredForeignInstallIds(): Set<String> {
+-        val keyStore = loadKeyStore()
+-        val result = mutableSetOf<String>()
+-        val aliases = keyStore.aliases()
+-        while (aliases.hasMoreElements()) {
+-            val alias = aliases.nextElement()
+-            if (alias.startsWith(FOREIGN_INSTALL_MARKER_PREFIX)) {
+-                val id = alias.removePrefix(FOREIGN_INSTALL_MARKER_PREFIX)
+-                if (id.isNotEmpty()) {
+-                    result.add(id)
++        synchronized(RateLimitMonitor) {
++            val keyStore = loadKeyStore()
++            val result = mutableSetOf<String>()
++            val aliases = keyStore.aliases()
++            while (aliases.hasMoreElements()) {
++                val alias = aliases.nextElement()
++                if (alias.startsWith(FOREIGN_INSTALL_MARKER_PREFIX)) {
++                    val id = alias.removePrefix(FOREIGN_INSTALL_MARKER_PREFIX)
++                    if (id.isNotEmpty()) {
++                        result.add(id)
++                    }
+                 }
+             }
++            return result
+         }
+-        return result
+     }
+ 
+     override fun deleteForeignInstallMarker(installId: String) {
+         if (installId.isEmpty()) return
+-        val keyStore = loadKeyStore()
+-        val alias = "$FOREIGN_INSTALL_MARKER_PREFIX$installId"
+-        deleteAliasVerified(keyStore, alias)
++        synchronized(RateLimitMonitor) {
++            val keyStore = loadKeyStore()
++            val alias = "$FOREIGN_INSTALL_MARKER_PREFIX$installId"
++            deleteAliasVerified(keyStore, alias)
++        }
+     }
+ 
+     override fun discardUnadoptedWrappingKey() {
+-        // Only a key this sealer generated and has not yet used. Anything else cannot be proven unused: leave it alone.
+-        if (!metaPrefs.getBoolean(PREF_KEY_PROVISIONAL, false)) return
+-        // The key goes first: if removing it fails this throws with the marker intact, and a later call tries again.
+-        deleteAliasVerified(loadKeyStore(), KEY_ALIAS)
+-        cachedUnlockedDeviceRequired = null
+-        cachedWarning = null
+-        val cleared = metaPrefs.edit().clear().commit()
+-        if (!cleared || metaPrefs.all.isNotEmpty()) {
+-            throw IllegalStateException("Failed to clear KeyStore protection metadata preferences")
++        synchronized(WrappingMonitor) {
++            // Only a key this sealer generated and has not yet used. Anything else cannot be proven unused: leave it
++            // alone. The marker alone decides; a pending adoption commit is not consulted.
++            if (!metaPrefs.getBoolean(PREF_KEY_PROVISIONAL, false)) return
++            // The key goes first: if removing it fails this throws with the marker intact, and a later call tries again.
++            deleteAliasVerified(loadKeyStore(), KEY_ALIAS)
++            pendingAdoption = false
++            val cleared = metaPrefs.edit().clear().commit()
++            if (!cleared || metaPrefs.all.isNotEmpty()) {
++                throw IllegalStateException("Failed to clear KeyStore protection metadata preferences")
++            }
+         }
+     }
+ 
+     override fun deleteKeysExcept(preserveRateLimitBuckets: Set<String>, preserveForeignInstallIds: Set<String>) {
+-        val keyStore = loadKeyStore()
+-        val primaryAliases = mutableListOf<String>()
+-        val rateLimitAliases = mutableListOf<String>()
+-        val aliases = keyStore.aliases()
+-        while (aliases.hasMoreElements()) {
+-            val alias = aliases.nextElement()
+-            when {
+-                alias == KEY_ALIAS || alias == LEGACY_KEY_ALIAS -> primaryAliases.add(alias)
+-                alias == RATE_LIMIT_KEY_ALIAS -> rateLimitAliases.add(alias)
+-                alias.startsWith(FOREIGN_INSTALL_MARKER_PREFIX) -> {
+-                    if (alias.removePrefix(FOREIGN_INSTALL_MARKER_PREFIX) !in preserveForeignInstallIds) {
+-                        rateLimitAliases.add(alias)
++        synchronized(WrappingMonitor) {
++            synchronized(RateLimitMonitor) {
++                val keyStore = loadKeyStore()
++                val primaryAliases = mutableListOf<String>()
++                val rateLimitAliases = mutableListOf<String>()
++                val aliases = keyStore.aliases()
++                while (aliases.hasMoreElements()) {
++                    val alias = aliases.nextElement()
++                    when {
++                        alias == KEY_ALIAS || alias == LEGACY_KEY_ALIAS -> primaryAliases.add(alias)
++                        alias == RATE_LIMIT_KEY_ALIAS -> rateLimitAliases.add(alias)
++                        alias.startsWith(FOREIGN_INSTALL_MARKER_PREFIX) -> {
++                            if (alias.removePrefix(FOREIGN_INSTALL_MARKER_PREFIX) !in preserveForeignInstallIds) {
++                                rateLimitAliases.add(alias)
++                            }
++                        }
++                        alias.startsWith(RATE_LIMIT_BUCKET_PREFIX) -> {
++                            val bucket = parseRateLimitAlias(alias)?.first
++                            if (bucket == null || bucket !in preserveRateLimitBuckets) {
++                                rateLimitAliases.add(alias)
++                            }
++                        }
+                     }
+                 }
+-                alias.startsWith(RATE_LIMIT_BUCKET_PREFIX) -> {
+-                    val bucket = parseRateLimitAlias(alias)?.first
+-                    if (bucket == null || bucket !in preserveRateLimitBuckets) {
+-                        rateLimitAliases.add(alias)
++                val toDelete = primaryAliases + rateLimitAliases
++                val failures = mutableListOf<Throwable>()
++                for (alias in toDelete) {
++                    try {
++                        deleteAliasVerified(keyStore, alias)
++                    } catch (t: Throwable) {
++                        failures.add(t)
+                     }
+                 }
++                // The protection metadata describes the wrapping key, so it is cleared only once that key is really gone. If the
++                // key survived a failed delete (or its presence cannot be checked), the metadata stays: erasing it would make a
++                // fresh manager report the surviving key as unbound with a generic "state unknown" warning.
++                val wrappingKeyGone = try {
++                    !keyStore.containsAlias(KEY_ALIAS)
++                } catch (t: Throwable) {
++                    failures.add(t)
++                    false
++                }
++                if (wrappingKeyGone) {
++                    // The pending adoption flag describes the key too, so it goes with the key and its metadata.
++                    pendingAdoption = false
++                    val prefsCleared = metaPrefs.edit().clear().commit()
++                    if (!prefsCleared || metaPrefs.all.isNotEmpty()) {
++                        failures.add(IllegalStateException("Failed to clear KeyStore protection metadata preferences"))
++                    }
++                }
++                if (failures.isNotEmpty()) {
++                    throw IllegalStateException(
++                        "KeyStore key destruction failed for ${failures.size} entry/entries",
++                        failures.first()
++                    )
++                }
+             }
+         }
+-        val toDelete = primaryAliases + rateLimitAliases
+-        val failures = mutableListOf<Throwable>()
+-        for (alias in toDelete) {
+-            try {
+-                deleteAliasVerified(keyStore, alias)
+-            } catch (t: Throwable) {
+-                failures.add(t)
+-            }
+-        }
+-        cachedUnlockedDeviceRequired = null
+-        cachedWarning = null
+-        // The protection metadata describes the wrapping key, so it is cleared only once that key is really gone. If the
+-        // key survived a failed delete (or its presence cannot be checked), the metadata stays: erasing it would make a
+-        // fresh manager report the surviving key as unbound with a generic "state unknown" warning.
+-        val wrappingKeyGone = try {
+-            !keyStore.containsAlias(KEY_ALIAS)
+-        } catch (t: Throwable) {
+-            failures.add(t)
+-            false
+-        }
+-        if (wrappingKeyGone) {
+-            val prefsCleared = metaPrefs.edit().clear().commit()
+-            if (!prefsCleared || metaPrefs.all.isNotEmpty()) {
+-                failures.add(IllegalStateException("Failed to clear KeyStore protection metadata preferences"))
+-            }
+-        }
+-        if (failures.isNotEmpty()) {
+-            throw IllegalStateException(
+-                "KeyStore key destruction failed for ${failures.size} entry/entries",
+-                failures.first()
+-            )
+-        }
+     }
+ }

@@ -1,0 +1,2181 @@
+diff --git a/app/src/test/java/com/example/AdoptionAfterFailedCommitTest.kt b/app/src/test/java/com/example/AdoptionAfterFailedCommitTest.kt
+new file mode 100644
+index 0000000..ad23562
+--- /dev/null
++++ b/app/src/test/java/com/example/AdoptionAfterFailedCommitTest.kt
+@@ -0,0 +1,208 @@
++package com.example
++
++import android.content.Context
++import android.content.pm.PackageManager
++import androidx.test.core.app.ApplicationProvider
++import com.example.crypto.StrongBoxKeyStoreManager
++import org.junit.After
++import org.junit.Assert.assertArrayEquals
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNotEquals
++import org.junit.Assert.assertThrows
++import org.junit.Assert.assertTrue
++import org.junit.Before
++import org.junit.FixMethodOrder
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.junit.runners.MethodSorters
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.Shadows
++import org.robolectric.annotation.Config
++import java.nio.charset.StandardCharsets
++import java.security.KeyStore
++
++/**
++ * What the unadopted marker says, in the process that failed to commit it and after a restart.
++ *
++ * A new wrapping key is recorded as unadopted; the first seal under it adopts it (the marker is rewritten) before it
++ * encrypts. All tests here use the MEMORY_FIRST preferences double, which behaves like Android: a failed commit leaves the
++ * edit in the process's in-memory values (the process view) and the old file on disk (the disk view, what a restarted
++ * process reads), and a later successful commit writes the whole in-memory content.
++ *
++ * Observable pinned by the whole class: a key that sealed something is never reported as discardable by the disk view,
++ * and a key that sealed nothing may be discarded. The tests run in name order so that the two T-stale-flag tests run
++ * back to back, the first leaving a failed adoption behind.
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [36])
++@FixMethodOrder(MethodSorters.NAME_ASCENDING)
++class AdoptionAfterFailedCommitTest {
++
++    private val unlockedKey = "unlocked_device_required_v2"
++    private val markerKey = "wrapping_key_provisional_v2"
++    private val payload = "secret-vault-key-bundle".toByteArray(StandardCharsets.UTF_8)
++    private val aad = "aad".toByteArray(StandardCharsets.UTF_8)
++
++    private lateinit var config: RobolectricSecurityTestSupport.KeyStoreBehaviorConfig
++    private lateinit var context: Context
++
++    @Before
++    fun setUp() {
++        config = RobolectricSecurityTestSupport.installTestAndroidKeyStoreProvider()
++        context = ApplicationProvider.getApplicationContext()
++        Shadows.shadowOf(context.packageManager).setSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE, true)
++    }
++
++    @After
++    fun restoreDefaultKeyStoreProvider() {
++        RobolectricSecurityTestSupport.installTestAndroidKeyStoreProvider()
++    }
++
++    private fun keyStore(): KeyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
++
++    private fun hasKey() = keyStore().containsAlias(StrongBoxKeyStoreManager.KEY_ALIAS)
++
++    private fun managerOver(prefs: FailingCommitPrefs) = StrongBoxKeyStoreManager(MetaPrefsContext(context, prefs))
++
++    /** A new key, recorded as unadopted on disk, and one failing commit armed for the adoption. */
++    private fun unadoptedKeyWithAdoptionFailing(prefs: FailingCommitPrefs, manager: StrongBoxKeyStoreManager) {
++        manager.prepareWrappingKey()
++        assertEquals("fixture: recorded as unadopted on disk", true, prefs.diskView()[markerKey])
++        prefs.failNext(1)
++    }
++
++    private fun failedAdoption(prefs: FailingCommitPrefs, manager: StrongBoxKeyStoreManager) {
++        unadoptedKeyWithAdoptionFailing(prefs, manager)
++        assertThrows(IllegalStateException::class.java) { manager.seal(payload, aad) }
++        assertEquals("fixture: the failed commit left the disk view unadopted", true, prefs.diskView()[markerKey])
++        assertNotEquals("fixture: the process view already reads adopted", true, prefs.processView()[markerKey])
++        assertTrue("fixture: the key is still there", hasKey())
++    }
++
++    // Observable: the commit count and the disk view of the marker after a retry in the process that saw the adoption commit fail
++    @Test
++    fun `G1 - same process - the retry after a failed adoption commit commits the marker again`() {
++        val prefs = FailingCommitPrefs.memoryFirst()
++        val manager = managerOver(prefs)
++        failedAdoption(prefs, manager)
++        val commitsAfterFailure = prefs.commitCalls
++
++        val blob = manager.seal(payload, aad)
++
++        assertTrue("the second seal must commit even though memory already reads adopted", prefs.commitCalls > commitsAfterFailure)
++        assertEquals("the disk view now reads adopted", false, prefs.diskView()[markerKey])
++        assertArrayEquals(payload, manager.unseal(blob, aad))
++    }
++
++    // Observable: the commit count and the disk view of the marker after a second manager seals following the first manager's failed adoption commit
++    @Test
++    fun `G1b - same process - a second manager's seal commits the marker after the first manager's adoption commit failed`() {
++        val prefs = FailingCommitPrefs.memoryFirst()
++        val first = managerOver(prefs)
++        val second = managerOver(prefs)
++        failedAdoption(prefs, first)
++        val commitsAfterFailure = prefs.commitCalls
++
++        val blob = second.seal(payload, aad)
++
++        assertTrue("the second manager must commit the marker", prefs.commitCalls > commitsAfterFailure)
++        assertEquals("the disk view now reads adopted", false, prefs.diskView()[markerKey])
++        assertArrayEquals(payload, first.unseal(blob, aad))
++    }
++
++    // Observable: whether a restarted process reads the marker as unadopted and whether discard then removes the key that sealed nothing
++    @Test
++    fun `G2 - after a restart - a failed adoption commit leaves the key unadopted and discardable`() {
++        val prefs = FailingCommitPrefs.memoryFirst()
++        failedAdoption(prefs, managerOver(prefs))
++
++        val restarted = prefs.restart()
++        assertEquals("the restarted process reads the marker as unadopted", true, restarted.processView()[markerKey])
++        managerOver(restarted).discardUnadoptedWrappingKey()
++
++        assertFalse("the key that sealed nothing is removed", hasKey())
++    }
++
++    // Observable: whether the key that sealed something survives discard and still unseals, in the same process
++    @Test
++    fun `G3 - same process - a key that sealed something is never discarded`() {
++        val prefs = FailingCommitPrefs.memoryFirst()
++        val manager = managerOver(prefs)
++        failedAdoption(prefs, manager)
++        val blob = manager.seal(payload, aad) // succeeds: the commit works again
++
++        manager.discardUnadoptedWrappingKey()
++
++        assertTrue(hasKey())
++        assertArrayEquals(payload, manager.unseal(blob, aad))
++    }
++
++    // Observable: whether the key that sealed something survives discard and still unseals, after a restart
++    @Test
++    fun `G3 - after a restart - a key that sealed something is never discarded`() {
++        val prefs = FailingCommitPrefs.memoryFirst()
++        val manager = managerOver(prefs)
++        failedAdoption(prefs, manager)
++        val blob = manager.seal(payload, aad)
++
++        val restarted = prefs.restart()
++        val fresh = managerOver(restarted)
++        fresh.discardUnadoptedWrappingKey()
++
++        assertTrue("the key that sealed something was discarded after a restart", hasKey())
++        assertArrayEquals(payload, fresh.unseal(blob, aad))
++    }
++
++    // Observable: the process view (memory cleared) and the disk view (old marker and flag) after a failed clear in discard
++    @Test
++    fun `G5 - same process and after a restart - a failed clear in discard leaves memory cleared and the disk with the old marker`() {
++        val prefs = FailingCommitPrefs.memoryFirst()
++        val manager = managerOver(prefs)
++        manager.prepareWrappingKey()
++        prefs.failEveryCommit = true
++
++        runCatching { manager.discardUnadoptedWrappingKey() } // whether a failed clear is thrown is not part of this contract
++
++        assertFalse("the key itself is removed", hasKey())
++        assertEquals("same process: memory is cleared", emptyMap<String, Any?>(), prefs.processView())
++        assertEquals("after a restart: the old marker is still on disk", true, prefs.diskView()[markerKey])
++        assertEquals("after a restart: the old unlocked flag is still on disk", true, prefs.diskView()[unlockedKey])
++    }
++
++    // ---- T-stale-flag: the two tests below must run back to back (name order), the first leaves a failed adoption behind ----
++
++    // Observable: the commit and apply counts of a seal under a key with no marker entry, after a failed adoption commit and a clear in the same process
++    @Test
++    fun `T-stale-flag 1 - same process - after a failed adoption commit, clearing the preferences and sealing under a key with no marker makes no commit`() {
++        val prefs = FailingCommitPrefs.memoryFirst()
++        val manager = managerOver(prefs)
++        failedAdoption(prefs, manager)
++        assertTrue(prefs.edit().clear().commit()) // the key now has no marker entry (and no status)
++        val commits = prefs.commitCalls
++        val applies = prefs.applyCalls
++
++        manager.seal(payload, aad)
++
++        assertEquals("no commit: nothing says this key is unadopted", commits, prefs.commitCalls)
++        assertEquals("and no apply", applies, prefs.applyCalls)
++        assertEquals("nothing was written", emptyMap<String, Any?>(), prefs.processView())
++    }
++
++    // Observable: the commit and apply counts of a seal under a key with no marker entry, run right after the previous test left a failed adoption behind
++    @Test
++    fun `T-stale-flag 2 - same process - right after that, a new manager sealing under a key with no marker still makes no commit`() {
++        val prefs = FailingCommitPrefs.memoryFirst()
++        managerOver(prefs).prepareWrappingKey()
++        assertTrue(prefs.edit().remove(markerKey).commit()) // a key from before the marker, or an adopted one
++        val manager = managerOver(prefs)
++        val commits = prefs.commitCalls
++        val applies = prefs.applyCalls
++
++        val blob = manager.seal(payload, aad)
++
++        assertEquals("no commit: state left by the previous test must not make this seal commit", commits, prefs.commitCalls)
++        assertEquals(applies, prefs.applyCalls)
++        assertArrayEquals(payload, manager.unseal(blob, aad))
++    }
++}
+diff --git a/app/src/test/java/com/example/ConcurrencyTestKit.kt b/app/src/test/java/com/example/ConcurrencyTestKit.kt
+new file mode 100644
+index 0000000..14952a4
+--- /dev/null
++++ b/app/src/test/java/com/example/ConcurrencyTestKit.kt
+@@ -0,0 +1,86 @@
++package com.example
++
++import java.util.concurrent.CountDownLatch
++import java.util.concurrent.TimeUnit
++import java.util.concurrent.atomic.AtomicReference
++
++/**
++ * Helpers for the deterministic concurrency tests. Nothing here sleeps to synchronise: threads are ordered with latches,
++ * and "has it parked" is answered by polling [Thread.getState]. Every wait is bounded, and every gate has a timeout so a
++ * forgotten gate can never hang the suite.
++ */
++internal object ConcurrencyTestKit {
++
++    const val WAIT_MILLIS = 10_000L
++    const val POLL_BOUND_MILLIS = 3_000L
++
++    /** A closed gate. Threads that [pass] it park until [open] is called (or the bound runs out). */
++    class Gate {
++        private val reachedLatch = CountDownLatch(1)
++        private val openLatch = CountDownLatch(1)
++
++        /** Called by the thread that is to be held: announces arrival, then parks until the gate opens. */
++        fun pass() {
++            reachedLatch.countDown()
++            openLatch.await(WAIT_MILLIS, TimeUnit.MILLISECONDS)
++        }
++
++        /** Waits (bounded) until a thread has arrived at the gate. */
++        fun awaitReached(): Boolean = reachedLatch.await(WAIT_MILLIS, TimeUnit.MILLISECONDS)
++
++        /**
++         * Polls (bounded) until a thread has arrived at the gate or [worker] has finished, for tests that treat "the worker
++         * ran to its end without arriving" as an answer. Returns whether the gate was reached.
++         */
++        fun awaitReachedOrFinished(worker: Worker<*>): Boolean {
++            val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(WAIT_MILLIS)
++            while (!reached && !worker.finished && System.nanoTime() < deadline) {
++                java.util.concurrent.locks.LockSupport.parkNanos(200_000L)
++            }
++            return reached
++        }
++
++        val reached: Boolean get() = reachedLatch.count == 0L
++
++        fun open() = openLatch.countDown()
++    }
++
++    /** A thread that records what its body returned or threw. */
++    class Worker<T>(name: String, body: () -> T) {
++        private val outcome = AtomicReference<Result<T>?>(null)
++        val thread: Thread = Thread({ outcome.set(runCatching(body)) }, name).apply { isDaemon = true }
++
++        fun start(): Worker<T> = apply { thread.start() }
++
++        val finished: Boolean get() = outcome.get() != null
++
++        /** Joins (bounded) and returns the outcome; null if the thread did not finish in time (it is then interrupted). */
++        fun join(millis: Long = WAIT_MILLIS): Result<T>? {
++            thread.join(millis)
++            if (thread.isAlive) {
++                thread.interrupt()
++                return null
++            }
++            return outcome.get()
++        }
++
++        fun interruptIfAlive() {
++            if (thread.isAlive) thread.interrupt()
++        }
++    }
++
++    /**
++     * Polls until [thread] is in one of [states] or has terminated, for at most [POLL_BOUND_MILLIS].
++     * Returns the state that ended the wait, or the last state seen when the bound ran out.
++     */
++    fun awaitParkedOrDone(thread: Thread, states: Set<Thread.State> = setOf(Thread.State.BLOCKED)): Thread.State {
++        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(POLL_BOUND_MILLIS)
++        var state = thread.state
++        while (state !in states && state != Thread.State.TERMINATED && System.nanoTime() < deadline) {
++            Thread.onSpinWait()
++            java.util.concurrent.locks.LockSupport.parkNanos(200_000L)
++            state = thread.state
++        }
++        return state
++    }
++}
+diff --git a/app/src/test/java/com/example/DiscardNeverForConfiguredVaultTest.kt b/app/src/test/java/com/example/DiscardNeverForConfiguredVaultTest.kt
+new file mode 100644
+index 0000000..1df3929
+--- /dev/null
++++ b/app/src/test/java/com/example/DiscardNeverForConfiguredVaultTest.kt
+@@ -0,0 +1,141 @@
++package com.example
++
++import android.content.Context
++import androidx.datastore.core.DataStore
++import androidx.datastore.preferences.core.PreferenceDataStoreFactory
++import androidx.datastore.preferences.core.Preferences
++import androidx.test.core.app.ApplicationProvider
++import com.example.crypto.HardwareBackingLevel
++import com.example.crypto.HardwareVaultSealer
++import com.example.crypto.SecureVaultRepository
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.runBlocking
++import org.junit.After
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Before
++import org.junit.Rule
++import org.junit.Test
++import org.junit.rules.TemporaryFolder
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import java.io.File
++import java.util.concurrent.atomic.AtomicInteger
++
++/**
++ * Repository level: discardUnadoptedWrappingKey is a refusal-path call for a NEW vault. For a vault that is already
++ * configured, nothing in unlock, failed unlock, rotation or re-configuration may ever reach it, whatever level the
++ * wrapping key reads as. Observable: the number of discard calls that reached the sealer.
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [36])
++class DiscardNeverForConfiguredVaultTest {
++
++    @get:Rule
++    val tempFolder = TemporaryFolder()
++
++    private lateinit var context: Context
++    private lateinit var dataStore: DataStore<Preferences>
++
++    /** Counts discard calls and can change the level it reports for the wrapping key; everything else is the delegate's. */
++    private class CountingSealer(private val delegate: HardwareVaultSealer) : HardwareVaultSealer by delegate {
++        val discardCalls = AtomicInteger()
++
++        @Volatile
++        var wrappingLevelOverride: HardwareBackingLevel? = null
++
++        override fun discardUnadoptedWrappingKey() {
++            discardCalls.incrementAndGet()
++            delegate.discardUnadoptedWrappingKey()
++        }
++
++        override fun prepareWrappingKey(): HardwareBackingLevel = wrappingLevelOverride ?: delegate.prepareWrappingKey()
++        override fun getHardwareBackingLevel(): HardwareBackingLevel = wrappingLevelOverride ?: delegate.getHardwareBackingLevel()
++    }
++
++    @Before
++    fun setUp() {
++        RobolectricSecurityTestSupport.installTestAndroidKeyStoreProvider()
++        context = ApplicationProvider.getApplicationContext()
++        context.getSharedPreferences(SecureVaultRepository.ANCHOR_PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()
++        dataStore = PreferenceDataStoreFactory.create(
++            scope = CoroutineScope(Dispatchers.IO),
++            produceFile = { File(tempFolder.newFolder(), "vault.preferences_pb") }
++        )
++    }
++
++    @After
++    fun restoreDefaultKeyStoreProvider() {
++        RobolectricSecurityTestSupport.installTestAndroidKeyStoreProvider()
++    }
++
++    private fun repoOver(sealer: HardwareVaultSealer) = SecureVaultRepository(
++        context = context,
++        cryptoProvider = RobolectricSecurityTestSupport.createRealLibsodiumEngine(),
++        vaultSealer = sealer,
++        dataStore = dataStore,
++        workDispatcher = Dispatchers.Default,
++        ioDispatcher = Dispatchers.IO
++    )
++
++    private fun exerciseConfiguredVault(repo: SecureVaultRepository) {
++        repo.lockVault()
++        assertTrue("unlock", runBlocking { repo.unlockVault(PASSWORD) }.getOrThrow())
++        repo.lockVault()
++        assertFalse("failed unlock", runBlocking { repo.unlockVault("not the master password") }.getOrThrow())
++        assertTrue("unlock after a failed unlock", runBlocking { repo.unlockVault(PASSWORD) }.getOrThrow())
++        assertTrue("rotate", runBlocking { repo.configurePassword(OTHER_PASSWORD) }.isSuccess)
++        repo.lockVault()
++        assertTrue("unlock with the rotated password", runBlocking { repo.unlockVault(OTHER_PASSWORD) }.getOrThrow())
++        assertTrue("configure again on a configured vault", runBlocking { repo.configurePassword(PASSWORD) }.isSuccess)
++    }
++
++    // Observable: the number of discardUnadoptedWrappingKey calls that reached the sealer during unlock, failed unlock, rotation and configure on a configured vault
++    @Test
++    fun `G4 - unlock, failed unlock, rotation and configure on a configured vault never call discardUnadoptedWrappingKey`() {
++        val sealer = CountingSealer(StrictFakeHardwareVaultSealer())
++        val repo = repoOver(sealer)
++        assertTrue("fixture: the vault is created", runBlocking { repo.configurePassword(PASSWORD) }.isSuccess)
++        sealer.discardCalls.set(0) // creation of a NEW vault is the only place a discard may happen
++
++        exerciseConfiguredVault(repo)
++
++        assertEquals("a configured vault never discards the wrapping key", 0, sealer.discardCalls.get())
++    }
++
++    // Observable: the same discard-call count when the wrapping key reads as software
++    @Test
++    fun `G4 - a configured vault whose wrapping key later reads as software never calls discardUnadoptedWrappingKey`() {
++        val sealer = CountingSealer(StrictFakeHardwareVaultSealer())
++        val repo = repoOver(sealer)
++        assertTrue("fixture: the vault is created", runBlocking { repo.configurePassword(PASSWORD) }.isSuccess)
++        sealer.discardCalls.set(0)
++        sealer.wrappingLevelOverride = HardwareBackingLevel.SOFTWARE
++
++        exerciseConfiguredVault(repo)
++
++        assertEquals("a configured vault never discards the wrapping key", 0, sealer.discardCalls.get())
++    }
++
++    // Observable: the same discard-call count when the wrapping key reads as unverifiable
++    @Test
++    fun `G4 - a configured vault whose wrapping key later reads as unverifiable never calls discardUnadoptedWrappingKey`() {
++        val sealer = CountingSealer(StrictFakeHardwareVaultSealer())
++        val repo = repoOver(sealer)
++        assertTrue("fixture: the vault is created", runBlocking { repo.configurePassword(PASSWORD) }.isSuccess)
++        sealer.discardCalls.set(0)
++        sealer.wrappingLevelOverride = HardwareBackingLevel.UNVERIFIABLE
++
++        exerciseConfiguredVault(repo)
++
++        assertEquals("a configured vault never discards the wrapping key", 0, sealer.discardCalls.get())
++    }
++
++    private companion object {
++        const val PASSWORD = "LocalMasterVault2026!"
++        const val OTHER_PASSWORD = "AnotherMasterPass2026!"
++    }
++}
+diff --git a/app/src/test/java/com/example/FailingCommitPreferences.kt b/app/src/test/java/com/example/FailingCommitPreferences.kt
+new file mode 100644
+index 0000000..a6e501c
+--- /dev/null
++++ b/app/src/test/java/com/example/FailingCommitPreferences.kt
+@@ -0,0 +1,215 @@
++package com.example
++
++import android.content.Context
++import android.content.ContextWrapper
++import android.content.SharedPreferences
++import java.security.ProviderException
++import java.util.concurrent.atomic.AtomicInteger
++
++/** How a failing commit shows itself to the caller. */
++enum class CommitFailure {
++    /** commit() returns false. */
++    RETURN_FALSE,
++
++    /** commit() throws a ProviderException. */
++    THROW_PROVIDER
++}
++
++/** What a failing commit leaves behind. */
++enum class CommitSemantics {
++    /**
++     * A failed commit applies NOTHING, neither to the disk copy nor to the in-memory values: the object only models what
++     * a restarted process would read. It does not show what the process that made the failed commit reads afterwards.
++     * It wraps a real preferences object, so a successful commit goes to that object.
++     */
++    DISK_ONLY,
++
++    /**
++     * Models the framework implementation (AOSP SharedPreferencesImpl): commit() applies the edit to the in-memory values
++     * first and never undoes it. A failed commit returns false, leaves the disk copy untouched, and the process keeps
++     * reading the new values. A successful commit writes the WHOLE in-memory values to the disk copy, so a failed edit
++     * that is still in memory reaches the disk with the next successful commit.
++     */
++    MEMORY_FIRST
++}
++
++/**
++ * Preferences whose Nth commit() calls fail (call numbers start at 1), in the way chosen by [CommitFailure] and with the
++ * after-effects chosen by [CommitSemantics].
++ *
++ * A [CommitSemantics.MEMORY_FIRST] object owns a process view ([processView]) and a disk copy ([diskView]) and does not
++ * touch any real preferences. [restart] builds a fresh object from the disk copy, which is what a new process reads.
++ * Android hands out ONE preferences object per name, so tests that model several managers over one Context must give
++ * every manager the same instance of this class.
++ *
++ * Only commit() is modelled; apply() is treated as a commit that is not counted and cannot fail.
++ */
++class FailingCommitPrefs private constructor(
++    val semantics: CommitSemantics,
++    private val real: SharedPreferences?,
++    @Volatile var failOnCalls: Set<Int>,
++    private val failure: CommitFailure,
++    initialDisk: Map<String, Any?>
++) : SharedPreferences {
++
++    private val lock = Any()
++    private val memory = LinkedHashMap<String, Any?>().apply { putAll(initialDisk) }
++    private val disk = LinkedHashMap<String, Any?>().apply { putAll(initialDisk) }
++    private val commitCounter = AtomicInteger()
++    private val applyCounter = AtomicInteger()
++
++    /** Called at the start of every commit, before the call number is taken and outside any lock; a test may block here. */
++    @Volatile var beforeCommit: (() -> Unit)? = null
++
++    /** Called after a commit has been applied and decided, outside any lock; the argument is whether the commit succeeded. */
++    @Volatile var afterCommit: ((Boolean) -> Unit)? = null
++
++    /** How many commit() calls were made on this object. */
++    val commitCalls: Int get() = commitCounter.get()
++
++    /** How many apply() calls were made on this object. */
++    val applyCalls: Int get() = applyCounter.get()
++
++    /** Makes every later commit fail (on top of [failOnCalls]) while true. */
++    @Volatile var failEveryCommit: Boolean = false
++
++    /** Makes the next [count] commit() calls from now on fail. */
++    fun failNext(count: Int = 1) {
++        val first = commitCounter.get() + 1
++        failOnCalls = failOnCalls + (first until first + count)
++    }
++
++    /** What this process reads right now. For DISK_ONLY it is the wrapped preferences' content. */
++    fun processView(): Map<String, Any?> = synchronized(lock) {
++        if (real != null) real.all.toMap() else LinkedHashMap(memory)
++    }
++
++    /** What a restarted process would read. For DISK_ONLY it is the wrapped preferences' content (nothing is withheld). */
++    fun diskView(): Map<String, Any?> = synchronized(lock) {
++        if (real != null) real.all.toMap() else LinkedHashMap(disk)
++    }
++
++    /** A new MEMORY_FIRST object that starts from this one's disk copy, as a restarted process would. */
++    fun restart(failOnCalls: Set<Int> = emptySet(), failure: CommitFailure = this.failure): FailingCommitPrefs {
++        check(semantics == CommitSemantics.MEMORY_FIRST) { "only a MEMORY_FIRST object has a disk copy of its own" }
++        return memoryFirst(diskView(), failOnCalls, failure)
++    }
++
++    private fun shouldFail(callNumber: Int) = failEveryCommit || callNumber in failOnCalls
++
++    override fun getAll(): MutableMap<String, *> = synchronized(lock) {
++        if (real != null) real.all else LinkedHashMap(memory)
++    }
++
++    private fun read(key: String?): Any? = synchronized(lock) { memory[key] }
++
++    override fun getString(key: String?, defValue: String?): String? =
++        real?.getString(key, defValue) ?: (read(key) as? String ?: defValue)
++
++    @Suppress("UNCHECKED_CAST")
++    override fun getStringSet(key: String?, defValues: MutableSet<String>?): MutableSet<String>? =
++        real?.getStringSet(key, defValues) ?: (read(key) as? Set<String>)?.toMutableSet() ?: defValues
++
++    override fun getInt(key: String?, defValue: Int): Int = real?.getInt(key, defValue) ?: (read(key) as? Int ?: defValue)
++    override fun getLong(key: String?, defValue: Long): Long = real?.getLong(key, defValue) ?: (read(key) as? Long ?: defValue)
++    override fun getFloat(key: String?, defValue: Float): Float = real?.getFloat(key, defValue) ?: (read(key) as? Float ?: defValue)
++    override fun getBoolean(key: String?, defValue: Boolean): Boolean =
++        real?.getBoolean(key, defValue) ?: (read(key) as? Boolean ?: defValue)
++
++    override fun contains(key: String?): Boolean = real?.contains(key) ?: synchronized(lock) { memory.containsKey(key) }
++
++    override fun edit(): SharedPreferences.Editor = FailingEditor()
++
++    override fun registerOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) = Unit
++    override fun unregisterOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) = Unit
++
++    private inner class FailingEditor : SharedPreferences.Editor {
++        private val removed = object {}
++        private val changes = LinkedHashMap<String, Any?>() // value, or [removed]
++        private var clear = false
++        private val realEditor: SharedPreferences.Editor? = real?.edit()
++
++        override fun putString(key: String?, value: String?) = apply {
++            realEditor?.putString(key, value); if (value == null) changes[key!!] = removed else changes[key!!] = value
++        }
++        override fun putStringSet(key: String?, values: MutableSet<String>?) = apply {
++            realEditor?.putStringSet(key, values); if (values == null) changes[key!!] = removed else changes[key!!] = values.toSet()
++        }
++        override fun putInt(key: String?, value: Int) = apply { realEditor?.putInt(key, value); changes[key!!] = value }
++        override fun putLong(key: String?, value: Long) = apply { realEditor?.putLong(key, value); changes[key!!] = value }
++        override fun putFloat(key: String?, value: Float) = apply { realEditor?.putFloat(key, value); changes[key!!] = value }
++        override fun putBoolean(key: String?, value: Boolean) = apply { realEditor?.putBoolean(key, value); changes[key!!] = value }
++        override fun remove(key: String?) = apply { realEditor?.remove(key); changes[key!!] = removed }
++
++        // As in Android, clear() is not an ordered operation: it applies first, whatever was put or removed before it.
++        override fun clear() = apply { realEditor?.clear(); clear = true }
++
++        private fun applyTo(map: MutableMap<String, Any?>) {
++            if (clear) map.clear()
++            for ((k, v) in changes) if (v === removed) map.remove(k) else map[k] = v
++        }
++
++        override fun apply() {
++            applyCounter.incrementAndGet()
++            if (realEditor != null) {
++                realEditor.apply()
++            } else synchronized(lock) {
++                applyTo(memory)
++                disk.clear()
++                disk.putAll(memory)
++            }
++        }
++
++        override fun commit(): Boolean {
++            beforeCommit?.invoke()
++            val callNumber = commitCounter.incrementAndGet()
++            val fails = shouldFail(callNumber)
++            var thrown: ProviderException? = null
++            var ok = false
++            if (realEditor != null) {
++                // DISK_ONLY: a failed commit applies nothing anywhere.
++                if (fails) {
++                    if (failure == CommitFailure.THROW_PROVIDER) thrown = ProviderException("Simulated metadata commit failure")
++                } else {
++                    ok = realEditor.commit()
++                }
++            } else synchronized(lock) {
++                applyTo(memory) // the in-memory values change first and are never rolled back
++                if (fails) {
++                    if (failure == CommitFailure.THROW_PROVIDER) thrown = ProviderException("Simulated metadata commit failure")
++                } else {
++                    disk.clear()
++                    disk.putAll(memory) // a successful commit writes the whole in-memory content
++                    ok = true
++                }
++            }
++            afterCommit?.invoke(ok)
++            thrown?.let { throw it }
++            return ok
++        }
++    }
++
++    companion object {
++        /** DISK_ONLY preferences that delegate to [real]; a failed commit applies nothing, anywhere. */
++        fun diskOnly(real: SharedPreferences, failOnCalls: Set<Int>, failure: CommitFailure): FailingCommitPrefs =
++            FailingCommitPrefs(CommitSemantics.DISK_ONLY, real, failOnCalls, failure, emptyMap())
++
++        /** MEMORY_FIRST preferences that start (in memory and on disk) with [initial]. */
++        fun memoryFirst(
++            initial: Map<String, Any?> = emptyMap(),
++            failOnCalls: Set<Int> = emptySet(),
++            failure: CommitFailure = CommitFailure.RETURN_FALSE
++        ): FailingCommitPrefs = FailingCommitPrefs(CommitSemantics.MEMORY_FIRST, null, failOnCalls, failure, initial)
++    }
++}
++
++/**
++ * A Context whose application context is itself, so the metadata preferences a manager asks for lazily are [meta].
++ * Every manager built over the same wrapper (or over wrappers holding the same [meta] object) sees the same preferences,
++ * as every manager over one real Context does.
++ */
++class MetaPrefsContext(base: Context, private val meta: SharedPreferences) : ContextWrapper(base) {
++    override fun getApplicationContext(): Context = this
++    override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences =
++        if (name == "cipherkey_keystore_meta") meta else super.getSharedPreferences(name, mode)
++}
+diff --git a/app/src/test/java/com/example/FailingCommitPrefsCalibrationTest.kt b/app/src/test/java/com/example/FailingCommitPrefsCalibrationTest.kt
+new file mode 100644
+index 0000000..61cf4a2
+--- /dev/null
++++ b/app/src/test/java/com/example/FailingCommitPrefsCalibrationTest.kt
+@@ -0,0 +1,98 @@
++package com.example
++
++import android.content.Context
++import android.content.SharedPreferences
++import androidx.test.core.app.ApplicationProvider
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Assume.assumeFalse
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import java.io.File
++
++/**
++ * Calibrates the MEMORY_FIRST preferences double against the preferences Robolectric hands out. Both run the same script
++ * and must show the same observations. On a failed commit the real object (the framework's SharedPreferencesImpl) keeps
++ * the edit in memory and leaves the file as it was; a failed clear() leaves memory empty and the file unchanged; the next
++ * successful commit writes the whole in-memory content. The real failure is made by making the shared_prefs directory
++ * unwritable, so the test is skipped for a user who can write there anyway (root).
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [36])
++class FailingCommitPrefsCalibrationTest {
++
++    private data class Observation(val step: String, val commitResult: Boolean, val process: Map<String, String>, val disk: Map<String, String>)
++
++    private fun strings(all: Map<String, *>): Map<String, String> = all.mapValues { it.value as String }
++
++    /** The script. [failNext] makes the next commit fail; [disk] reads what a restarted process would read. */
++    private fun run(prefs: SharedPreferences, failNext: () -> Unit, restore: () -> Unit, disk: () -> Map<String, String>): List<Observation> {
++        val seen = mutableListOf<Observation>()
++        fun step(name: String, fail: Boolean, edit: (SharedPreferences.Editor) -> Unit) {
++            if (fail) failNext()
++            val result = try {
++                val editor = prefs.edit()
++                edit(editor)
++                editor.commit()
++            } finally {
++                if (fail) restore()
++            }
++            seen.add(Observation(name, result, strings(prefs.all), disk()))
++        }
++        step("first commit", false) { it.putString("a", "1").putString("keep", "k") }
++        step("failed commit of a changed value", true) { it.putString("a", "2") }
++        step("failed clear", true) { it.clear() }
++        step("later successful commit", false) { it.putString("b", "3") }
++        return seen
++    }
++
++    @Test
++    fun `the real preferences keep a failed edit in memory and the file unchanged, and the next good commit writes everything`() {
++        val context = ApplicationProvider.getApplicationContext<Context>()
++        val prefs = context.getSharedPreferences("calibration_prefs", Context.MODE_PRIVATE)
++        assertEquals("the framework implementation", "android.app.SharedPreferencesImpl", prefs.javaClass.name)
++        val dir = File(context.applicationInfo.dataDir, "shared_prefs")
++        val file = File(dir, "calibration_prefs.xml")
++        dir.setWritable(false)
++        val cannotWrite = !dir.canWrite()
++        dir.setWritable(true)
++        assumeFalse("the shared_prefs directory cannot be made unwritable for this user", !cannotWrite)
++
++        fun disk(): Map<String, String> =
++            Regex("""<string name="([^"]*)">([^<]*)</string>""").findAll(file.readText()).associate { it.groupValues[1] to it.groupValues[2] }
++
++        val real = run(prefs, { dir.setWritable(false); file.setWritable(false) }, { dir.setWritable(true); file.setWritable(true) }, ::disk)
++
++        // What the framework does, stated outright (these are the facts the double copies):
++        assertEquals(false, real[1].commitResult)
++        assertEquals("memory keeps the failed edit", "2", real[1].process["a"])
++        assertEquals("the file is unchanged", mapOf("a" to "1", "keep" to "k"), real[1].disk)
++        assertEquals(false, real[2].commitResult)
++        assertEquals("a failed clear leaves memory empty", emptyMap<String, String>(), real[2].process)
++        assertEquals("and the file as it was", mapOf("a" to "1", "keep" to "k"), real[2].disk)
++        assertEquals("the next good commit writes the whole in-memory content", mapOf("b" to "3"), real[3].disk)
++    }
++
++    @Test
++    fun `the MEMORY_FIRST double shows the same observations as the real preferences`() {
++        val context = ApplicationProvider.getApplicationContext<Context>()
++        val prefs = context.getSharedPreferences("calibration_prefs_real", Context.MODE_PRIVATE)
++        val dir = File(context.applicationInfo.dataDir, "shared_prefs")
++        val file = File(dir, "calibration_prefs_real.xml")
++        dir.setWritable(false)
++        val cannotWrite = !dir.canWrite()
++        dir.setWritable(true)
++        assumeFalse("the shared_prefs directory cannot be made unwritable for this user", !cannotWrite)
++        fun disk(): Map<String, String> =
++            Regex("""<string name="([^"]*)">([^<]*)</string>""").findAll(file.readText()).associate { it.groupValues[1] to it.groupValues[2] }
++        val real = run(prefs, { dir.setWritable(false); file.setWritable(false) }, { dir.setWritable(true); file.setWritable(true) }, ::disk)
++
++        val double = FailingCommitPrefs.memoryFirst()
++        val modelled = run(double, { double.failNext(1) }, {}, { strings(double.diskView()) })
++
++        assertTrue("the script ran", real.size == 4)
++        assertEquals(real, modelled)
++    }
++}
+diff --git a/app/src/test/java/com/example/KeyGenInvalidParamsFallbackTest.kt b/app/src/test/java/com/example/KeyGenInvalidParamsFallbackTest.kt
+index 7cd07c0..56bfeab 100644
+--- a/app/src/test/java/com/example/KeyGenInvalidParamsFallbackTest.kt
++++ b/app/src/test/java/com/example/KeyGenInvalidParamsFallbackTest.kt
+@@ -125,7 +125,7 @@ class KeyGenInvalidParamsFallbackTest {
+         assertThrows(InvalidAlgorithmParameterException::class.java) { sealer.seal(payload) }
+ 
+         assertFalse("no wrapping key may exist", keyStore().containsAlias(StrongBoxKeyStoreManager.KEY_ALIAS))
+-        assertEquals(HardwareBackingLevel.UNVERIFIABLE, sealer.getHardwareBackingLevel())
++        assertEquals(HardwareBackingLevel.UNVERIFIABLE, sealer.prepareWrappingKey())
+     }
+ 
+     // The two tests below are REGRESSION PINS, not failing-first tests: they pass on the code before the
+diff --git a/app/src/test/java/com/example/KeyInspectionConcurrencyTest.kt b/app/src/test/java/com/example/KeyInspectionConcurrencyTest.kt
+new file mode 100644
+index 0000000..24fed96
+--- /dev/null
++++ b/app/src/test/java/com/example/KeyInspectionConcurrencyTest.kt
+@@ -0,0 +1,411 @@
++package com.example
++
++import android.content.Context
++import android.content.pm.PackageManager
++import androidx.test.core.app.ApplicationProvider
++import com.example.ConcurrencyTestKit.Gate
++import com.example.ConcurrencyTestKit.Worker
++import com.example.ConcurrencyTestKit.awaitParkedOrDone
++import com.example.crypto.HardwareBackingLevel
++import com.example.crypto.StrongBoxKeyStoreManager
++import org.junit.After
++import org.junit.Assert.assertArrayEquals
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNotEquals
++import org.junit.Assert.assertNotNull
++import org.junit.Assert.assertTrue
++import org.junit.Before
++import org.junit.Rule
++import org.junit.Test
++import org.junit.rules.Timeout
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.Shadows
++import org.robolectric.annotation.Config
++import java.nio.charset.StandardCharsets
++import java.security.KeyStore
++import java.util.concurrent.atomic.AtomicBoolean
++import java.util.concurrent.atomic.AtomicInteger
++
++/**
++ * Deterministic concurrency tests for the wrapping-key lock and the rate-limit key locks. A thread is held inside key
++ * generation (or inside a commit, or inside a KeyStore question) with a gate, and what other threads do meanwhile is
++ * observed. No test sleeps to order threads: latches order them and Thread.getState() says whether a thread has parked.
++ * Every gate is opened and every worker interrupted in @After, and every wait is bounded.
++ *
++ * A getter that "waits" is recognised by Thread.State.BLOCKED, which only appears for a monitor (synchronized). A
++ * java.util.concurrent lock would show WAITING instead; such an implementation would fail the tests that require BLOCKED
++ * although it waits correctly.
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [36])
++class KeyInspectionConcurrencyTest {
++
++    @get:Rule
++    val globalTimeout: Timeout = Timeout.seconds(150)
++
++    private val unlockedKey = "unlocked_device_required_v2"
++    private val warningKey = "key_protection_warning_v2"
++    private val markerKey = "wrapping_key_provisional_v2"
++    private val wrappingAlias = StrongBoxKeyStoreManager.KEY_ALIAS
++    private val rateLimitAliasPrefix = "cipherkey_ratelimit_wrap_v1"
++    private val payload = "secret-vault-key-bundle".toByteArray(StandardCharsets.UTF_8)
++    private val aad = "aad".toByteArray(StandardCharsets.UTF_8)
++
++    private lateinit var config: RobolectricSecurityTestSupport.KeyStoreBehaviorConfig
++    private lateinit var context: Context
++    private val gates = mutableListOf<Gate>()
++    private val workers = mutableListOf<Worker<*>>()
++    private var prefsToRelease: FailingCommitPrefs? = null
++
++    @Before
++    fun setUp() {
++        config = RobolectricSecurityTestSupport.installTestAndroidKeyStoreProvider()
++        context = ApplicationProvider.getApplicationContext()
++        Shadows.shadowOf(context.packageManager).setSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE, true)
++        context.getSharedPreferences("cipherkey_keystore_meta", Context.MODE_PRIVATE).edit().clear().commit()
++    }
++
++    @After
++    fun releaseEverything() {
++        gates.forEach { it.open() }
++        workers.forEach { it.interruptIfAlive() }
++        prefsToRelease?.beforeCommit = null
++        RobolectricSecurityTestSupport.installTestAndroidKeyStoreProvider() // drops every hook
++    }
++
++    private fun newGate(): Gate = Gate().also { gates.add(it) }
++
++    private fun <T> worker(name: String, body: () -> T): Worker<T> = Worker(name, body).also { workers.add(it) }
++
++    private fun keyStore(): KeyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
++
++    private fun hasWrappingKey() = keyStore().containsAlias(wrappingAlias)
++
++    private fun newManager() = StrongBoxKeyStoreManager(context)
++
++    private fun <T> Worker<T>.finishedValue(what: String): T {
++        val result = join()
++        assertNotNull("$what did not finish (deadlock or hang)", result)
++        return result!!.getOrThrow()
++    }
++
++    /** Holds the FIRST generation of the given alias kind at the gate. */
++    private fun holdFirstGenerationOf(gate: Gate, matches: (String) -> Boolean) {
++        val first = AtomicBoolean(false)
++        config.beforeGenerate = { alias -> if (matches(alias) && first.compareAndSet(false, true)) gate.pass() }
++    }
++
++    private fun isWrapping(alias: String) = alias == wrappingAlias
++    private fun isRateLimit(alias: String) = alias.startsWith(rateLimitAliasPrefix)
++
++    // ---- B1 ----
++
++    @Test
++    fun `B1 - two managers preparing the key at the same time generate exactly one key and both see it`() {
++        // Observable: generateKeyCalls == 1 and both calls return the level of the one key.
++        val gate = newGate()
++        holdFirstGenerationOf(gate, ::isWrapping)
++        val first = worker("b1-first") { newManager().prepareWrappingKey() }.start()
++        assertTrue("the first thread must reach key generation", gate.awaitReached())
++        val second = worker("b1-second") { newManager().prepareWrappingKey() }.start()
++        awaitParkedOrDone(second.thread) // it should park behind the first; if it does not, it generates a second key below
++
++        gate.open()
++        val levelFirst = first.finishedValue("first prepareWrappingKey")
++        val levelSecond = second.finishedValue("second prepareWrappingKey")
++
++        assertEquals("exactly one key was generated", 1, config.generateKeyCalls)
++        assertEquals(HardwareBackingLevel.STRONGBOX, levelFirst)
++        assertEquals(levelFirst, levelSecond)
++        assertTrue(hasWrappingKey())
++        assertEquals("both managers now see the same key", HardwareBackingLevel.STRONGBOX, newManager().getHardwareBackingLevel())
++    }
++
++    // ---- B2 ----
++
++    private fun <T> assertGetterWaitsForGeneration(name: String, expected: T, read: (StrongBoxKeyStoreManager) -> T) {
++        // Observable: a getter issued while another thread is inside generation of the wrapping key is BLOCKED, and after
++        // the generation it answers for the new key (not the absent defaults).
++        val gate = newGate()
++        holdFirstGenerationOf(gate, ::isWrapping)
++        val generator = worker("b2-generator") { newManager().prepareWrappingKey() }.start()
++        assertTrue("the generator must reach key generation", gate.awaitReached())
++        val getter = worker("b2-$name") { read(newManager()) }.start()
++
++        val state = awaitParkedOrDone(getter.thread, setOf(Thread.State.BLOCKED))
++        assertEquals("$name must wait for the generation in flight (it finished or did not block: $state)", Thread.State.BLOCKED, state)
++        assertFalse("$name returned while the key was still being generated", getter.finished)
++
++        gate.open()
++        generator.finishedValue("the generator")
++        assertEquals("$name answers for the new key", expected, getter.finishedValue(name))
++    }
++
++    // Observable: getHardwareBackingLevel is BLOCKED while a wrapping-key generation is parked, and answers for the new key after the gate opens
++    @Test
++    fun `B2 - getHardwareBackingLevel waits behind a key generation in flight and then reports the new key`() =
++        assertGetterWaitsForGeneration("level", HardwareBackingLevel.STRONGBOX) { it.getHardwareBackingLevel() }
++
++    // Observable: isUnlockedDeviceRequired is BLOCKED while a wrapping-key generation is parked, and answers for the new key after the gate opens
++    @Test
++    fun `B2 - isUnlockedDeviceRequired waits behind a key generation in flight and then reports the new key`() =
++        assertGetterWaitsForGeneration("unlocked", true) { it.isUnlockedDeviceRequired() }
++
++    // Observable: getKeyProtectionWarning is BLOCKED while a wrapping-key generation is parked, and answers for the new key after the gate opens
++    @Test
++    fun `B2 - getKeyProtectionWarning waits behind a key generation in flight`() =
++        assertGetterWaitsForGeneration("warning", null) { it.getKeyProtectionWarning() }
++
++    // ---- B3 ----
++
++    @Test
++    fun `B3 - discard cannot run between seal's key lookup and its adoption commit`() {
++        // Observable: the seal that was inside its adoption commit finishes with a blob, the key still exists and unseals it.
++        val prefs = FailingCommitPrefs.memoryFirst()
++        prefsToRelease = prefs
++        val owner = StrongBoxKeyStoreManager(MetaPrefsContext(context, prefs))
++        owner.prepareWrappingKey() // recorded as unadopted
++        val gate = newGate()
++        val sealer = worker("b3-seal") { owner.seal(payload, aad) }
++        val armed = AtomicBoolean(false)
++        prefs.beforeCommit = { if (Thread.currentThread() === sealer.thread && armed.compareAndSet(false, true)) gate.pass() }
++        sealer.start()
++        assertTrue("seal must reach its adoption commit", gate.awaitReached())
++
++        val discarder = worker("b3-discard") { StrongBoxKeyStoreManager(MetaPrefsContext(context, prefs)).discardUnadoptedWrappingKey() }.start()
++        val state = awaitParkedOrDone(discarder.thread, setOf(Thread.State.BLOCKED))
++        assertNotEquals("the discard ran to completion while seal was between lookup and adoption", Thread.State.TERMINATED, state)
++
++        gate.open()
++        val blob = sealer.finishedValue("seal")
++        discarder.finishedValue("discard")
++
++        assertTrue("the key that sealed something is still there", hasWrappingKey())
++        assertArrayEquals(payload, owner.unseal(blob, aad))
++        assertEquals("adopted", false, prefs.diskView()[markerKey])
++    }
++
++    @Test
++    fun `B3 - discard cannot run while seal has stored a new key and not yet recorded it`() {
++        // Observable: the seal finishes with a blob that unseals, and the key's metadata is recorded and adopted.
++        val prefs = FailingCommitPrefs.memoryFirst()
++        val owner = StrongBoxKeyStoreManager(MetaPrefsContext(context, prefs))
++        val gate = newGate()
++        val sealer = worker("b3b-seal") { owner.seal(payload, aad) }
++        val armed = AtomicBoolean(false)
++        config.onKeyStored = { alias ->
++            if (alias == wrappingAlias && Thread.currentThread() === sealer.thread && armed.compareAndSet(false, true)) gate.pass()
++        }
++        sealer.start()
++        assertTrue("seal must have stored the new key", gate.awaitReached())
++
++        val discarder = worker("b3b-discard") { StrongBoxKeyStoreManager(MetaPrefsContext(context, prefs)).discardUnadoptedWrappingKey() }.start()
++        awaitParkedOrDone(discarder.thread, setOf(Thread.State.BLOCKED))
++
++        gate.open()
++        val blob = sealer.finishedValue("seal")
++        discarder.finishedValue("discard")
++
++        assertTrue(hasWrappingKey())
++        assertArrayEquals(payload, owner.unseal(blob, aad))
++        assertEquals("the key's status was recorded", true, prefs.diskView()[unlockedKey])
++        assertEquals("and it is adopted", false, prefs.diskView()[markerKey])
++    }
++
++    // ---- B4 ----
++
++    @Test
++    fun `B4 - a getter racing deleteKeysExcept returns the full key-present answer or the absent defaults, never a mix`() {
++        // Observable: while deleteKeysExcept is held at its k-th question about the wrapping alias (k = 1, 2, 3, ...), each
++        // getter on another thread answers either for the present key and its stored metadata, or with the absent defaults.
++        val planted = "Downgraded: planted warning"
++        val present = Triple(HardwareBackingLevel.STRONGBOX, true, planted)
++        val absent = Triple(HardwareBackingLevel.UNKNOWN, false, null as String?)
++        val prefs = FailingCommitPrefs.memoryFirst()
++        prefsToRelease = prefs
++        val manager = StrongBoxKeyStoreManager(MetaPrefsContext(context, prefs))
++        var windowsExercised = 0
++
++        for (k in 1..6) {
++            if (!hasWrappingKey()) {
++                manager.prepareWrappingKey()
++            }
++            assertTrue(prefs.edit().putBoolean(unlockedKey, true).putString(warningKey, planted).commit())
++            val probe = StrongBoxKeyStoreManager(MetaPrefsContext(context, prefs)) // a fresh manager, so nothing it read earlier is reused
++            assertEquals("fixture $k", present, Triple(probe.getHardwareBackingLevel(), probe.isUnlockedDeviceRequired(), probe.getKeyProtectionWarning()))
++
++            val gate = newGate()
++            val questions = AtomicInteger()
++            val deleter = worker("b4-delete-$k") { StrongBoxKeyStoreManager(MetaPrefsContext(context, prefs)).deleteKeysExcept(emptySet(), emptySet()) }
++            config.failContainsAliasPredicate = { alias ->
++                if (alias == wrappingAlias && Thread.currentThread() === deleter.thread && questions.incrementAndGet() == k) gate.pass()
++                false
++            }
++            deleter.start()
++            if (!gate.awaitReachedOrFinished(deleter)) {
++                deleter.finishedValue("deleteKeysExcept (k=$k)") // it asked fewer than k questions: no further windows exist
++                assertTrue("deleteKeysExcept asked at least one question about the wrapping key", k > 1)
++                break
++            }
++            windowsExercised++
++
++            val reader = worker("b4-read-$k") {
++                Triple(
++                    StrongBoxKeyStoreManager(MetaPrefsContext(context, prefs)).getHardwareBackingLevel(),
++                    StrongBoxKeyStoreManager(MetaPrefsContext(context, prefs)).isUnlockedDeviceRequired(),
++                    StrongBoxKeyStoreManager(MetaPrefsContext(context, prefs)).getKeyProtectionWarning()
++                )
++            }.start()
++            awaitParkedOrDone(reader.thread, setOf(Thread.State.BLOCKED, Thread.State.WAITING, Thread.State.TIMED_WAITING))
++            gate.open()
++            val deleted = deleter.join()
++            val seen = reader.finishedValue("reader (k=$k)")
++
++            assertTrue("window $k: got $seen, which is neither $present nor $absent", seen == present || seen == absent)
++            assertNotNull("deleteKeysExcept (k=$k) did not finish", deleted)
++            assertTrue("deleteKeysExcept (k=$k) failed: ${deleted!!.exceptionOrNull()}", deleted.isSuccess)
++            config.failContainsAliasPredicate = null
++        }
++        assertTrue("at least one window inside deleteKeysExcept was exercised", windowsExercised >= 1)
++    }
++
++    // ---- B5 ----
++
++    @Test
++    fun `B5 - a getter does not wait while another thread is inside generation of a rate-limit key`() {
++        // Observable: the getter completes (with the present-key answer) while the rate-limit generation is still parked.
++        newManager().prepareWrappingKey()
++        val gate = newGate()
++        holdFirstGenerationOf(gate, ::isRateLimit)
++        val generator = worker("b5-ratelimit") { newManager().prepareRateLimitKey("b5_bucket", 1L) }.start()
++        assertTrue("the rate-limit generation must be in flight", gate.awaitReached())
++
++        val getter = worker("b5-getter") {
++            val m = newManager()
++            Triple(m.getHardwareBackingLevel(), m.isUnlockedDeviceRequired(), m.getKeyProtectionWarning())
++        }.start()
++        val seen = getter.finishedValue("the getter (it waited behind a rate-limit key generation)")
++
++        assertTrue("the rate-limit generation is still parked", generator.thread.isAlive)
++        assertEquals(Triple(HardwareBackingLevel.STRONGBOX, true, null as String?), seen)
++        gate.open()
++        generator.finishedValue("the rate-limit generation")
++    }
++
++    // Observable: the getter completes with UNKNOWN while a rate-limit key generation is parked
++    @Test
++    fun `B5 - a getter with no wrapping key does not wait while another thread is inside generation of a rate-limit key`() {
++        val gate = newGate()
++        holdFirstGenerationOf(gate, ::isRateLimit)
++        val generator = worker("b5b-ratelimit") { newManager().prepareRateLimitKey("b5_bucket", 1L) }.start()
++        assertTrue("the rate-limit generation must be in flight", gate.awaitReached())
++
++        val getter = worker("b5b-getter") { newManager().getHardwareBackingLevel() }.start()
++        val level = getter.finishedValue("the getter (it waited behind a rate-limit key generation)")
++
++        assertTrue("the rate-limit generation is still parked", generator.thread.isAlive)
++        assertEquals(HardwareBackingLevel.UNKNOWN, level)
++        gate.open()
++        generator.finishedValue("the rate-limit generation")
++    }
++
++    // Observable: prepareRateLimitKey completes and its key exists while a wrapping-key generation is parked
++    @Test
++    fun `B5 - a rate-limit operation does not wait behind a wrapping-key generation`() {
++        val gate = newGate()
++        holdFirstGenerationOf(gate, ::isWrapping)
++        val generator = worker("b5c-wrapping") { newManager().prepareWrappingKey() }.start()
++        assertTrue("the wrapping-key generation must be in flight", gate.awaitReached())
++
++        val rateLimit = worker("b5c-ratelimit") { newManager().prepareRateLimitKey("b5c_bucket", 1L) }.start()
++        rateLimit.finishedValue("the rate-limit operation (it waited behind a wrapping-key generation)")
++
++        assertTrue("the wrapping-key generation is still parked", generator.thread.isAlive)
++        assertEquals(setOf(1L), newManager().getRateLimitKeyGenerations("b5c_bucket"))
++        gate.open()
++        generator.finishedValue("the wrapping-key generation")
++    }
++
++    // ---- T-order ----
++
++    // Observable: all three threads finish within the bound (no deadlock) after the gate opens, with deleteKeysExcept started behind a parked rate-limit generation
++    @Test
++    fun `T-order - deleteKeysExcept started while a rate-limit key generation is parked never deadlocks`() {
++        val gate = newGate()
++        holdFirstGenerationOf(gate, ::isRateLimit)
++        val rateLimit = worker("order-ratelimit") { newManager().prepareRateLimitKey("order_bucket", 1L) }.start()
++        assertTrue(gate.awaitReached())
++        val deleter = worker("order-delete") { newManager().deleteKeysExcept(emptySet(), emptySet()) }.start()
++        val wrapping = worker("order-wrapping") { newManager().prepareWrappingKey() }.start()
++        awaitParkedOrDone(deleter.thread, setOf(Thread.State.BLOCKED, Thread.State.WAITING, Thread.State.TIMED_WAITING))
++        awaitParkedOrDone(wrapping.thread, setOf(Thread.State.BLOCKED, Thread.State.WAITING, Thread.State.TIMED_WAITING))
++
++        gate.open()
++
++        rateLimit.finishedValue("the rate-limit operation")
++        deleter.finishedValue("deleteKeysExcept")
++        wrapping.finishedValue("the wrapping-key operation")
++    }
++
++    // Observable: all three threads finish within the bound (no deadlock) after the gate opens, with deleteKeysExcept started behind a parked wrapping-key generation
++    @Test
++    fun `T-order - deleteKeysExcept started while a wrapping-key generation is parked never deadlocks`() {
++        val gate = newGate()
++        holdFirstGenerationOf(gate, ::isWrapping)
++        val wrapping = worker("order2-wrapping") { newManager().prepareWrappingKey() }.start()
++        assertTrue(gate.awaitReached())
++        val deleter = worker("order2-delete") { newManager().deleteKeysExcept(emptySet(), emptySet()) }.start()
++        val rateLimit = worker("order2-ratelimit") { newManager().prepareRateLimitKey("order2_bucket", 1L) }.start()
++        awaitParkedOrDone(deleter.thread, setOf(Thread.State.BLOCKED, Thread.State.WAITING, Thread.State.TIMED_WAITING))
++        awaitParkedOrDone(rateLimit.thread, setOf(Thread.State.BLOCKED, Thread.State.WAITING, Thread.State.TIMED_WAITING))
++
++        gate.open()
++
++        wrapping.finishedValue("the wrapping-key operation")
++        deleter.finishedValue("deleteKeysExcept")
++        rateLimit.finishedValue("the rate-limit operation")
++    }
++
++    // Observable: all three threads finish within the bound (no deadlock) after the gate opens, with the other operations started behind a parked deleteKeysExcept
++    @Test
++    fun `T-order - rate-limit and wrapping-key operations started while deleteKeysExcept is parked never deadlock`() {
++        newManager().prepareWrappingKey()
++        newManager().prepareRateLimitKey("order3_bucket", 1L)
++        val gate = newGate()
++        val asked = AtomicBoolean(false)
++        val deleter = worker("order3-delete") { newManager().deleteKeysExcept(emptySet(), emptySet()) }
++        config.failContainsAliasPredicate = { alias ->
++            if (alias == wrappingAlias && Thread.currentThread() === deleter.thread && asked.compareAndSet(false, true)) gate.pass()
++            false
++        }
++        deleter.start()
++        assertTrue("deleteKeysExcept must ask about the wrapping key", gate.awaitReached())
++        val rateLimit = worker("order3-ratelimit") { newManager().prepareRateLimitKey("order3_other", 1L) }.start()
++        val wrapping = worker("order3-wrapping") { newManager().prepareWrappingKey() }.start()
++        awaitParkedOrDone(rateLimit.thread, setOf(Thread.State.BLOCKED, Thread.State.WAITING, Thread.State.TIMED_WAITING))
++        awaitParkedOrDone(wrapping.thread, setOf(Thread.State.BLOCKED, Thread.State.WAITING, Thread.State.TIMED_WAITING))
++
++        gate.open()
++
++        deleter.finishedValue("deleteKeysExcept")
++        rateLimit.finishedValue("the rate-limit operation")
++        wrapping.finishedValue("the wrapping-key operation")
++    }
++
++    // Observable: every thread of every round finishes within the bound (no deadlock)
++    @Test
++    fun `T-order - repeated deleteKeysExcept against concurrent rate-limit and wrapping-key operations never deadlocks`() {
++        repeat(15) { round ->
++            val ops = listOf(
++                worker("stress-delete-$round") { newManager().deleteKeysExcept(emptySet(), emptySet()) },
++                worker("stress-ratelimit-$round") { newManager().prepareRateLimitKey("stress_bucket", 1L) },
++                worker("stress-wrapping-$round") { newManager().prepareWrappingKey() },
++                worker("stress-getter-$round") { newManager().getHardwareBackingLevel() }
++            )
++            if (round % 2 == 0) ops.forEach { it.start() } else ops.asReversed().forEach { it.start() }
++            ops.forEach { assertNotNull("round $round: ${it.thread.name} did not finish", it.join()) }
++        }
++    }
++}
+diff --git a/app/src/test/java/com/example/LegacyKeyCleanupTest.kt b/app/src/test/java/com/example/LegacyKeyCleanupTest.kt
+index 76af523..235149b 100644
+--- a/app/src/test/java/com/example/LegacyKeyCleanupTest.kt
++++ b/app/src/test/java/com/example/LegacyKeyCleanupTest.kt
+@@ -88,6 +88,6 @@ class LegacyKeyCleanupTest {
+         config.failDeleteEntryPredicate = { it == legacyAlias }
+         val manager = StrongBoxKeyStoreManager(context)
+ 
+-        assertEquals(HardwareBackingLevel.UNVERIFIABLE, manager.getHardwareBackingLevel())
++        assertEquals(HardwareBackingLevel.UNVERIFIABLE, manager.prepareWrappingKey())
+     }
+ }
+diff --git a/app/src/test/java/com/example/ProtectionStatusCommitFailureTest.kt b/app/src/test/java/com/example/ProtectionStatusCommitFailureTest.kt
+index c788d40..3ec232e 100644
+--- a/app/src/test/java/com/example/ProtectionStatusCommitFailureTest.kt
++++ b/app/src/test/java/com/example/ProtectionStatusCommitFailureTest.kt
+@@ -1,8 +1,6 @@
+ package com.example
+ 
+ import android.content.Context
+-import android.content.ContextWrapper
+-import android.content.SharedPreferences
+ import android.content.pm.PackageManager
+ import androidx.test.core.app.ApplicationProvider
+ import com.example.crypto.HardwareBackingLevel
+@@ -27,7 +25,10 @@ import java.security.ProviderException
+  * warning) is committed to the KeyStore metadata preferences. That commit must not be able to steer the key-creation
+  * chain: a failed commit must not make the chain generate a second, weaker key over the first (StrongBox to TEE or
+  * software), and must not leave a claim in memory that was never persisted. The failure is injected by wrapping only the
+- * metadata preferences in a test-owned Context; production code is not touched.
++ * metadata preferences in a test-owned Context; production code is not touched. The double used here is the DISK_ONLY one:
++ * a failed commit applies nothing, so these tests check what a restarted process would read. The names say so ("after a
++ * restart"). What the same process reads after a failed commit is covered with the MEMORY_FIRST double in
++ * AdoptionAfterFailedCommitTest.
+  */
+ @RunWith(RobolectricTestRunner::class)
+ @Config(sdk = [36])
+@@ -40,8 +41,6 @@ class ProtectionStatusCommitFailureTest {
+     private lateinit var config: RobolectricSecurityTestSupport.KeyStoreBehaviorConfig
+     private lateinit var context: Context
+ 
+-    private enum class Mode { RETURN_FALSE, THROW_PROVIDER }
+-
+     private enum class Step(val expectedLevel: HardwareBackingLevel) {
+         ONE(HardwareBackingLevel.STRONGBOX),
+         TWO(HardwareBackingLevel.TRUSTED_ENVIRONMENT),
+@@ -69,16 +68,16 @@ class ProtectionStatusCommitFailureTest {
+         }
+     }
+ 
+-    private fun managerWithFailingCommits(failOnCalls: Set<Int>, mode: Mode): StrongBoxKeyStoreManager =
+-        StrongBoxKeyStoreManager(MetaPrefsContext(context, FailingCommitPrefs(realPrefs(), failOnCalls, mode)))
++    private fun managerWithFailingCommits(failOnCalls: Set<Int>, mode: CommitFailure): StrongBoxKeyStoreManager =
++        StrongBoxKeyStoreManager(MetaPrefsContext(context, FailingCommitPrefs.diskOnly(realPrefs(), failOnCalls, mode)))
+ 
+     private fun freshLevel(): HardwareBackingLevel = StrongBoxKeyStoreManager(context).getHardwareBackingLevel()
+ 
+-    private fun assertCommitFailureAborts(step: Step, mode: Mode, failOnCalls: Set<Int>) {
++    private fun assertCommitFailureAborts(step: Step, mode: CommitFailure, failOnCalls: Set<Int>) {
+         reachStep(step)
+         val manager = managerWithFailingCommits(failOnCalls, mode)
+ 
+-        val expected = if (mode == Mode.RETURN_FALSE) IllegalStateException::class.java else ProviderException::class.java
++        val expected = if (mode == CommitFailure.RETURN_FALSE) IllegalStateException::class.java else ProviderException::class.java
+         assertThrows("$step $mode", expected) { manager.seal(payload) }
+ 
+         assertEquals("$step $mode: exactly one key was generated, no fallback step ran", 1, config.generateKeyCalls)
+@@ -98,7 +97,7 @@ class ProtectionStatusCommitFailureTest {
+     @Test
+     fun `control - with commits working, step 3 makes an unbound StrongBox key and persists the downgrade`() {
+         reachStep(Step.THREE)
+-        val manager = managerWithFailingCommits(emptySet(), Mode.RETURN_FALSE)
++        val manager = managerWithFailingCommits(emptySet(), CommitFailure.RETURN_FALSE)
+ 
+         manager.seal(payload)
+ 
+@@ -111,42 +110,42 @@ class ProtectionStatusCommitFailureTest {
+     }
+ 
+     @Test
+-    fun `step 1 - a commit that returns false once aborts and removes the unrecorded key`() =
+-        assertCommitFailureAborts(Step.ONE, Mode.RETURN_FALSE, first)
++    fun `step 1 - a commit that returns false once aborts and removes the unrecorded key - after a restart`() =
++        assertCommitFailureAborts(Step.ONE, CommitFailure.RETURN_FALSE, first)
+ 
+     @Test
+-    fun `step 2 - a commit that returns false once aborts and removes the unrecorded key`() =
+-        assertCommitFailureAborts(Step.TWO, Mode.RETURN_FALSE, first)
++    fun `step 2 - a commit that returns false once aborts and removes the unrecorded key - after a restart`() =
++        assertCommitFailureAborts(Step.TWO, CommitFailure.RETURN_FALSE, first)
+ 
+     @Test
+-    fun `step 3 - a commit that returns false once aborts instead of silently replacing the StrongBox key`() =
+-        assertCommitFailureAborts(Step.THREE, Mode.RETURN_FALSE, first)
++    fun `step 3 - a commit that returns false once aborts instead of silently replacing the StrongBox key - after a restart`() =
++        assertCommitFailureAborts(Step.THREE, CommitFailure.RETURN_FALSE, first)
+ 
+     @Test
+-    fun `step 1 - a commit that throws ProviderException is not read as a rejected spec`() =
+-        assertCommitFailureAborts(Step.ONE, Mode.THROW_PROVIDER, first)
++    fun `step 1 - a commit that throws ProviderException is not read as a rejected spec - after a restart`() =
++        assertCommitFailureAborts(Step.ONE, CommitFailure.THROW_PROVIDER, first)
+ 
+     @Test
+-    fun `step 2 - a commit that throws ProviderException is not read as a rejected spec`() =
+-        assertCommitFailureAborts(Step.TWO, Mode.THROW_PROVIDER, first)
++    fun `step 2 - a commit that throws ProviderException is not read as a rejected spec - after a restart`() =
++        assertCommitFailureAborts(Step.TWO, CommitFailure.THROW_PROVIDER, first)
+ 
+     @Test
+-    fun `step 3 - a commit that throws ProviderException is not read as a rejected spec`() =
+-        assertCommitFailureAborts(Step.THREE, Mode.THROW_PROVIDER, first)
++    fun `step 3 - a commit that throws ProviderException is not read as a rejected spec - after a restart`() =
++        assertCommitFailureAborts(Step.THREE, CommitFailure.THROW_PROVIDER, first)
+ 
+     @Test
+-    fun `step 3 - a commit that keeps returning false never leads to a second key`() =
+-        assertCommitFailureAborts(Step.THREE, Mode.RETURN_FALSE, always)
++    fun `step 3 - a commit that keeps returning false never leads to a second key - after a restart`() =
++        assertCommitFailureAborts(Step.THREE, CommitFailure.RETURN_FALSE, always)
+ 
+     @Test
+-    fun `step 1 - a commit that keeps throwing ProviderException never leads to a second key`() =
+-        assertCommitFailureAborts(Step.ONE, Mode.THROW_PROVIDER, always)
++    fun `step 1 - a commit that keeps throwing ProviderException never leads to a second key - after a restart`() =
++        assertCommitFailureAborts(Step.ONE, CommitFailure.THROW_PROVIDER, always)
+ 
+     @Test
+     fun `a failed commit leaves no unpersisted claim in memory`() {
+         // Every commit fails, so each attempt to create the key fails and removes it. Whatever a failed attempt computed
+         // must not be cached: a failed attempt may never leave a claim in memory that was not persisted.
+-        val manager = managerWithFailingCommits(always, Mode.RETURN_FALSE)
++        val manager = managerWithFailingCommits(always, CommitFailure.RETURN_FALSE)
+ 
+         assertThrows(IllegalStateException::class.java) { manager.seal(payload) }
+ 
+@@ -157,8 +156,8 @@ class ProtectionStatusCommitFailureTest {
+     }
+ 
+     @Test
+-    fun `after a failed commit no key is left and a retry generates a fresh, recorded key`() {
+-        val manager = managerWithFailingCommits(first, Mode.RETURN_FALSE)
++    fun `after a failed commit no key is left and a retry generates a fresh, recorded key - after a restart`() {
++        val manager = managerWithFailingCommits(first, CommitFailure.RETURN_FALSE)
+ 
+         assertThrows(IllegalStateException::class.java) { manager.seal(payload) }
+         assertFalse("the unrecorded key is gone", keyStore().containsAlias(StrongBoxKeyStoreManager.KEY_ALIAS))
+@@ -172,9 +171,9 @@ class ProtectionStatusCommitFailureTest {
+     }
+ 
+     @Test
+-    fun `adoption - a failing commit makes seal throw with no blob, and the key stays unadopted until a retry succeeds`() {
++    fun `adoption - a failing commit makes seal throw with no blob, and the key stays unadopted until a retry succeeds - after a restart`() {
+         // Commit 1 records the new key and its unadopted marker; commit 2 is seal's adoption of the key.
+-        val manager = managerWithFailingCommits(setOf(2), Mode.RETURN_FALSE)
++        val manager = managerWithFailingCommits(setOf(2), CommitFailure.RETURN_FALSE)
+ 
+         assertThrows(IllegalStateException::class.java) { manager.seal(payload) }
+ 
+@@ -188,10 +187,10 @@ class ProtectionStatusCommitFailureTest {
+ 
+     @Test
+     fun `the status and the unadopted marker are written in one commit`() {
+-        val prefs = FailingCommitPrefs(realPrefs(), emptySet(), Mode.RETURN_FALSE)
++        val prefs = FailingCommitPrefs.diskOnly(realPrefs(), emptySet(), CommitFailure.RETURN_FALSE)
+         val manager = StrongBoxKeyStoreManager(MetaPrefsContext(context, prefs))
+ 
+-        manager.getHardwareBackingLevel() // creates the key and records it, seals nothing
++        manager.prepareWrappingKey() // creates the key and records it, seals nothing
+ 
+         assertEquals("one commit for the status and the marker together", 1, prefs.commitCalls)
+         assertTrue(realPrefs().contains(unlockedKey))
+@@ -200,7 +199,7 @@ class ProtectionStatusCommitFailureTest {
+ 
+     @Test
+     fun `adoption commits once, so a second seal makes no commit at all`() {
+-        val prefs = FailingCommitPrefs(realPrefs(), (3..20).toSet(), Mode.RETURN_FALSE) // commits 1 and 2 work, then all fail
++        val prefs = FailingCommitPrefs.diskOnly(realPrefs(), (3..20).toSet(), CommitFailure.RETURN_FALSE) // commits 1 and 2 work, then all fail
+         val manager = StrongBoxKeyStoreManager(MetaPrefsContext(context, prefs))
+ 
+         manager.seal(payload) // commit 1: record, commit 2: adoption
+@@ -211,9 +210,9 @@ class ProtectionStatusCommitFailureTest {
+ 
+     @Test
+     fun `pin - sealing under a key without the marker makes no commit, so failing commits cannot stop it`() {
+-        StrongBoxKeyStoreManager(context).getHardwareBackingLevel()
++        StrongBoxKeyStoreManager(context).prepareWrappingKey()
+         realPrefs().edit().remove(markerKey).commit() // a key from before the marker, or an adopted one
+-        val prefs = FailingCommitPrefs(realPrefs(), always, Mode.RETURN_FALSE)
++        val prefs = FailingCommitPrefs.diskOnly(realPrefs(), always, CommitFailure.RETURN_FALSE)
+         val manager = StrongBoxKeyStoreManager(MetaPrefsContext(context, prefs))
+ 
+         manager.seal(payload) // must succeed: an existing vault's key is never made to depend on a commit
+@@ -222,9 +221,9 @@ class ProtectionStatusCommitFailureTest {
+     }
+ 
+     @Test
+-    fun `a removal that fails does not mask the commit failure and leaves the key in the KeyStore unrecorded and without the unadopted marker`() {
++    fun `a removal that fails does not mask the commit failure and leaves the key in the KeyStore unrecorded and without the unadopted marker - after a restart`() {
+         config.failDeleteEntryPredicate = { it == StrongBoxKeyStoreManager.KEY_ALIAS }
+-        val manager = managerWithFailingCommits(first, Mode.RETURN_FALSE)
++        val manager = managerWithFailingCommits(first, CommitFailure.RETURN_FALSE)
+ 
+         val error = assertThrows(IllegalStateException::class.java) { manager.seal(payload) }
+ 
+@@ -245,10 +244,10 @@ class ProtectionStatusCommitFailureTest {
+     }
+ 
+     @Test
+-    fun `step 4 is final - its commit failure is thrown`() {
++    fun `step 4 is final - its commit failure is thrown - after a restart`() {
+         Shadows.shadowOf(context.packageManager).setSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE, false)
+         config.failUnlockedDeviceRequired = true
+-        val manager = managerWithFailingCommits(first, Mode.RETURN_FALSE)
++        val manager = managerWithFailingCommits(first, CommitFailure.RETURN_FALSE)
+ 
+         assertThrows(IllegalStateException::class.java) { manager.seal(payload) }
+ 
+@@ -263,7 +262,7 @@ class ProtectionStatusCommitFailureTest {
+      */
+     private fun assertRateLimitKeyNeverRecords(step: Step) {
+         reachStep(step)
+-        val manager = managerWithFailingCommits(always, Mode.RETURN_FALSE)
++        val manager = managerWithFailingCommits(always, CommitFailure.RETURN_FALSE)
+ 
+         manager.prepareRateLimitKey("bucket_x", 1L)
+ 
+@@ -275,57 +274,12 @@ class ProtectionStatusCommitFailureTest {
+     }
+ 
+     @Test
+-    fun `rate-limit keys never touch the metadata at step 1, so a failing commit does not affect them`() =
++    fun `rate-limit keys never touch the metadata at step 1, so a failing commit does not affect them - after a restart`() =
+         assertRateLimitKeyNeverRecords(Step.ONE)
+ 
+     @Test
+-    fun `rate-limit keys never touch the metadata at step 2`() = assertRateLimitKeyNeverRecords(Step.TWO)
++    fun `rate-limit keys never touch the metadata at step 2 - after a restart`() = assertRateLimitKeyNeverRecords(Step.TWO)
+ 
+     @Test
+-    fun `rate-limit keys never touch the metadata at step 3`() = assertRateLimitKeyNeverRecords(Step.THREE)
+-
+-    /** A Context whose application context is itself, so the manager's lazily created metadata preferences are the test's. */
+-    private class MetaPrefsContext(base: Context, private val meta: SharedPreferences) : ContextWrapper(base) {
+-        override fun getApplicationContext(): Context = this
+-        override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences =
+-            if (name == "cipherkey_keystore_meta") meta else super.getSharedPreferences(name, mode)
+-    }
+-
+-    /**
+-     * Delegates to real preferences, but the Nth commit() calls fail, and a failed call applies NOTHING: not to disk and
+-     * not to the in-memory map. This models the disk view only (what a restarted process would read). Real Android
+-     * applies the edit to the in-memory map first and does not undo it when the disk write fails (AOSP
+-     * SharedPreferencesImpl), so in the process that made the failed commit the values still read as written. Tests that
+-     * use this class therefore check what is stored, and they do not show what the same process reads afterwards.
+-     */
+-    private class FailingCommitPrefs(
+-        private val real: SharedPreferences,
+-        private val failOnCalls: Set<Int>,
+-        private val mode: Mode
+-    ) : SharedPreferences by real {
+-        var commitCalls = 0
+-            private set
+-
+-        override fun edit(): SharedPreferences.Editor = FailingEditor(real.edit())
+-
+-        private inner class FailingEditor(private val d: SharedPreferences.Editor) : SharedPreferences.Editor {
+-            override fun putString(key: String?, value: String?) = apply { d.putString(key, value) }
+-            override fun putStringSet(key: String?, values: MutableSet<String>?) = apply { d.putStringSet(key, values) }
+-            override fun putInt(key: String?, value: Int) = apply { d.putInt(key, value) }
+-            override fun putLong(key: String?, value: Long) = apply { d.putLong(key, value) }
+-            override fun putFloat(key: String?, value: Float) = apply { d.putFloat(key, value) }
+-            override fun putBoolean(key: String?, value: Boolean) = apply { d.putBoolean(key, value) }
+-            override fun remove(key: String?) = apply { d.remove(key) }
+-            override fun clear() = apply { d.clear() }
+-            override fun apply() = d.apply()
+-            override fun commit(): Boolean {
+-                commitCalls++
+-                if (commitCalls in failOnCalls) {
+-                    if (mode == Mode.THROW_PROVIDER) throw ProviderException("Simulated metadata commit failure")
+-                    return false
+-                }
+-                return d.commit()
+-            }
+-        }
+-    }
++    fun `rate-limit keys never touch the metadata at step 3 - after a restart`() = assertRateLimitKeyNeverRecords(Step.THREE)
+ }
+diff --git a/app/src/test/java/com/example/RateLimitLastStepGuardTest.kt b/app/src/test/java/com/example/RateLimitLastStepGuardTest.kt
+new file mode 100644
+index 0000000..82505f6
+--- /dev/null
++++ b/app/src/test/java/com/example/RateLimitLastStepGuardTest.kt
+@@ -0,0 +1,90 @@
++package com.example
++
++import android.content.Context
++import android.content.pm.PackageManager
++import androidx.test.core.app.ApplicationProvider
++import com.example.crypto.HardwareBackingLevel
++import com.example.crypto.StrongBoxKeyStoreManager
++import org.junit.After
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Before
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.Shadows
++import org.robolectric.annotation.Config
++import java.security.KeyStore
++
++/**
++ * The LAST step of the key-generation fallback chain (a plain key, no StrongBox and no unlocked-device binding) on the
++ * rate-limit path. Like the step 1-3 cases of ProtectionStatusCommitFailureTest: a rate-limit key never records or
++ * touches the wrapping key's status preferences, so neither a failing commit nor a failing generation can reach them.
++ * The double is the DISK_ONLY one with every commit failing, so any commit attempt would show as a commit call.
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [36])
++class RateLimitLastStepGuardTest {
++
++    private val metaPrefsName = "cipherkey_keystore_meta"
++    private val unlockedKey = "unlocked_device_required_v2"
++    private val markerKey = "wrapping_key_provisional_v2"
++    private lateinit var config: RobolectricSecurityTestSupport.KeyStoreBehaviorConfig
++    private lateinit var context: Context
++
++    @Before
++    fun setUp() {
++        config = RobolectricSecurityTestSupport.installTestAndroidKeyStoreProvider()
++        context = ApplicationProvider.getApplicationContext()
++        Shadows.shadowOf(context.packageManager).setSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE, false)
++        context.getSharedPreferences(metaPrefsName, Context.MODE_PRIVATE).edit().clear().commit()
++    }
++
++    @After
++    fun restoreDefaultKeyStoreProvider() {
++        RobolectricSecurityTestSupport.installTestAndroidKeyStoreProvider()
++    }
++
++    private fun realPrefs() = context.getSharedPreferences(metaPrefsName, Context.MODE_PRIVATE)
++
++    private fun keyStore(): KeyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
++
++    private fun managerWithFailingCommits(): Pair<StrongBoxKeyStoreManager, FailingCommitPrefs> {
++        val prefs = FailingCommitPrefs.diskOnly(realPrefs(), emptySet(), CommitFailure.RETURN_FALSE).apply { failEveryCommit = true }
++        return StrongBoxKeyStoreManager(MetaPrefsContext(context, prefs)) to prefs
++    }
++
++    // Observable: the commit and apply counts and the stored status preferences when a rate-limit key is made by the last fallback step
++    @Test
++    fun `T-step4 - same process and after a restart - a rate-limit key made at the last step never records or touches the status preferences`() {
++        config.failUnlockedDeviceRequired = true // step 4 is the only step that can make a key here
++        val (manager, prefs) = managerWithFailingCommits()
++
++        manager.prepareRateLimitKey("bucket_x", 1L)
++
++        assertEquals(setOf(1L), manager.getRateLimitKeyGenerations("bucket_x"))
++        assertEquals("exactly one key was generated, by the last step", 1, config.generateKeyCalls)
++        assertEquals(HardwareBackingLevel.TRUSTED_ENVIRONMENT, manager.getRateLimitKeyBackingLevel("bucket_x", 1L))
++        assertEquals("no commit was attempted, so a failing commit cannot matter", 0, prefs.commitCalls)
++        assertEquals("no apply either", 0, prefs.applyCalls)
++        assertFalse("the wrapping key's metadata is untouched", realPrefs().contains(unlockedKey))
++        assertFalse("no marker either", realPrefs().contains(markerKey))
++    }
++
++    // Observable: the failure of prepareRateLimitKey, the absence of any key, and the commit and apply counts and stored preferences
++    @Test
++    fun `T-step4 - same process and after a restart - a rate-limit key whose last step is rejected fails without touching the status preferences`() {
++        config.failAllSpecsWithInvalidParams = true // not even the last step can make a key
++        val (manager, prefs) = managerWithFailingCommits()
++
++        val outcome = runCatching { manager.prepareRateLimitKey("bucket_x", 1L) }
++
++        assertTrue("the failure is reported, not swallowed", outcome.isFailure)
++        assertEquals("no key was made", emptySet<Long>(), manager.getRateLimitKeyGenerations("bucket_x"))
++        assertFalse(keyStore().aliases().toList().any { it.startsWith("cipherkey_ratelimit_wrap_v1") })
++        assertEquals("no commit was attempted", 0, prefs.commitCalls)
++        assertEquals("no apply either", 0, prefs.applyCalls)
++        assertTrue("the status preferences are exactly as they were", realPrefs().all.isEmpty())
++    }
++}
+diff --git a/app/src/test/java/com/example/ReadOnlyKeyInspectionTest.kt b/app/src/test/java/com/example/ReadOnlyKeyInspectionTest.kt
+new file mode 100644
+index 0000000..3d394d5
+--- /dev/null
++++ b/app/src/test/java/com/example/ReadOnlyKeyInspectionTest.kt
+@@ -0,0 +1,433 @@
++package com.example
++
++import android.app.KeyguardManager
++import android.content.Context
++import android.content.pm.PackageManager
++import androidx.test.core.app.ApplicationProvider
++import com.example.crypto.HardwareBackingLevel
++import com.example.crypto.StrongBoxKeyStoreManager
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNotEquals
++import org.junit.Assert.assertNotNull
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.After
++import org.junit.Before
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.Shadows
++import org.robolectric.annotation.Config
++import java.security.KeyStore
++import javax.crypto.spec.SecretKeySpec
++
++/**
++ * The three inspection getters (getHardwareBackingLevel, isUnlockedDeviceRequired, getKeyProtectionWarning) only read.
++ * They never generate a key, never delete anything (the legacy v1 key included) and never commit the metadata
++ * preferences. With no wrapping key they answer UNKNOWN / false / null whatever the metadata preferences hold; with a key
++ * they answer from the key and its stored metadata. The status preferences are shared by every manager over one Context.
++ *
++ * The preferences double used for "commits nothing" is the MEMORY_FIRST one, so both a commit and an apply would show.
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [36])
++class ReadOnlyKeyInspectionTest {
++
++    private val metaPrefsName = "cipherkey_keystore_meta"
++    private val unlockedKey = "unlocked_device_required_v2"
++    private val warningKey = "key_protection_warning_v2"
++    private val markerKey = "wrapping_key_provisional_v2"
++    private val legacyAlias = "cipherkey_strongbox_wrap_v1"
++    private val wrappingAlias = StrongBoxKeyStoreManager.KEY_ALIAS
++
++    private lateinit var config: RobolectricSecurityTestSupport.KeyStoreBehaviorConfig
++    private lateinit var context: Context
++
++    @Before
++    fun setUp() {
++        config = RobolectricSecurityTestSupport.installTestAndroidKeyStoreProvider()
++        context = ApplicationProvider.getApplicationContext()
++        Shadows.shadowOf(context.packageManager).setSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE, true)
++        context.getSharedPreferences(metaPrefsName, Context.MODE_PRIVATE).edit().clear().commit()
++    }
++
++    @After
++    fun restoreDefaultKeyStoreProvider() {
++        RobolectricSecurityTestSupport.installTestAndroidKeyStoreProvider()
++    }
++
++    private fun keyStore(): KeyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
++
++    private fun hasWrappingKey() = keyStore().containsAlias(wrappingAlias)
++
++    private fun managerOver(prefs: FailingCommitPrefs) = StrongBoxKeyStoreManager(MetaPrefsContext(context, prefs))
++
++    private fun realPrefs() = context.getSharedPreferences(metaPrefsName, Context.MODE_PRIVATE)
++
++    private data class Absent(val level: HardwareBackingLevel, val unlocked: Boolean, val warning: String?)
++
++    private fun readAll(manager: StrongBoxKeyStoreManager) =
++        Absent(manager.getHardwareBackingLevel(), manager.isUnlockedDeviceRequired(), manager.getKeyProtectionWarning())
++
++    private val absentDefaults = Absent(HardwareBackingLevel.UNKNOWN, false, null)
++
++    /** Everything a getter must leave alone. */
++    private data class Footprint(
++        val generateKeyCalls: Int,
++        val commits: Int,
++        val applies: Int,
++        val process: Map<String, Any?>,
++        val disk: Map<String, Any?>,
++        val aliases: List<String>
++    )
++
++    private fun footprint(prefs: FailingCommitPrefs) = Footprint(
++        generateKeyCalls = config.generateKeyCalls,
++        commits = prefs.commitCalls,
++        applies = prefs.applyCalls,
++        process = prefs.processView(),
++        disk = prefs.diskView(),
++        aliases = keyStore().aliases().toList().sorted()
++    )
++
++    private val staleScenarios: Map<String, Map<String, Any?>> = mapOf(
++        "no metadata at all" to emptyMap(),
++        "a stale unlocked flag" to mapOf(unlockedKey to true),
++        "a stale downgrade warning" to mapOf(unlockedKey to false, warningKey to "Downgraded: stale warning"),
++        "a stale unadopted marker" to mapOf(markerKey to true),
++        "a stale flag, warning and marker" to mapOf(unlockedKey to true, warningKey to "stale warning", markerKey to true)
++    )
++
++    // ---- A1: no key ----
++
++    // Observable: the three getters' return values, generateKeyCalls, the commit and apply counts, the stored content (both views) and the KeyStore aliases, with no wrapping key
++    @Test
++    fun `A1 - with no key the getters report UNKNOWN false null and change nothing, whatever stale metadata is stored`() {
++        for ((label, stale) in staleScenarios) {
++            val prefs = FailingCommitPrefs.memoryFirst(initial = stale)
++            val manager = managerOver(prefs)
++            val before = footprint(prefs)
++
++            assertEquals("$label: first read", absentDefaults, readAll(manager))
++            assertEquals("$label: second read", absentDefaults, readAll(manager))
++            assertEquals("$label: a fresh manager over the same preferences", absentDefaults, readAll(managerOver(prefs)))
++
++            assertEquals("$label: no key generated, nothing committed, applied or stored, nothing created", before, footprint(prefs))
++            assertFalse("$label: no wrapping key exists", hasWrappingKey())
++        }
++    }
++
++    // Observable: the stored content of the real metadata preferences and the getters' return values, with no wrapping key
++    @Test
++    fun `A1 - with no key the getters over the real preferences leave stale metadata exactly as it was`() {
++        realPrefs().edit().putBoolean(unlockedKey, true).putString(warningKey, "stale warning").putBoolean(markerKey, true).commit()
++        val before = realPrefs().all.toMap()
++        val manager = StrongBoxKeyStoreManager(context)
++
++        assertEquals(absentDefaults, readAll(manager))
++
++        assertEquals(before, realPrefs().all.toMap())
++        assertEquals(0, config.generateKeyCalls)
++        assertFalse(hasWrappingKey())
++    }
++
++    // ---- A2: the key goes away under the same manager ----
++
++    private fun assertAbsentAfterKeyRemoval(remove: (StrongBoxKeyStoreManager) -> Unit, what: String) {
++        val prefs = FailingCommitPrefs.memoryFirst()
++        val manager = managerOver(prefs)
++        assertEquals(HardwareBackingLevel.STRONGBOX, manager.prepareWrappingKey())
++        assertEquals(
++            "$what: precondition, the key is reported",
++            Absent(HardwareBackingLevel.STRONGBOX, true, null),
++            readAll(manager)
++        )
++
++        remove(manager)
++
++        assertFalse("$what: the key is gone", hasWrappingKey())
++        assertEquals("$what: the same manager reports the absent defaults", absentDefaults, readAll(manager))
++
++        // The key is absent, so metadata that shows up later (a late write, a leftover) must not be reported as its properties.
++        assertTrue(prefs.edit().putBoolean(unlockedKey, true).putString(warningKey, "stale warning").putBoolean(markerKey, true).commit())
++        val before = footprint(prefs)
++        assertEquals("$what: stale metadata is not reported as key properties", absentDefaults, readAll(manager))
++        assertEquals("$what: reading changed nothing", before, footprint(prefs))
++    }
++
++    // Observable: the same manager's getter return values after the key was deleted, and the counters and stored content around the reads
++    @Test
++    fun `A2 - after deleteKeysExcept the same manager reports the absent defaults`() =
++        assertAbsentAfterKeyRemoval({ it.deleteKeysExcept(emptySet(), emptySet()) }, "deleteKeysExcept")
++
++    // Observable: the same manager's getter return values after the key was discarded, and the counters and stored content around the reads
++    @Test
++    fun `A2 - after discardUnadoptedWrappingKey the same manager reports the absent defaults`() =
++        assertAbsentAfterKeyRemoval({ it.discardUnadoptedWrappingKey() }, "discardUnadoptedWrappingKey")
++
++    // ---- A3: a key is present ----
++
++    private fun assertReportsPresentKeyAndChangesNothing(
++        level: HardwareBackingLevel,
++        prefs: FailingCommitPrefs,
++        extra: (Absent) -> Unit
++    ) {
++        val manager = managerOver(prefs)
++        val before = footprint(prefs)
++
++        val first = readAll(manager)
++        val second = readAll(manager)
++        val fresh = readAll(managerOver(prefs))
++
++        assertEquals(level, first.level)
++        assertEquals("the same answer on every read", first, second)
++        assertEquals("a fresh manager over the same preferences gives the same answer", first, fresh)
++        extra(first)
++        assertEquals("a getter generates, deletes and commits nothing", before, footprint(prefs))
++        assertTrue(hasWrappingKey())
++    }
++
++    // Observable: the getters' return values for a present StrongBox key, and that reading changes no counter, stored content or alias
++    @Test
++    fun `A3 - a StrongBox key reports STRONGBOX, the stored binding and no warning`() {
++        val prefs = FailingCommitPrefs.memoryFirst()
++        managerOver(prefs).prepareWrappingKey()
++
++        assertReportsPresentKeyAndChangesNothing(HardwareBackingLevel.STRONGBOX, prefs) { read ->
++            assertTrue(read.unlocked)
++            assertNull(read.warning)
++        }
++    }
++
++    // Observable: the getters' return values for a present TEE key, and that reading changes no counter, stored content or alias
++    @Test
++    fun `A3 - a TEE key reports TRUSTED_ENVIRONMENT`() {
++        config.failStrongBox = true
++        val prefs = FailingCommitPrefs.memoryFirst()
++        managerOver(prefs).prepareWrappingKey()
++
++        assertReportsPresentKeyAndChangesNothing(HardwareBackingLevel.TRUSTED_ENVIRONMENT, prefs) { read ->
++            assertTrue(read.unlocked)
++            assertNull(read.warning)
++        }
++    }
++
++    // Observable: the getters' return values for a present software key, and that reading changes no counter, stored content or alias
++    @Test
++    fun `A3 - a software key reports SOFTWARE with a warning that carries the level note`() {
++        config.reportSoftwareLevel = true
++        val prefs = FailingCommitPrefs.memoryFirst()
++        managerOver(prefs).prepareWrappingKey()
++
++        assertReportsPresentKeyAndChangesNothing(HardwareBackingLevel.SOFTWARE, prefs) { read ->
++            assertTrue(read.unlocked)
++            assertNotNull("a software-backed key always carries a warning", read.warning)
++            assertTrue("the level note names software, got: ${read.warning}", read.warning!!.contains("software", ignoreCase = true))
++        }
++    }
++
++    // Observable: the getters' return values for a present key whose KeyInfo cannot be read, and that reading changes nothing
++    @Test
++    fun `A3 - a key whose KeyInfo cannot be read reports UNVERIFIABLE with a warning that says so`() {
++        val prefs = FailingCommitPrefs.memoryFirst()
++        managerOver(prefs).prepareWrappingKey()
++        config.failKeyInfoInspection = true
++
++        assertReportsPresentKeyAndChangesNothing(HardwareBackingLevel.UNVERIFIABLE, prefs) { read ->
++            assertTrue("the stored binding is still reported", read.unlocked)
++            assertNotNull(read.warning)
++            assertTrue("got: ${read.warning}", read.warning!!.contains("could not be verified", ignoreCase = true))
++        }
++    }
++
++    // Observable: the getters' return values equal the stored boolean and warning, and reading changes nothing
++    @Test
++    fun `A3 - the stored boolean and the stored warning are reported as stored, not recomputed`() {
++        val prefs = FailingCommitPrefs.memoryFirst()
++        val manager = managerOver(prefs)
++        manager.prepareWrappingKey()
++        assertTrue(prefs.edit().putBoolean(unlockedKey, false).putString(warningKey, "Downgraded: planted warning").commit())
++        val before = footprint(prefs)
++
++        assertEquals(Absent(HardwareBackingLevel.STRONGBOX, false, "Downgraded: planted warning"), readAll(manager))
++
++        assertEquals(before, footprint(prefs))
++    }
++
++    // Observable: getHardwareBackingLevel follows the level the KeyStore reports at the time of each call
++    @Test
++    fun `A3 - the level is read from the key on every call, so a level that changes is reported`() {
++        val prefs = FailingCommitPrefs.memoryFirst()
++        val manager = managerOver(prefs)
++        manager.prepareWrappingKey()
++        assertEquals(HardwareBackingLevel.STRONGBOX, manager.getHardwareBackingLevel())
++
++        config.reportSoftwareLevel = true
++        assertEquals(HardwareBackingLevel.SOFTWARE, manager.getHardwareBackingLevel())
++
++        config.reportSoftwareLevel = false
++        assertEquals(HardwareBackingLevel.STRONGBOX, manager.getHardwareBackingLevel())
++    }
++
++    // Observable: isUnlockedDeviceRequired is false and the warning is non-null for a key without stored metadata, and nothing is written back
++    @Test
++    fun `A3 - a key without stored metadata reads as not bound`() {
++        val prefs = FailingCommitPrefs.memoryFirst()
++        val manager = managerOver(prefs)
++        manager.prepareWrappingKey()
++        assertTrue(prefs.edit().clear().commit()) // the key stays, its metadata is gone
++        val before = footprint(prefs)
++
++        assertEquals(HardwareBackingLevel.STRONGBOX, manager.getHardwareBackingLevel())
++        assertFalse("a key without stored metadata reads as not bound", manager.isUnlockedDeviceRequired())
++        assertNotNull("a fallback text stands in for the missing stored warning", manager.getKeyProtectionWarning())
++
++        assertEquals("the fallback is not written back", before, footprint(prefs))
++    }
++
++    // ---- A4: the legacy v1 key is never deleted by a getter ----
++
++    private fun plantLegacyKey() {
++        keyStore().setKeyEntry(legacyAlias, SecretKeySpec(ByteArray(32) { 7 }, "AES"), null, null)
++        assertTrue("fixture: the legacy alias is present", keyStore().containsAlias(legacyAlias))
++    }
++
++    // Observable: whether the legacy alias is still in the KeyStore after each getter call, and that no current key was generated
++    @Test
++    fun `A4 - a planted legacy v1 key stays in place after every getter call when there is no current key`() {
++        plantLegacyKey()
++        val manager = StrongBoxKeyStoreManager(context)
++
++        manager.getHardwareBackingLevel()
++        assertTrue("after getHardwareBackingLevel", keyStore().containsAlias(legacyAlias))
++        manager.isUnlockedDeviceRequired()
++        assertTrue("after isUnlockedDeviceRequired", keyStore().containsAlias(legacyAlias))
++        manager.getKeyProtectionWarning()
++        assertTrue("after getKeyProtectionWarning", keyStore().containsAlias(legacyAlias))
++
++        assertFalse("no current key was generated", hasWrappingKey())
++        assertEquals(0, config.generateKeyCalls)
++    }
++
++    // Observable: whether the legacy alias and the current key are still in the KeyStore after each getter call, and that no key was generated
++    @Test
++    fun `A4 - a planted legacy v1 key stays in place after every getter call when the current key exists`() {
++        val manager = StrongBoxKeyStoreManager(context)
++        manager.prepareWrappingKey()
++        plantLegacyKey()
++        val generated = config.generateKeyCalls
++
++        manager.getHardwareBackingLevel()
++        assertTrue("after getHardwareBackingLevel", keyStore().containsAlias(legacyAlias))
++        manager.isUnlockedDeviceRequired()
++        assertTrue("after isUnlockedDeviceRequired", keyStore().containsAlias(legacyAlias))
++        manager.getKeyProtectionWarning()
++        assertTrue("after getKeyProtectionWarning", keyStore().containsAlias(legacyAlias))
++
++        assertTrue("the current key is untouched", hasWrappingKey())
++        assertEquals(generated, config.generateKeyCalls)
++    }
++
++    // ---- A5: stale metadata left by a failed clear in discard ----
++
++    /** Creates an unadopted key, then makes every later commit fail and discards it. Returns the preferences double. */
++    private fun discardWithFailingClear(): FailingCommitPrefs {
++        val prefs = FailingCommitPrefs.memoryFirst()
++        val manager = managerOver(prefs)
++        manager.prepareWrappingKey()
++        assertTrue("fixture: the key is recorded as unadopted", prefs.diskView()[markerKey] == true)
++        prefs.failEveryCommit = true
++
++        runCatching { manager.discardUnadoptedWrappingKey() } // whether a failed clear is thrown is not part of this contract
++
++        assertFalse("fixture: the key itself was removed", hasWrappingKey())
++        return prefs
++    }
++
++    // Observable: the getters' return values in the process that failed to clear the metadata, after the key was discarded
++    @Test
++    fun `A5 - same process - metadata that survived a failed clear is not reported as the properties of a key that is gone`() {
++        val prefs = discardWithFailingClear()
++        val manager = managerOver(prefs)
++
++        assertEquals(absentDefaults, readAll(manager))
++        assertEquals("the only generation was the fixture's", 1, config.generateKeyCalls)
++    }
++
++    // Observable: the getters' return values in a restarted process that reads the old metadata from disk, and that reading commits nothing
++    @Test
++    fun `A5 - after a restart - metadata that survived a failed clear is not reported as the properties of a key that is gone`() {
++        val prefs = discardWithFailingClear()
++        val restarted = prefs.restart()
++        assertEquals("fixture: the old metadata is what the restarted process reads", true, restarted.processView()[markerKey])
++        assertEquals("fixture: the old unlocked flag too", true, restarted.processView()[unlockedKey])
++        val before = footprint(restarted)
++
++        assertEquals(absentDefaults, readAll(managerOver(restarted)))
++
++        assertEquals("reading left the stale metadata where it was and committed nothing", before, footprint(restarted))
++    }
++
++    // ---- T-fallback: the warning for a key without stored metadata follows the lock screen ----
++
++    private fun setDeviceSecure(secure: Boolean) {
++        val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
++        val shadow = Shadows.shadowOf(keyguard)
++        shadow.setIsDeviceSecure(secure)
++        shadow.setIsKeyguardSecure(secure)
++    }
++
++    // Observable: the warning text of one manager for a key without stored metadata, read with the lock screen on, off and on again
++    @Test
++    fun `T-fallback - the warning of one manager for a key without stored metadata follows the lock screen state on every call`() {
++        val prefs = FailingCommitPrefs.memoryFirst()
++        val manager = managerOver(prefs)
++        setDeviceSecure(true)
++        manager.prepareWrappingKey()
++        assertTrue(prefs.edit().clear().commit()) // the key stays, its stored metadata is gone
++
++        setDeviceSecure(true)
++        val withLock = manager.getKeyProtectionWarning()
++        setDeviceSecure(false)
++        val withoutLock = manager.getKeyProtectionWarning()
++        setDeviceSecure(true)
++        val withLockAgain = manager.getKeyProtectionWarning()
++
++        assertNotNull("with a lock screen", withLock)
++        assertNotNull("without a lock screen", withoutLock)
++        assertNotEquals("the text must change when the lock screen state changes (it is not frozen at the first read)", withLock, withoutLock)
++        assertEquals("and it changes back", withLock, withLockAgain)
++        assertEquals("the fallback is never written back", emptyMap<String, Any?>(), prefs.processView())
++    }
++
++    // ---- T-twomanagers: one set of status preferences per Context ----
++
++    // Observable: the getter return values of one manager right after another manager over the same Context created and deleted the key
++    @Test
++    fun `T-twomanagers - two managers over one Context see each other's metadata writes through the getters immediately`() {
++        val reader = StrongBoxKeyStoreManager(context)
++        val writer = StrongBoxKeyStoreManager(context)
++        assertEquals("the reader starts with no key", absentDefaults, readAll(reader))
++
++        config.failUnlockedDeviceRequired = true // the writer's key gets no unlocked-device binding, and a downgrade warning
++        writer.prepareWrappingKey()
++        val afterCreate = readAll(reader)
++        assertEquals(HardwareBackingLevel.STRONGBOX, afterCreate.level)
++        assertFalse("the writer recorded no binding", afterCreate.unlocked)
++        assertTrue("the writer's downgrade warning, got: ${afterCreate.warning}", afterCreate.warning.orEmpty().contains("Downgraded"))
++        assertEquals("the writer sees its own record the same way", afterCreate, readAll(writer))
++
++        writer.deleteKeysExcept(emptySet(), emptySet())
++        assertEquals("the reader sees the key and its metadata go", absentDefaults, readAll(reader))
++
++        config.failUnlockedDeviceRequired = false
++        writer.prepareWrappingKey()
++        assertEquals(
++            "the reader sees the new, bound key",
++            Absent(HardwareBackingLevel.STRONGBOX, true, null),
++            readAll(reader)
++        )
++        assertTrue("the status preferences hold what both managers report", realPrefs().getBoolean(unlockedKey, false))
++    }
++}
+diff --git a/app/src/test/java/com/example/RobolectricSecurityTestSupport.kt b/app/src/test/java/com/example/RobolectricSecurityTestSupport.kt
+index 114306c..feb8ba6 100644
+--- a/app/src/test/java/com/example/RobolectricSecurityTestSupport.kt
++++ b/app/src/test/java/com/example/RobolectricSecurityTestSupport.kt
+@@ -36,6 +36,8 @@ import java.util.Collections
+ import java.util.Date
+ import java.util.Enumeration
+ import java.util.concurrent.ConcurrentHashMap
++import java.util.concurrent.CopyOnWriteArrayList
++import java.util.concurrent.atomic.AtomicInteger
+ import javax.crypto.KeyGenerator
+ import javax.crypto.KeyGeneratorSpi
+ import javax.crypto.SecretKey
+@@ -128,10 +130,28 @@ object RobolectricSecurityTestSupport {
+         /** Makes init() reject EVERY spec with InvalidAlgorithmParameterException, so not even the last fallback can create a key. */
+         @Volatile var failAllSpecsWithInvalidParams: Boolean = false,
+         /** Makes init() throw IllegalStateException (a runtime failure that is NOT a provider or parameter error) for the specs this matches. */
+-        @Volatile var initRuntimeFailureSpecPredicate: ((KeyGenParameterSpec) -> Boolean)? = null
++        @Volatile var initRuntimeFailureSpecPredicate: ((KeyGenParameterSpec) -> Boolean)? = null,
++        /**
++         * Called with the alias at the start of every key generation, before the call is counted and before anything is stored.
++         * A test can block here to hold a generation open. It runs on the generating thread.
++         */
++        @Volatile var beforeGenerate: ((String) -> Unit)? = null,
++        /** Called with the alias right after a generated key entry was stored. It runs on the generating thread. */
++        @Volatile var onKeyStored: ((String) -> Unit)? = null
+     ) {
+-        /** How many times a key was generated (engineGenerateKey was entered), so a test can prove that no fallback step ran. */
+-        @Volatile var generateKeyCalls: Int = 0
++        private val generateKeyCounter = AtomicInteger()
++        private val generatedAliasLog = CopyOnWriteArrayList<String>()
++
++        /** How many times a key was generated (engineGenerateKey was entered), so a test can prove that no fallback step ran. Thread-safe. */
++        val generateKeyCalls: Int get() = generateKeyCounter.get()
++
++        /** The aliases of the generations that were entered, in the order they were entered. */
++        val generatedAliases: List<String> get() = generatedAliasLog.toList()
++
++        internal fun recordGeneration(alias: String) {
++            generateKeyCounter.incrementAndGet()
++            generatedAliasLog.add(alias)
++        }
+     }
+ 
+     fun installTestAndroidKeyStoreProvider(
+@@ -248,13 +268,16 @@ object RobolectricSecurityTestSupport {
+ 
+         override fun engineGenerateKey(): SecretKey {
+             val activeSpec = spec ?: error("KeyGenerator not initialized")
+-            currentConfig.generateKeyCalls++
++            val cfg = currentConfig
++            cfg.beforeGenerate?.invoke(activeSpec.keystoreAlias)
++            cfg.recordGeneration(activeSpec.keystoreAlias)
+             if (currentConfig.failKeyGeneration) throw IllegalStateException("injected key generation failure")
+             val jceGen = KeyGenerator.getInstance("AES", "SunJCE")
+             jceGen.init(activeSpec.keySize.takeIf { it > 0 } ?: 256)
+             val generated = jceGen.generateKey()
+             val secretKey = SecretKeySpec(generated.encoded, "AES")
+             entries[activeSpec.keystoreAlias] = StoredEntry(secretKey, activeSpec)
++            cfg.onKeyStored?.invoke(activeSpec.keystoreAlias)
+             return secretKey
+         }
+     }
+diff --git a/app/src/test/java/com/example/UnadoptedWrappingKeyTest.kt b/app/src/test/java/com/example/UnadoptedWrappingKeyTest.kt
+index d5e8a3a..3559157 100644
+--- a/app/src/test/java/com/example/UnadoptedWrappingKeyTest.kt
++++ b/app/src/test/java/com/example/UnadoptedWrappingKeyTest.kt
+@@ -54,7 +54,7 @@ class UnadoptedWrappingKeyTest {
+ 
+     @Test
+     fun `a generated wrapping key is marked unadopted until seal uses it, and seal adopts it`() {
+-        manager.getHardwareBackingLevel() // what the vault-creation check does: creates the key, seals nothing
++        manager.prepareWrappingKey() // what the vault-creation check does: creates the key, seals nothing
+         assertTrue("marked unadopted together with its status", prefs().getBoolean(markerKey, false))
+ 
+         manager.seal(payload, aad)
+@@ -65,7 +65,7 @@ class UnadoptedWrappingKeyTest {
+ 
+     @Test
+     fun `discarding removes an unadopted key and its metadata, and the next attempt generates a fresh key`() {
+-        manager.getHardwareBackingLevel()
++        manager.prepareWrappingKey()
+         assertTrue(hasKey())
+         assertEquals(1, config.generateKeyCalls)
+ 
+@@ -73,13 +73,13 @@ class UnadoptedWrappingKeyTest {
+ 
+         assertFalse("the key is gone", hasKey())
+         assertTrue("its metadata is gone too", prefs().all.isEmpty())
+-        manager.getHardwareBackingLevel()
++        manager.prepareWrappingKey()
+         assertEquals("the retry generated a fresh key instead of reusing the old one", 2, config.generateKeyCalls)
+     }
+ 
+     @Test
+     fun `discarding a key whose removal fails throws and keeps the marker, so a later call tries again`() {
+-        manager.getHardwareBackingLevel()
++        manager.prepareWrappingKey()
+         config.failDeleteEntryPredicate = { it == StrongBoxKeyStoreManager.KEY_ALIAS }
+ 
+         assertThrows(IllegalStateException::class.java) { manager.discardUnadoptedWrappingKey() }
+@@ -114,7 +114,7 @@ class UnadoptedWrappingKeyTest {
+ 
+     @Test
+     fun `pin - a key without the marker cannot be proven unused and is never discarded`() {
+-        manager.getHardwareBackingLevel()
++        manager.prepareWrappingKey()
+         prefs().edit().remove(markerKey).commit() // what a key from before the marker looks like
+ 
+         manager.discardUnadoptedWrappingKey()
+@@ -126,7 +126,7 @@ class UnadoptedWrappingKeyTest {
+     fun `pin - reading the level or the status never deletes a key, even an unadopted one that reads as software`() {
+         config.reportSoftwareLevel = true
+ 
+-        assertEquals(HardwareBackingLevel.SOFTWARE, manager.getHardwareBackingLevel())
++        assertEquals(HardwareBackingLevel.SOFTWARE, manager.prepareWrappingKey())
+         assertEquals(HardwareBackingLevel.SOFTWARE, manager.getHardwareBackingLevel())
+         manager.isUnlockedDeviceRequired()
+         manager.getKeyProtectionWarning()
+diff --git a/app/src/test/java/com/example/VaultCreationKeyPolicyTest.kt b/app/src/test/java/com/example/VaultCreationKeyPolicyTest.kt
+index f86b28c..86ba291 100644
+--- a/app/src/test/java/com/example/VaultCreationKeyPolicyTest.kt
++++ b/app/src/test/java/com/example/VaultCreationKeyPolicyTest.kt
+@@ -166,7 +166,7 @@ class VaultCreationKeyPolicyTest {
+         assertEquals(
+             "Precondition: the wrapping key itself reads as hardware",
+             HardwareBackingLevel.TRUSTED_ENVIRONMENT,
+-            StrongBoxKeyStoreManager(context).getHardwareBackingLevel()
++            StrongBoxKeyStoreManager(context).prepareWrappingKey()
+         )
+         val before = state(repo)
+         val password = PASSWORD.toCharArray()
+@@ -194,7 +194,7 @@ class VaultCreationKeyPolicyTest {
+         assertEquals(
+             "Precondition: the wrapping key reads as software",
+             HardwareBackingLevel.SOFTWARE,
+-            StrongBoxKeyStoreManager(context).getHardwareBackingLevel()
++            StrongBoxKeyStoreManager(context).prepareWrappingKey()
+         )
+         val before = state(repo)
+         val password = PASSWORD.toCharArray()
+@@ -217,7 +217,7 @@ class VaultCreationKeyPolicyTest {
+         assertEquals(
+             "Precondition: only the wrapping key cannot be inspected",
+             HardwareBackingLevel.UNVERIFIABLE,
+-            StrongBoxKeyStoreManager(context).getHardwareBackingLevel()
++            StrongBoxKeyStoreManager(context).prepareWrappingKey()
+         )
+         val before = state(repo)
+         val password = PASSWORD.toCharArray()

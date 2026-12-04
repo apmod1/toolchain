@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.PromptCloseSequenceTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-11-20T09:01:01.285Z" hostname="Ubuntu" time="3.833">
+  <properties/>
+  <testcase name="B5 controller - a superseding request closes the old prompt and the counter survives the reopen" classname="com.example.PromptCloseSequenceTest" time="0.381"/>
+  <testcase name="B5 controller - an external lockVault advances the close sequence synchronously" classname="com.example.PromptCloseSequenceTest" time="0.336"/>
+  <testcase name="B5 controller - opening a prompt and typing never advance the close sequence" classname="com.example.PromptCloseSequenceTest" time="0.337"/>
+  <testcase name="B5 controller - service teardown advances the close sequence" classname="com.example.PromptCloseSequenceTest" time="0.32"/>
+  <testcase name="B5 controller - a successful submit advances the close sequence exactly once" classname="com.example.PromptCloseSequenceTest" time="0.887"/>
+  <testcase name="B5 controller - local session expiry advances the close sequence" classname="com.example.PromptCloseSequenceTest" time="0.461"/>
+  <testcase name="B5 Compose - opening a prompt or an unrelated status change does not reset the user's layout" classname="com.example.PromptCloseSequenceTest" time="0.431"/>
+  <testcase name="B5 Compose - a bumped promptCloseSequence resets symbols accents and page even when the prompt stays active" classname="com.example.PromptCloseSequenceTest" time="0.264"/>
+  <testcase name="B5 controller - Cancel advances the close sequence exactly once" classname="com.example.PromptCloseSequenceTest" time="0.402"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

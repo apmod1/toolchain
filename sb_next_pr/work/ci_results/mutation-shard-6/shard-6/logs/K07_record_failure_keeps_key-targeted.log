@@ -1,0 +1,98 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.3.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Reusing configuration cache.
+> Task :app:preBuild UP-TO-DATE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:cleanTestDebugUnitTest
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:kspDebugKotlin SKIPPED
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:generateDebugRFile UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugUnitTestManifest UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:packageDebugUnitTestForUnitTest UP-TO-DATE
+> Task :app:generateDebugUnitTestConfig UP-TO-DATE
+> Task :app:compileDebugKotlin
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:kspDebugUnitTestKotlin SKIPPED
+> Task :app:compileDebugUnitTestKotlin UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+ProtectionStatusCommitFailureTest > step 4 is final - its commit failure is thrown - no preferences view FAILED
+    java.lang.AssertionError at ProtectionStatusCommitFailureTest.kt:256
+
+ProtectionStatusCommitFailureTest > step 2 - a commit that throws ProviderException is not read as a rejected spec - same process and stored preferences FAILED
+    java.lang.AssertionError at ProtectionStatusCommitFailureTest.kt:87
+
+ProtectionStatusCommitFailureTest > after a failed commit no key is left and a retry generates a fresh, recorded key - same process FAILED
+    java.lang.AssertionError at ProtectionStatusCommitFailureTest.kt:164
+
+ProtectionStatusCommitFailureTest > a failed commit leaves no unpersisted claim in memory - same process, manager state with stored preferences empty FAILED
+    java.lang.AssertionError at ProtectionStatusCommitFailureTest.kt:155
+
+ProtectionStatusCommitFailureTest > a removal that fails does not mask the commit failure and leaves the key in the KeyStore unrecorded and without the unadopted marker - no preferences view FAILED
+    java.lang.AssertionError at ProtectionStatusCommitFailureTest.kt:232
+
+ProtectionStatusCommitFailureTest > step 1 - a commit that throws ProviderException is not read as a rejected spec - same process and stored preferences FAILED
+    java.lang.AssertionError at ProtectionStatusCommitFailureTest.kt:87
+
+ProtectionStatusCommitFailureTest > step 3 - a commit that returns false once aborts instead of silently replacing the StrongBox key - same process and stored preferences FAILED
+    java.lang.AssertionError at ProtectionStatusCommitFailureTest.kt:87
+
+ProtectionStatusCommitFailureTest > step 3 - a commit that keeps returning false never leads to a second key - same process and stored preferences FAILED
+    java.lang.AssertionError at ProtectionStatusCommitFailureTest.kt:87
+
+ProtectionStatusCommitFailureTest > step 1 - a commit that keeps throwing ProviderException never leads to a second key - same process and stored preferences FAILED
+    java.lang.AssertionError at ProtectionStatusCommitFailureTest.kt:87
+
+ProtectionStatusCommitFailureTest > step 1 - a commit that returns false once aborts and removes the unrecorded key - same process and stored preferences FAILED
+    java.lang.AssertionError at ProtectionStatusCommitFailureTest.kt:87
+
+ProtectionStatusCommitFailureTest > step 2 - a commit that returns false once aborts and removes the unrecorded key - same process and stored preferences FAILED
+    java.lang.AssertionError at ProtectionStatusCommitFailureTest.kt:87
+
+ProtectionStatusCommitFailureTest > step 3 - a commit that throws ProviderException is not read as a rejected spec - same process and stored preferences FAILED
+    java.lang.AssertionError at ProtectionStatusCommitFailureTest.kt:87
+
+StatusCommitFailureViewsTest > status commit fails and the key is removed - same process reads the claim from memory, after a restart nothing FAILED
+    java.lang.AssertionError at StatusCommitFailureViewsTest.kt:63
+
+198 tests completed, 13 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/CipherKey1/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 53s
+31 actionable tasks: 5 executed, 26 up-to-date
+Configuration cache entry reused.

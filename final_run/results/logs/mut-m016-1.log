@@ -1,0 +1,25 @@
+    java.lang.AssertionError at ForeignThrottleAcrossWipeTest.kt:131
+
+InFlightInvalidationTest > T05 - a stale-epoch milestone that arrives while clearVault is mid-wipe is rejected and the flags stay false FAILED
+    java.lang.AssertionError at InFlightInvalidationTest.kt:133
+
+InFlightInvalidationTest > T05 - a milestone write already in flight when clearVault starts is serialized before the wipe and cannot survive it FAILED
+    java.lang.AssertionError at InFlightInvalidationTest.kt:101
+
+28 tests completed, 14 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/vboxuser/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1m 53s
+32 actionable tasks: 5 executed, 27 up-to-date
+Configuration cache entry reused.
+EXIT=1

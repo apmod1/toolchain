@@ -1,0 +1,10 @@
+file restored: True
+('C0_control', 0, [], False, False, False, False)
+('S1_check_removed', 1, ['an install id of any other shape is refused and creates nothing'], False, False, False, False)
+('S2_uppercase_allowed', 1, ['an install id of any other shape is refused and creates nothing'], False, False, False, False)
+('S3_length_loosened', 1, ['an install id of any other shape is refused and creates nothing'], False, False, False, False)
+('S4_containsMatchIn', 1, ['an install id of any other shape is refused and creates nothing'], False, False, False, False)
+('S5_validated_on_delete', 1, ['deleting is not validated so a leftover marker of any shape can still be removed'], False, False, False, False)
+('S6_check_before_empty_guard', 1, ['the empty install id is still a no-op'], False, False, False, False)
+('S7_check_after_key_created', 1, ['an install id of any other shape is refused and creates nothing'], False, False, False, False)
+DONE

@@ -1,0 +1,13 @@
+# downloaded toolchains and scratch copies
+/android/
+/jdk/
+/gradle/
+/merge_scratch/
+/main_snapshot/
+
+# build / cache output
+build/
+.gradle/
+gradle-home/
+__pycache__/
+*.pyc

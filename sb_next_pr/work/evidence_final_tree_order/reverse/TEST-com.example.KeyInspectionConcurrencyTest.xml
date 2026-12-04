@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.KeyInspectionConcurrencyTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-02T01:40:44.217Z" hostname="Ubuntu" time="0.999">
+  <properties/>
+  <testcase name="B5 - a rate-limit operation does not wait behind a wrapping-key generation" classname="com.example.KeyInspectionConcurrencyTest" time="0.052"/>
+  <testcase name="T-order - 15 rounds of deleteKeysExcept against concurrent rate-limit and wrapping-key operations all finish within the bound" classname="com.example.KeyInspectionConcurrencyTest" time="0.197"/>
+  <testcase name="B3 - a discard issued while seal has stored a new key and not yet recorded it leaves the key present and adopted" classname="com.example.KeyInspectionConcurrencyTest" time="0.069"/>
+  <testcase name="B2 - getKeyProtectionWarning waits behind a key generation in flight" classname="com.example.KeyInspectionConcurrencyTest" time="0.08"/>
+  <testcase name="B2 - isUnlockedDeviceRequired waits behind a key generation in flight and then reports the new key" classname="com.example.KeyInspectionConcurrencyTest" time="0.065"/>
+  <testcase name="B5 - a getter does not wait while another thread is inside generation of a rate-limit key" classname="com.example.KeyInspectionConcurrencyTest" time="0.071"/>
+  <testcase name="T-order - deleteKeysExcept started while a rate-limit key generation is parked never deadlocks" classname="com.example.KeyInspectionConcurrencyTest" time="0.052"/>
+  <testcase name="T-order - deleteKeysExcept started while a wrapping-key generation is parked never deadlocks" classname="com.example.KeyInspectionConcurrencyTest" time="0.054"/>
+  <testcase name="B3 - discard cannot run between seal's key lookup and its adoption commit" classname="com.example.KeyInspectionConcurrencyTest" time="0.043"/>
+  <testcase name="B5 - a getter with no wrapping key does not wait while another thread is inside generation of a rate-limit key" classname="com.example.KeyInspectionConcurrencyTest" time="0.059"/>
+  <testcase name="T-order - rate-limit and wrapping-key operations started while deleteKeysExcept is parked never deadlock" classname="com.example.KeyInspectionConcurrencyTest" time="0.053"/>
+  <testcase name="B4 - a getter racing deleteKeysExcept returns one of the two valid answers, present or absent" classname="com.example.KeyInspectionConcurrencyTest" time="0.065"/>
+  <testcase name="B1 - two managers preparing the key at the same time generate exactly one key and both see it" classname="com.example.KeyInspectionConcurrencyTest" time="0.064"/>
+  <testcase name="B2 - getHardwareBackingLevel waits behind a key generation in flight and then reports the new key" classname="com.example.KeyInspectionConcurrencyTest" time="0.056"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

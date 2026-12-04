@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.ForeignThrottleAcrossWipeTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-11-23T02:06:13.989Z" hostname="Ubuntu" time="6.78">
+  <properties/>
+  <testcase name="F3 - free attempts that were already used are not given back by a wipe" classname="com.example.ForeignThrottleAcrossWipeTest" time="0.607"/>
+  <testcase name="F3 - after the wipe the throttle keeps escalating from the carried counter, not from zero" classname="com.example.ForeignThrottleAcrossWipeTest" time="0.888"/>
+  <testcase name="F3 - a DataStore failure during the wipe leaves nothing staged behind, checked right after the failure" classname="com.example.ForeignThrottleAcrossWipeTest" time="0.609"/>
+  <testcase name="F3 - foreign lockout survives configuring a local vault and then wiping it" classname="com.example.ForeignThrottleAcrossWipeTest" time="0.779"/>
+  <testcase name="F3 - the carried foreign state survives a restart of the repository" classname="com.example.ForeignThrottleAcrossWipeTest" time="0.597"/>
+  <testcase name="F3 - a key-deletion failure after the carry leaves the carried throttle durable and enforced after a restart" classname="com.example.ForeignThrottleAcrossWipeTest" time="0.675"/>
+  <testcase name="F3 - failures recorded against a configured vault survive its authorized wipe, and local state does not" classname="com.example.ForeignThrottleAcrossWipeTest" time="0.881"/>
+  <testcase name="F3 - a storage failure while staging the carried state leaves the vault intact, and a later wipe succeeds with one bucket and no spurious lockout" classname="com.example.ForeignThrottleAcrossWipeTest" time="0.597"/>
+  <testcase name="F3 - repeating the create-and-wipe sequence never resets the foreign counter" classname="com.example.ForeignThrottleAcrossWipeTest" time="1.129"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

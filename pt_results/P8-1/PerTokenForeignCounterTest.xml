@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.PerTokenForeignCounterTest" tests="13" skipped="0" failures="1" errors="0" timestamp="2026-11-22T22:04:19.725Z" hostname="Ubuntu" time="27.573">
+  <properties/>
+  <testcase name="OVERFLOW - the ninth token shares the overflow entry, and a success never clears the overflow entry" classname="com.example.PerTokenForeignCounterTest" time="5.709"/>
+  <testcase name="FORMAT - a legacy foreign blob with no failures block reads as all overflow, and a legacy local blob as none" classname="com.example.PerTokenForeignCounterTest" time="0.337">
+    <failure message="java.lang.AssertionError: expected:&lt;{*=3}&gt; but was:&lt;{}&gt;" type="java.lang.AssertionError">java.lang.AssertionError: expected:&lt;{*=3}&gt; but was:&lt;{}&gt;
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at com.example.PerTokenForeignCounterTest.FORMAT - a legacy foreign blob with no failures block reads as all overflow, and a legacy local blob as none(PerTokenForeignCounterTest.kt:254)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:26)
+	at org.junit.rules.ExternalResource$1.evaluate(ExternalResource.java:54)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.robolectric.RobolectricTestRunner$HelperTestRunner$1.evaluate(RobolectricTestRunner.java:524)
+	at org.robolectric.internal.SandboxTestRunner.executeInSandbox(SandboxTestRunner.java:494)
+	at org.robolectric.internal.SandboxTestRunner.access$900(SandboxTestRunner.java:67)
+	at org.robolectric.internal.SandboxTestRunner$7.evaluate(SandboxTestRunner.java:442)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.robolectric.internal.SandboxTestRunner.access$600(SandboxTestRunner.java:67)
+	at org.robolectric.internal.SandboxTestRunner$6.evaluate(SandboxTestRunner.java:333)
+	at org.robolectric.internal.SandboxTestRunner$3.evaluate(SandboxTestRunner.java:233)
+	at org.robolectric.internal.SandboxTestRunner$5.lambda$evaluate$0(SandboxTestRunner.java:317)
+	at org.robolectric.internal.bytecode.Sandbox.lambda$runOnMainThread$0(Sandbox.java:101)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+</failure>
+  </testcase>
+  <testcase name="ATTACK - two guesses on a target, a success on another token, then a third guess engages the cooldown" classname="com.example.PerTokenForeignCounterTest" time="4.458"/>
+  <testcase name="CONTROL - wrong guesses on a token, then its right passphrase, clear that token's failures" classname="com.example.PerTokenForeignCounterTest" time="1.773"/>
+  <testcase name="ATTACK - the per-token counts survive a restart of the repository" classname="com.example.PerTokenForeignCounterTest" time="3.229"/>
+  <testcase name="FORMAT - a foreign state with per-token failures round-trips through the sealed payload" classname="com.example.PerTokenForeignCounterTest" time="0.161"/>
+  <testcase name="ATTACK - the per-token counts are carried by configuring a local vault" classname="com.example.PerTokenForeignCounterTest" time="2.879"/>
+  <testcase name="CONTROL - a typo on one spelling of a token and the right passphrase on another spelling clear its failures" classname="com.example.PerTokenForeignCounterTest" time="1.659"/>
+  <testcase name="FORMAT - sealing enforces the sum for a foreign bucket and forbids per-token failures on a local one" classname="com.example.PerTokenForeignCounterTest" time="0.151"/>
+  <testcase name="FORMAT - a present failures block is checked strictly, and every malformed form is rejected" classname="com.example.PerTokenForeignCounterTest" time="0.106"/>
+  <testcase name="ATTACK - a success on one token clears that token's failures only, and the others stay counted" classname="com.example.PerTokenForeignCounterTest" time="1.878"/>
+  <testcase name="ATTACK - the per-token counts are carried by an authorized wipe" classname="com.example.PerTokenForeignCounterTest" time="3.584"/>
+  <testcase name="ATTACK - the same attack with an own token that carries the target's exact salt" classname="com.example.PerTokenForeignCounterTest" time="1.604"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

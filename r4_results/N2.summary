@@ -1,0 +1,2 @@
+SecurityAuditRegressionTest tests=39 failures=1 errors=0
+   CAUGHT BY: Audit Findings 1 to 10 - KeyStore delete verification, in-flight auth vs lock, prompt gate, bootId reboot lock :: java.lang.AssertionError: Finding 2: In-flight authentication must NEVER reactivate the local session after an interveni

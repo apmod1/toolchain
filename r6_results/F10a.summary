@@ -1,0 +1,5 @@
+run 1: tests=9 caught_by=3 lockVault zeroes the derived keys of an authentication that has not ye; lockVault zeroes the key copies of an in-flight encrypt before it retu; lockVault zeroes the key copy of an in-flight decrypt before it return
+run 2: tests=9 caught_by=3 lockVault zeroes the derived keys of an authentication that has not ye; lockVault zeroes the key copies of an in-flight encrypt before it retu; lockVault zeroes the key copy of an in-flight decrypt before it return
+run 3: tests=9 caught_by=3 lockVault zeroes the derived keys of an authentication that has not ye; lockVault zeroes the key copies of an in-flight encrypt before it retu; lockVault zeroes the key copy of an in-flight decrypt before it return
+run 4: tests=9 caught_by=3 lockVault zeroes the derived keys of an authentication that has not ye; lockVault zeroes the key copies of an in-flight encrypt before it retu; lockVault zeroes the key copy of an in-flight decrypt before it return
+DONE

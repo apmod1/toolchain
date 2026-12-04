@@ -1,0 +1,19 @@
+fixed#1: tests=21 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+Q1#1: tests=21 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+Q2#1: tests=None failing=1 ['NO XML for com.example.VaultCreationKeyPolicyTest'] (compile_error=True) | restored=yes residue=none cached=False
+Q3#1: tests=21 failing=1 ['rotating the password of an existing vault is never refuse'] (compile_error=False) | restored=yes residue=none cached=False
+Q3b#1: tests=21 failing=1 ['rotating the password of an existing vault is never refuse'] (compile_error=False) | restored=yes residue=none cached=False
+Q4a#1: tests=21 failing=1 ['the keys the new vault will use are checked too, not only '] (compile_error=False) | restored=yes residue=none cached=False
+Q4b#1: tests=21 failing=1 ['the keys the new vault will use are checked too, not only '] (compile_error=False) | restored=yes residue=none cached=False
+Q5#1: tests=21 failing=2 ['a new vault is refused with its own message when the key l', 'a new vault is refused on a software-only keystore and not'] (compile_error=False) | restored=yes residue=none cached=False
+Q5b#1: tests=21 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+Q6#1: tests=21 failing=2 ['a new vault is refused with its own message when the key l', 'a new vault is refused on a software-only keystore and not'] (compile_error=False) | restored=yes residue=none cached=False
+Q6b#1: tests=21 failing=1 ['the keys the new vault will use are checked too, not only '] (compile_error=False) | restored=yes residue=none cached=False
+Q6c#1: tests=21 failing=1 ['a new vault is refused with its own message when the key l'] (compile_error=False) | restored=yes residue=none cached=False
+Q7#1: tests=21 failing=4 ['the policy is an allowlist - only a verified StrongBox or ', 'the keys the new vault will use are checked too, not only ', 'a new vault is refused on a software-only keystore and not', 'the hardware key storage checklist is done only for a veri'] (compile_error=False) | restored=yes residue=none cached=False
+Q7b#1: tests=21 failing=3 ['a new vault is refused with its own message when the key l', 'the policy is an allowlist - only a verified StrongBox or ', 'the hardware key storage checklist is done only for a veri'] (compile_error=False) | restored=yes residue=none cached=False
+Q7c#1: tests=21 failing=8 ['rotating the password of an existing vault is never refuse', 'the policy is an allowlist - only a verified StrongBox or ', 'an existing vault whose key reads as software still unlock', 'the keys the new vault will use are checked too, not only ', 'a new vault is refused on a software-only keystore and not', 'a TEE-backed keystore is accepted', 'the hardware key storage checklist is done only for a veri', 'use time is report-only - an existing vault whose key cann'] (compile_error=False) | restored=yes residue=none cached=False
+Q7d#1: tests=21 failing=2 ['the policy is an allowlist - only a verified StrongBox or ', 'the hardware key storage checklist is done only for a veri'] (compile_error=False) | restored=yes residue=none cached=False
+Q8#1: tests=21 failing=2 ['the keys the new vault will use are checked too, not only ', 'the sealer reads the level of an existing rate-limit key a'] (compile_error=False) | restored=yes residue=none cached=False
+Q8b#1: tests=21 failing=1 ['the sealer reads the level of an existing rate-limit key a'] (compile_error=False) | restored=yes residue=none cached=False
+Q9#1: tests=21 failing=5 ['rotating the password of an existing vault is never refuse', 'an existing vault whose key reads as software still unlock', 'the keys the new vault will use are checked too, not only ', 'use time is report-only - an existing vault whose key cann', 'use time is report-only for the foreign throttle of a devi'] (compile_error=False) | restored=yes residue=none cached=False

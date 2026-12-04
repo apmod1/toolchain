@@ -1,0 +1,6 @@
+<testsuite name="com.example.TearDownKeyStateTest" tests="3" skipped="0" failures="1" errors="0" timestamp="2026-12-02T00:51:59.774Z" hostname="Ubuntu" time="11.896">
+  <testcase name="an exception from the openOthers step is rethrown and the provider is reinstalled" classname="com.example.TearDownKeyStateTest" time="9.196"/>
+  <testcase name="a worker blocked on a held monitor makes the helper throw an AssertionError naming it and the provider is reinstalled" classname="com.example.TearDownKeyStateTest" time="1.201">
+    <failure message="java.lang.AssertionError: the helper threw" type="java.lang.AssertionError">java.lang.AssertionError: the helper threw
+  <testcase name="with all workers finished the helper does not throw and a wrapping key created through the manager is gone afterwards" classname="com.example.TearDownKeyStateTest" time="0.225"/>
+bad-log-hits: 0

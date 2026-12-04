@@ -1,0 +1,7 @@
+RUNNER ck-test compile @ 747ed8f83574: applied 0 accepted change(s) to a fresh copy of the revision; 0 rejected change(s) ignored; 0 deletion(s) ignored
+BUILD FAILED (exit 143)
+
+real	18m3.874s
+user	0m15.873s
+sys	0m5.786s
+exit=1

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.ZeroizableUtf8CodecWipeTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-26T04:31:46.352Z" hostname="Ubuntu" time="0.08">
+  <properties/>
+  <testcase name="every malformed shape is rejected and the input is wiped" classname="com.example.ZeroizableUtf8CodecWipeTest" time="0.011"/>
+  <testcase name="valid input is decoded exactly and the input is wiped" classname="com.example.ZeroizableUtf8CodecWipeTest" time="0.005"/>
+  <testcase name="empty input gives empty text" classname="com.example.ZeroizableUtf8CodecWipeTest" time="0.0"/>
+  <testcase name="a large input is decoded and wiped" classname="com.example.ZeroizableUtf8CodecWipeTest" time="0.05"/>
+  <testcase name="NUL characters inside valid input are kept and the length is exact" classname="com.example.ZeroizableUtf8CodecWipeTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

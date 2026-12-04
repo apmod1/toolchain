@@ -1,0 +1,14 @@
+round4_summary_run1 ['parts', 'rows']
+ part A total 34 {'1': 10, '2': 0, '3': 0, '4': 24} {'failed_in_teardown': 1, 'timeout': 0, 'timeout_full_reruns': 0, 'flaky_unresolved': 0, 'invalid': 0, 'with_infra_reruns': 0, 'incomplete_or_missing': 0, 'equation': 28}
+  g1 m03 m12 m14 m16 m20 m22 m23 m24 m29 m30
+  g4 m01 m02 m04 m05 m06 m07 m08 m09 m10 m11 m13 m15 m17 m18 m19 m21 m25 m26 m27 m28 m31 m32 m33 m34
+ part B total 4 {'1': 1, '2': 0, '3': 0, '4': 3} {'failed_in_teardown': 0, 'timeout': 0, 'timeout_full_reruns': 0, 'flaky_unresolved': 0, 'invalid': 0, 'with_infra_reruns': 0, 'incomplete_or_missing': 0, 'equation': 25}
+  g1 M19
+  g4 P06_pending_kept_for_new_key D04_discard_pending_kept F02_generation_failure_sets_pending
+ part C total 24 {'1': 0, '2': 22, '3': 2, '4': 0} {'failed_in_teardown': 0, 'timeout': 0, 'timeout_full_reruns': 0, 'flaky_unresolved': 0, 'invalid': 0, 'with_infra_reruns': 0, 'incomplete_or_missing': 0, 'equation': 27}
+  g1 
+  g4 
+round4b_summary_run1 ['parts', 'rows']
+ part A total 34 {'1': 25, '2': 0, '3': 0, '4': 9} {'failed_in_teardown': 1, 'timeout': 0, 'timeout_full_reruns': 0, 'flaky_unresolved': 0, 'invalid': 0, 'with_infra_reruns': 0, 'incomplete_or_missing': 0, 'equation': 27}
+  g1 m01 m02 m03 m04 m05 m06 m09 m10 m12 m13 m14 m15 m16 m17 m18 m20 m22 m23 m24 m25 m27 m28 m29 m30 m31
+  g4 m07 m08 m11 m19 m21 m26 m32 m33 m34

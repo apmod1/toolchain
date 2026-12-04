@@ -1,0 +1,17 @@
+# Frozen inputs of mutation round 4. The first job of the workflow checks every line before any build.
+# sha256 lines:  <sha256>  <path>
+# blob lines:    blob  <path>  <git object id of HEAD:path>; a file gives its blob id, a directory its tree id
+# The coordinator replaces every FILL_ME_IN. While one is left, the check fails on purpose.
+FILL_ME_IN  scripts/ci/mutation/sb14_mutants.py
+FILL_ME_IN  scripts/ci/mutation/sb15_mutants.py
+FILL_ME_IN  scripts/ci/mutation/sb16_mutants.py
+FILL_ME_IN  scripts/ci/mutation/sb17_mutants_norm.py
+FILL_ME_IN  scripts/ci/mutation/sb17_ci.py
+blob  app/src/test/java/com/example/ConcurrencyTestKit.kt  FILL_ME_IN
+blob  app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt  FILL_ME_IN
+blob  app/src/main/java/com/example/crypto/SecureVaultRepository.kt  FILL_ME_IN
+blob  app/src  FILL_ME_IN
+blob  gradle  FILL_ME_IN
+blob  app/build.gradle.kts  FILL_ME_IN
+blob  build.gradle.kts  FILL_ME_IN
+blob  settings.gradle.kts  FILL_ME_IN

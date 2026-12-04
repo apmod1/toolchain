@@ -1,0 +1,176 @@
+name: Mutation round 4b
+
+# One-off mutation run (helper mutants, sealer mutants, repository mutants). It runs only on the throw-away branch
+# `ci/mutation-round4b`, which is never merged. Job `verify` checks the frozen files before any build. Job `baseline` runs the
+# targeted classes and then the full suite, twice, and must be green. Then 10 shards apply their mutants one at a time
+# (scripts/ci/mutation/sb17_ci.py) and upload their raw results. The verdicts are made afterwards with
+# `sb17_ci.py summarize` on the downloaded artifacts (no download-artifact step is used). No secrets, no write access, no pull requests.
+on:
+  push:
+    branches: [ "ci/mutation-round4b" ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  CK_PARTS: "A"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      # The run must test exactly what was reviewed. FROZEN.txt lists the sha256 of the mutant files and drivers and the git
+      # object ids (blob or tree) of the three target files, app/src, gradle and the Gradle build files. Any difference (or a FILL_ME_IN left in the file) stops the run before a build.
+      - name: Verify the frozen files
+        run: |
+          set -euo pipefail
+          git log --oneline -1
+          f=scripts/ci/mutation/FROZEN.txt
+          n=0
+          while read -r a b c; do
+            case "$a" in ""|"#"*) continue ;; esac
+            n=$((n+1))
+            if [ "$a" = "blob" ]; then
+              got="$(git rev-parse "HEAD:$b")"
+              echo "blob $b $got"
+              test "$got" = "$c"
+            else
+              echo "$a  $b" | sha256sum -c -
+            fi
+          done < "$f"
+          echo "verified $n entries"
+          test "$n" -ge 13
+
+      - name: Check that every mutant anchor matches exactly once
+        run: python3 scripts/ci/mutation/sb17_ci.py check
+
+  baseline:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: gradle
+
+      # Robolectric downloads the ~200 MB android-all jar for SDK 36 from Maven Central at the first Robolectric test.
+      # A shared runner can be answered with HTTP 429 there, so keep the jar between runs.
+      - name: Cache Robolectric android-all jars
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            robolectric-android-all-
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Remove Python bytecode cache
+        run: find . -path ./.git -prune -o \( -name '__pycache__' -o -name '*.pyc' \) -exec rm -rf {} + || true  
+
+      - name: Show the tested commit and the plan
+        run: |
+          git log --oneline -3
+          python3 scripts/ci/mutation/sb17_ci.py plan 10
+
+      - name: Baseline run 1 (targeted classes, then the full suite; must be green)
+        timeout-minutes: 70
+        env:
+          CK_RESULTS: ${{ github.workspace }}/mutant-results/baseline-1
+        run: python3 scripts/ci/mutation/sb17_ci.py baseline
+
+      - name: Baseline run 2 (must be green again)
+        timeout-minutes: 70
+        env:
+          CK_RESULTS: ${{ github.workspace }}/mutant-results/baseline-2
+        run: python3 scripts/ci/mutation/sb17_ci.py baseline
+
+      - name: Upload baseline results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-baseline
+          path: mutant-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+  shard:
+    needs: baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Cache Robolectric android-all jars
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            robolectric-android-all-
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+        
+      - name: Remove Python bytecode cache
+        run: find . -path ./.git -prune -o \( -name '__pycache__' -o -name '*.pyc' \) -exec rm -rf {} + || true
+
+      - name: Run shard ${{ matrix.shard }} of 10
+        timeout-minutes: 300
+        env:
+          CK_RESULTS: ${{ github.workspace }}/mutant-results/shard-${{ matrix.shard }}
+        run: python3 scripts/ci/mutation/sb17_ci.py shard ${{ matrix.shard }} 10
+
+      - name: Upload shard results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-shard-${{ matrix.shard }}
+          path: mutant-results/
+          if-no-files-found: warn
+          retention-days: 14

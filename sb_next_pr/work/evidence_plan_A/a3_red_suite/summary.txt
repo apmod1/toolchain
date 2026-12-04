@@ -1,0 +1,6 @@
+<testsuite name="com.example.KeyInspectionGapTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-02T01:05:01.169Z" hostname="Ubuntu" time="9.423">
+  <testcase name="same process - discard keeps the key after a failed adoption when the status preferences were then cleared" classname="com.example.KeyInspectionGapTest" time="8.716"/>
+<testsuite name="com.example.PendingAdoptionLeakProbeTest" tests="1" skipped="0" failures="1" errors="0" timestamp="2026-12-02T01:05:10.596Z" hostname="Ubuntu" time="0.145">
+  <testcase name="a seal under a planted key with adopted status preferences makes no commit" classname="com.example.PendingAdoptionLeakProbeTest" time="0.127">
+    <failure message="java.lang.AssertionError: commits on the new status preferences expected:&lt;0&gt; but was:&lt;1&gt;" type="java.lang.AssertionError">java.lang.AssertionError: commits on the new status preferences expected:&lt;0&gt; but was:&lt;1&gt;
+bad-log-hits: 0

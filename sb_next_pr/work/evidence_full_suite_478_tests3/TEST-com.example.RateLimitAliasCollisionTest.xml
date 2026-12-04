@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.RateLimitAliasCollisionTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:06:32.547Z" hostname="Ubuntu" time="0.496">
+  <properties/>
+  <testcase name="retiring older generations removes a versioned key whose bucket id holds a line break" classname="com.example.RateLimitAliasCollisionTest" time="0.044"/>
+  <testcase name="the empty bucket id is still the legacy key at generation 0" classname="com.example.RateLimitAliasCollisionTest" time="0.032"/>
+  <testcase name="every id the repository produces, and ids that only look similar, are still accepted" classname="com.example.RateLimitAliasCollisionTest" time="0.057"/>
+  <testcase name="a bucket id with a line break before _g digits is refused at generation 0 and at generation 2" classname="com.example.RateLimitAliasCollisionTest" time="0.04"/>
+  <testcase name="a bucket id ending in _g digits is refused at every generation" classname="com.example.RateLimitAliasCollisionTest" time="0.033"/>
+  <testcase name="seal and unseal refuse such an id too and the shorter bucket is not touched" classname="com.example.RateLimitAliasCollisionTest" time="0.039"/>
+  <testcase name="the sweep keeps a preserved bucket whose id holds a line break and removes the rest" classname="com.example.RateLimitAliasCollisionTest" time="0.038"/>
+  <testcase name="an alias whose bucket part holds a line break parses back to that bucket and generation" classname="com.example.RateLimitAliasCollisionTest" time="0.049"/>
+  <testcase name="ids with a line break that do not end in _g digits are still accepted at generation 0" classname="com.example.RateLimitAliasCollisionTest" time="0.036"/>
+  <testcase name="read and cleanup paths never throw for such an id" classname="com.example.RateLimitAliasCollisionTest" time="0.037"/>
+  <testcase name="deleting a bucket removes every generation of a bucket id that holds a line break" classname="com.example.RateLimitAliasCollisionTest" time="0.039"/>
+  <testcase name="a bucket id ending in _g digits is refused at generation 0 and creates nothing" classname="com.example.RateLimitAliasCollisionTest" time="0.036"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

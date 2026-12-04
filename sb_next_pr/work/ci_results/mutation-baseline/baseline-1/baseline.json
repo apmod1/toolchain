@@ -1,0 +1,22 @@
+{
+ "targeted": {
+  "status": "PASSED",
+  "failing": [],
+  "tests_run": 198,
+  "exit": 0,
+  "task_executed": true,
+  "compile_error": false,
+  "seconds": 101,
+  "log": "logs/baseline-targeted.log"
+ },
+ "full": {
+  "status": "PASSED",
+  "failing": [],
+  "tests_run": 444,
+  "exit": 0,
+  "task_executed": true,
+  "compile_error": false,
+  "seconds": 108,
+  "log": "logs/baseline-full.log"
+ }
+}

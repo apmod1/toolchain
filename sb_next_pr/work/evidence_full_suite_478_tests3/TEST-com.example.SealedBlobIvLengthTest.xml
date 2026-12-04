@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.SealedBlobIvLengthTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:06:34.511Z" hostname="Ubuntu" time="0.38">
+  <properties/>
+  <testcase name="unsealRateLimit refuses an IV that is not 12 bytes" classname="com.example.SealedBlobIvLengthTest" time="0.035"/>
+  <testcase name="with no key and a correct 12 byte IV the old key-not-found failure is unchanged" classname="com.example.SealedBlobIvLengthTest" time="0.056"/>
+  <testcase name="unseal refuses an IV that is not 12 bytes" classname="com.example.SealedBlobIvLengthTest" time="0.056"/>
+  <testcase name="control - a correct 12 byte IV round-trips through unseal and unsealRateLimit" classname="com.example.SealedBlobIvLengthTest" time="0.042"/>
+  <testcase name="the length check comes before the key lookup, so it wins even when no key exists" classname="com.example.SealedBlobIvLengthTest" time="0.071"/>
+  <testcase name="the refusal message does not echo the IV" classname="com.example.SealedBlobIvLengthTest" time="0.045"/>
+  <testcase name="a 12 byte IV that is merely wrong is still an authentication failure, not the length error" classname="com.example.SealedBlobIvLengthTest" time="0.055"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

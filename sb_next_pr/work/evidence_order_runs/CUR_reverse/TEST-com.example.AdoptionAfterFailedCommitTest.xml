@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.AdoptionAfterFailedCommitTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-02T00:34:58.741Z" hostname="Ubuntu" time="0.407">
+  <properties/>
+  <testcase name="G1 - same process - the retry after a failed adoption commit commits the marker again" classname="com.example.AdoptionAfterFailedCommitTest" time="0.056"/>
+  <testcase name="G5 - same process and after a restart - a failed clear in discard leaves memory cleared and the disk with the old marker" classname="com.example.AdoptionAfterFailedCommitTest" time="0.075"/>
+  <testcase name="G3 - same process - a key that sealed something is never discarded" classname="com.example.AdoptionAfterFailedCommitTest" time="0.035"/>
+  <testcase name="G1b - same process - a second manager's seal commits the marker after the first manager's adoption commit failed" classname="com.example.AdoptionAfterFailedCommitTest" time="0.036"/>
+  <testcase name="T-stale-flag 1 - same process - after a failed adoption commit, clearing the preferences and sealing under a key with no marker makes no commit" classname="com.example.AdoptionAfterFailedCommitTest" time="0.061"/>
+  <testcase name="G3 - after a restart - a key that sealed something is never discarded" classname="com.example.AdoptionAfterFailedCommitTest" time="0.044"/>
+  <testcase name="T-stale-flag 2 - same process - after a failed adoption commit, empty status preferences with the key kept make a seal by a new manager commit nothing" classname="com.example.AdoptionAfterFailedCommitTest" time="0.041"/>
+  <testcase name="G2 - after a restart - a failed adoption commit leaves the key unadopted and discardable" classname="com.example.AdoptionAfterFailedCommitTest" time="0.037"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

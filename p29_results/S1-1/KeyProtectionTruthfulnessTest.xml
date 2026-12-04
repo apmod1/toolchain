@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.KeyProtectionTruthfulnessTest" tests="13" skipped="0" failures="1" errors="0" timestamp="2026-11-23T17:49:07.500Z" hostname="Ubuntu" time="11.952">
+  <properties/>
+  <testcase name="the hardware key storage checklist is done only for a verified hardware level that is unlock-bound" classname="com.example.KeyProtectionTruthfulnessTest" time="7.905"/>
+  <testcase name="the key protection warning says so when the level could not be verified" classname="com.example.KeyProtectionTruthfulnessTest" time="0.127"/>
+  <testcase name="an inspection that fails is reported as unverifiable, not as software" classname="com.example.KeyProtectionTruthfulnessTest" time="0.067"/>
+  <testcase name="control - a key reported as software is still reported as software" classname="com.example.KeyProtectionTruthfulnessTest" time="0.11"/>
+  <testcase name="the detail of the software level says what the KeyStore reported, not what the device lacks" classname="com.example.KeyProtectionTruthfulnessTest" time="0.085"/>
+  <testcase name="a secure but unspecified security level is not accepted as a trusted environment" classname="com.example.KeyProtectionTruthfulnessTest" time="0.125"/>
+  <testcase name="a platform that cannot tell the security level reads as unverifiable, not as software" classname="com.example.KeyProtectionTruthfulnessTest" time="0.096"/>
+  <testcase name="a security level value the sealer does not know reads as unverifiable" classname="com.example.KeyProtectionTruthfulnessTest" time="0.122"/>
+  <testcase name="control - software, trusted environment and StrongBox each keep their own level" classname="com.example.KeyProtectionTruthfulnessTest" time="0.095"/>
+  <testcase name="a key that cannot be created is reported as unverifiable, not as software" classname="com.example.KeyProtectionTruthfulnessTest" time="0.059"/>
+  <testcase name="use time is report-only - an existing vault whose key cannot be inspected still authenticates" classname="com.example.KeyProtectionTruthfulnessTest" time="1.588"/>
+  <testcase name="the warning for a key reported as software says what the KeyStore reported, not what the device lacks" classname="com.example.KeyProtectionTruthfulnessTest" time="0.099">
+    <failure message="java.lang.AssertionError: The warning must not say the device lacks anything, got: Software-backed Android KeyStore (device lacks hardware TEE/StrongBox)" type="java.lang.AssertionError">java.lang.AssertionError: The warning must not say the device lacks anything, got: Software-backed Android KeyStore (device lacks hardware TEE/StrongBox)
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertFalse(Assert.java:65)
+	at com.example.KeyProtectionTruthfulnessTest.the warning for a key reported as software says what the KeyStore reported, not what the device lacks(KeyProtectionTruthfulnessTest.kt:250)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:26)
+	at org.junit.internal.runners.statements.RunAfters.evaluate(RunAfters.java:27)
+	at org.junit.rules.ExternalResource$1.evaluate(ExternalResource.java:54)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.robolectric.RobolectricTestRunner$HelperTestRunner$1.evaluate(RobolectricTestRunner.java:524)
+	at org.robolectric.internal.SandboxTestRunner.executeInSandbox(SandboxTestRunner.java:494)
+	at org.robolectric.internal.SandboxTestRunner.access$900(SandboxTestRunner.java:67)
+	at org.robolectric.internal.SandboxTestRunner$7.evaluate(SandboxTestRunner.java:442)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.robolectric.internal.SandboxTestRunner.access$600(SandboxTestRunner.java:67)
+	at org.robolectric.internal.SandboxTestRunner$6.evaluate(SandboxTestRunner.java:333)
+	at org.robolectric.internal.SandboxTestRunner$3.evaluate(SandboxTestRunner.java:233)
+	at org.robolectric.internal.SandboxTestRunner$5.lambda$evaluate$0(SandboxTestRunner.java:317)
+	at org.robolectric.internal.bytecode.Sandbox.lambda$runOnMainThread$0(Sandbox.java:101)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+</failure>
+  </testcase>
+  <testcase name="use time is report-only for the foreign throttle of a device with no vault" classname="com.example.KeyProtectionTruthfulnessTest" time="0.722"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+]]></system-err>
+</testsuite>

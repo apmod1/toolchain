@@ -1,0 +1,25 @@
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+ProductionSourceHygieneTest > P2_1 - no production identifier is named as a test hook FAILED
+    java.lang.AssertionError at ProductionSourceHygieneTest.kt:31
+
+6 tests completed, 1 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/vboxuser/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 2m 44s
+32 actionable tasks: 6 executed, 26 up-to-date
+Configuration cache entry reused.
+EXIT=1

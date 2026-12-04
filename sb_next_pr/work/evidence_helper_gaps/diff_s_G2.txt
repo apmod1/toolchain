@@ -1,0 +1,4 @@
+115c115
+<                 workers.forEach { it.interruptIfAlive() }
+---
+>                 Unit

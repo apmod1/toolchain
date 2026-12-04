@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.TemporaryLeaseScrubTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-23T01:54:18.055Z" hostname="Ubuntu" time="2.806">
+  <properties/>
+  <testcase name="lockVault zeroes the key copies of an in-flight encrypt before it returns" classname="com.example.TemporaryLeaseScrubTest" time="0.471"/>
+  <testcase name="a lock between a verified passphrase and activation makes the decrypt abort without counting a failed authentication" classname="com.example.TemporaryLeaseScrubTest" time="0.459"/>
+  <testcase name="lockVault zeroes the key copy of an in-flight decrypt before it returns" classname="com.example.TemporaryLeaseScrubTest" time="0.26"/>
+  <testcase name="a lock between a verified password and activation never reports a successful unlock" classname="com.example.TemporaryLeaseScrubTest" time="0.477"/>
+  <testcase name="no key copy handed to the provider still holds key bytes once its operation has finished" classname="com.example.TemporaryLeaseScrubTest" time="0.508"/>
+  <testcase name="a lock during verification, before the key comparison, fails the decrypt closed and zeroes the derived keys" classname="com.example.TemporaryLeaseScrubTest" time="0.616"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

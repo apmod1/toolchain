@@ -1,0 +1,5 @@
+run 1: tests=9 caught_by=1 a lock that lands after the wipe reached its gate transition makes it 
+run 2: tests=9 caught_by=1 a lock that lands after the wipe reached its gate transition makes it 
+run 3: tests=9 caught_by=1 a lock that lands after the wipe reached its gate transition makes it 
+run 4: tests=9 caught_by=1 a lock that lands after the wipe reached its gate transition makes it 
+DONE

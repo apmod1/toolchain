@@ -1,0 +1,25 @@
+> Task :app:testDebugUnitTest
+
+KeyProtectionTruthfulnessTest > the key protection warning says so when the level could not be verified FAILED
+    java.lang.AssertionError at KeyProtectionTruthfulnessTest.kt:121
+
+KeyProtectionTruthfulnessTest > an inspection that fails is reported as unverifiable, not as software FAILED
+    java.lang.AssertionError at KeyProtectionTruthfulnessTest.kt:76
+
+13 tests completed, 2 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/vboxuser/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 2m 46s
+32 actionable tasks: 6 executed, 26 up-to-date
+Configuration cache entry reused.
+EXIT=1

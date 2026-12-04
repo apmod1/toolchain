@@ -1,0 +1,14 @@
+docs: record corrections to the 12.11 notes found by a review against git and the result files
+
+A dated note at the end of 12.11 corrects five statements of the two notes added on
+2026-12-02: m11 is timing-only, not near-equivalent; the G labels of
+DiscardNeverForConfiguredVaultTest are not cited in Appendix A.2; the audit scope of 109
+added test functions was counted on the tree of 469 tests (118 added and 18 removed at
+e160d5a); the 16 in "16 classes without the teardown" is the number of classes that use
+it (16 of 53 test files); the scripts that reproduce the 14-line and label counts were
+saved after the commits. It also lists what stays not verified. Earlier text is
+unchanged. No code changes.
+
+Authorship: Claude co-wrote this commit. The earlier commit aee61b5, already in the repository history, was co-written by OpenAI models (Sol and Astra).
+
+Co-Authored by Claude

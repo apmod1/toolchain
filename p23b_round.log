@@ -1,0 +1,4 @@
+fixed#1: tests=7 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+T1b#1: tests=7 failing=1 ['a key that cannot be created is reported as unverifiable, '] (compile_error=False) | restored=yes residue=none cached=False
+T4b#1: tests=7 failing=1 ['use time is report-only for the foreign throttle of a devi'] (compile_error=False) | restored=yes residue=none cached=False
+driver exit 0

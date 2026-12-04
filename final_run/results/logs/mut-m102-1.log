@@ -1,0 +1,25 @@
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+InFlightInvalidationTest > T05 - a milestone write already in flight when clearVault starts is serialized before the wipe and cannot survive it FAILED
+    java.lang.AssertionError at InFlightInvalidationTest.kt:101
+
+11 tests completed, 1 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/vboxuser/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 3m 2s
+32 actionable tasks: 6 executed, 26 up-to-date
+Configuration cache entry reused.
+EXIT=1

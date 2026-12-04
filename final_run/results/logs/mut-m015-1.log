@@ -1,0 +1,25 @@
+> Task :app:testDebugUnitTest
+
+ClearVaultAtomicityTest > B1 clear - a DataStore write failure is a clean no-op and the correct password unlocks immediately FAILED
+    java.lang.AssertionError at ClearVaultAtomicityTest.kt:92
+
+ClearVaultAtomicityTest > B1 clear - a deleteKey failure throws, keeps anti-replay state, fails closed, and recovers by configuring a new vault FAILED
+    java.lang.AssertionError at ClearVaultAtomicityTest.kt:122
+
+28 tests completed, 2 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/vboxuser/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1m 55s
+32 actionable tasks: 5 executed, 27 up-to-date
+Configuration cache entry reused.
+EXIT=1

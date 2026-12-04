@@ -1,0 +1,5 @@
+file restored: True
+('L1_multiline_instead_of_dotall', 1, ['retiring older generations removes a versioned key whose bucket id holds a line break', 'a bucket id with a line break before _g digits is refused at generation 0 and at generation 2', 'the sweep keeps a preserved bucket whose id holds a line break and removes the rest', 'an alias whose bucket part holds a line break parses back to that bucket and generation', 'deleting a bucket removes every generation of a bucket id that holds a line break'], False, False, False, False)
+('L2_dotall_on_creation_check_only', 1, ['retiring older generations removes a versioned key whose bucket id holds a line break', 'the sweep keeps a preserved bucket whose id holds a line break and removes the rest', 'an alias whose bucket part holds a line break parses back to that bucket and generation', 'deleting a bucket removes every generation of a bucket id that holds a line break'], False, False, False, False)
+('L3_dotall_on_parser_only', 1, ['a bucket id with a line break before _g digits is refused at generation 0 and at generation 2'], False, False, False, False)
+DONE

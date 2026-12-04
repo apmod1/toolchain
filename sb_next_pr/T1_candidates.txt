@@ -1,0 +1,19 @@
+UnadoptedWrappingKeyTest: pin - a key without the marker cannot be proven unused and is never discarded
+UnadoptedWrappingKeyTest: discarding also resets the cached protection claim
+UnadoptedWrappingKeyTest: a generated wrapping key is marked unadopted until seal uses it, and seal adopts it
+UnadoptedWrappingKeyTest: pin - reading the level or the status never deletes a key, even an unadopted one that reads as software
+UnadoptedWrappingKeyTest: discarding a key whose removal fails throws and keeps the marker, so a later call tries again
+UnadoptedWrappingKeyTest: discarding removes an unadopted key and its metadata, and the next attempt generates a fresh key
+VaultCreationKeyPolicyTest: after a refusal the retry generates a fresh wrapping key instead of reusing the refused one
+VaultCreationKeyPolicyTest: a new vault refused because the wrapping key cannot be verified removes that key
+VaultCreationKeyPolicyTest: a new vault refused because the wrapping key reads as software removes that key
+VaultCreationKeyPolicyTest: pin - a verified wrapping key is adopted by the vault creation, not replaced
+VaultCreationKeyPolicyTest: the keys the new vault will use are checked too, not only the wrapping key
+VaultCreationKeyPolicyTest: the wrapping key is checked on its own - a software wrapping key is refused even when the new vault's keys are hardware
+VaultCreationKeyPolicyTest: the wrapping key is checked on its own - an unverifiable wrapping key is refused even when the new vault's keys are hardware
+LegacyKeyCleanupTest: a failed legacy cleanup reads as UNVERIFIABLE, not as the level of a key that was created anyway
+KeyGenInvalidParamsFallbackTest: the last step is final - when every spec is rejected the failure is thrown and nothing is created
+KeyProtectionTruthfulnessTest: a key that cannot be created is reported as unverifiable, not as software
+ProtectionStatusCommitFailureTest: a failed commit leaves no unpersisted claim in memory
+ProtectionStatusCommitFailureTest: the status and the unadopted marker are written in one commit
+ProtectionStatusCommitFailureTest: pin - sealing under a key without the marker makes no commit, so failing commits cannot stop it

@@ -1,0 +1,14 @@
+commits 8 ['bb6189e', '8b5bf63', 'f3406c3', 'a2c1129', 'b5629e4', '540b761', 'c6ac189', '822a067']
+app/src/main diff lines e160d5a..822a067: 0
+bb6189e (True, True, True, True, True)
+8b5bf63 (True, True, True, True, True)
+f3406c3 (True, True, True, True, True)
+a2c1129 (True, True, True, True, True)
+b5629e4 (True, True, True, True, True)
+540b761 (True, True, True, True, True)
+c6ac189 (True, True, True, True, True)
+822a067 (True, True, True, True, True)
+c6ac189 files: ['app/src/test/java/com/example/TearDownKeyStateGuaranteesTest.kt'] changed 14 14 bad 0
+822a067 files: ['docs/SECURITY_REVIEW_HISTORY_B1-B6.md'] deleted lines 0
+540b761 files: ['docs/SECURITY_REVIEW_B1-B6.md', 'docs/SECURITY_REVIEW_HISTORY_B1-B6.md']
+ALL commit checks OK

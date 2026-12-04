@@ -1,0 +1,5 @@
+fixed#1: tests=6 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+Q1#1: tests=6 failing=2 ['P2_2 every sealer interface method is abstract except the ', 'P2_2 the sealer DefaultImpls class declares nothing but th'] (compile_error=False) | restored=yes residue=none cached=False
+Q2#1: tests=6 failing=2 ['P2_2 every sealer interface method is abstract except the ', 'P2_2 the sealer DefaultImpls class declares nothing but th'] (compile_error=False) | restored=yes residue=none cached=False
+Q3#1: tests=6 failing=3 ['P2_2 the sealer interface declares no deleteKey and delete', 'P2_2 every sealer interface method is abstract except the ', 'P2_2 the sealer DefaultImpls class declares nothing but th'] (compile_error=False) | restored=yes residue=none cached=False
+driver exit 0

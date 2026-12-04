@@ -1,0 +1,4 @@
+fixed#1: tests=71 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+P7c#1: tests=71 failing=2 ["CARRY - a token's own failures survive an authorized wipe ", "CARRY - a token's own failures survive configuring a local"] (compile_error=False) | restored=yes residue=none cached=False
+P20#1: tests=71 failing=1 ['OVERFLOW - a repeat failure on a token that already has an'] (compile_error=False) | restored=yes residue=none cached=False
+P15#1: tests=71 failing=1 ['HEAL - a healed foreign bucket is persisted, so an attempt'] (compile_error=False) | restored=yes residue=none cached=False

@@ -1,0 +1,273 @@
+{
+ "classes": 31,
+ "constants": 27,
+ "constructors": 22,
+ "doc_listed": 29,
+ "doc_skipped": [
+  "com.example.crypto.SecureVaultRepository: suspend fun clearVault(): (inferred)",
+  "com.example.crypto.SecureVaultRepository: suspend fun decryptText(ciphertextToken: String): DecryptionResult",
+  "com.example.crypto.SecureVaultRepository: suspend fun encryptText(plaintextChars: CharArray): EncryptionResult",
+  "com.example.crypto.SecureVaultRepository: suspend fun verifyPasswordDiagnostic(candidateChars: CharArray): Result<Boolean>",
+  "com.example.crypto.SecureVaultRepository: suspend fun verifyStoredPassword(candidateChars: CharArray): Result<Boolean>",
+  "com.example.crypto.HardwareVaultSealer: fun getKeyProtectionWarning(): String?",
+  "com.example.crypto.HardwareVaultSealer: fun prepareRateLimitKey(bucketId: String, keyGen: Long)",
+  "com.example.crypto.StrongBoxKeyStoreManager: override fun getKeyProtectionWarning(): String?",
+  "com.example.ime.EphemeralPeekController: fun onKeyCommit(text: String, onBufferLimitExceeded: ((String) -> Unit)? = ..., fallbackCommitToHost: (String) -> Unit)",
+  "com.example.ime.EphemeralPeekController: fun onKeyCommit(text: String, origin: KeyOrigin, onBufferLimitExceeded: ((String) -> Unit)? = ..., fallbackCommitToHost: (String) -> Unit)",
+  "com.example.ime.EphemeralPeekController: fun onPeekPanelDisplayed(onError: ((String) -> Unit)? = ...)",
+  "com.example.ime.EphemeralPeekController: override fun onSynchronousSecurityGateInvalidationLocked(): List<Job>",
+  "com.example.ime.KeyOrigin.Passphrase"
+ ],
+ "excluded": {
+  "internal": 50,
+  "private": 360,
+  "protected": 2
+ },
+ "excluded_by_scope": {
+  "com.example.crypto (package-level)": {
+   "internal": 4,
+   "private": 1,
+   "protected": 0
+  },
+  "com.example.crypto.LibsodiumEngine": {
+   "internal": 0,
+   "private": 17,
+   "protected": 0
+  },
+  "com.example.crypto.SecureVaultRepository": {
+   "internal": 26,
+   "private": 169,
+   "protected": 0
+  },
+  "com.example.crypto.StrongBoxKeyStoreManager": {
+   "internal": 2,
+   "private": 35,
+   "protected": 0
+  },
+  "com.example.ime (package-level)": {
+   "internal": 4,
+   "private": 12,
+   "protected": 0
+  },
+  "com.example.ime.CipherKeyImeService": {
+   "internal": 2,
+   "private": 60,
+   "protected": 2
+  },
+  "com.example.ime.EphemeralPeekController": {
+   "internal": 8,
+   "private": 50,
+   "protected": 0
+  },
+  "com.example.ui.MainViewModel": {
+   "internal": 0,
+   "private": 3,
+   "protected": 0
+  },
+  "com.example.ui.components.ZeroizableSecretFieldController": {
+   "internal": 3,
+   "private": 2,
+   "protected": 0
+  },
+  "com.example.ui.screens (package-level)": {
+   "internal": 1,
+   "private": 9,
+   "protected": 0
+  },
+  "com.example.ui.theme (package-level)": {
+   "internal": 0,
+   "private": 2,
+   "protected": 0
+  }
+ },
+ "files": 17,
+ "functions": 154,
+ "persisted": [
+  [
+   "DataStore file name",
+   "cipherkey_vault",
+   "com.example.crypto"
+  ],
+  [
+   "DataStore key (Boolean)",
+   "completed_ime_decrypt_peek_v1",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "DataStore key (Boolean)",
+   "completed_ime_encrypt_v1",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "DataStore key (Int)",
+   "failed_auth_attempts",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "DataStore key (Int)",
+   "vault_blob_schema",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "DataStore key (Long)",
+   "lockout_until_millis",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "DataStore key (Long)",
+   "sealed_foreign_rate_limit_key_gen",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "DataStore key (Long)",
+   "sealed_rate_limit_key_gen",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "DataStore key (Long)",
+   "vault_updated_at",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "DataStore key (String)",
+   "argon2_salt_hex",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "DataStore key (String)",
+   "foreign_install_id_hex",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "DataStore key (String)",
+   "key_fingerprint_hex",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "DataStore key (String)",
+   "sealed_blob_b64",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "DataStore key (String)",
+   "sealed_foreign_rate_limit_blob_b64",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "DataStore key (String)",
+   "sealed_foreign_rate_limit_iv_b64",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "DataStore key (String)",
+   "sealed_iv_b64",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "DataStore key (String)",
+   "sealed_rate_limit_blob_b64",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "DataStore key (String)",
+   "sealed_rate_limit_iv_b64",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "DataStore key (String)",
+   "vault_id_hex",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "Id used inside keys and aliases",
+   "foreign_ck2_bucket",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "Id used inside keys and aliases",
+   "tampered_vault",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "KeyStore alias",
+   "cipherkey_ratelimit_wrap_v1",
+   "com.example.crypto.StrongBoxKeyStoreManager"
+  ],
+  [
+   "KeyStore alias",
+   "cipherkey_strongbox_wrap_v1",
+   "com.example.crypto.StrongBoxKeyStoreManager"
+  ],
+  [
+   "KeyStore alias",
+   "cipherkey_strongbox_wrap_v2",
+   "com.example.crypto.StrongBoxKeyStoreManager"
+  ],
+  [
+   "KeyStore alias prefix",
+   "cipherkey_foreign_install_marker_v1_",
+   "com.example.crypto.StrongBoxKeyStoreManager"
+  ],
+  [
+   "KeyStore alias prefix",
+   "cipherkey_ratelimit_wrap_v1_",
+   "com.example.crypto.StrongBoxKeyStoreManager"
+  ],
+  [
+   "KeyStore alias prefix",
+   "foreign_ck2_bucket_unconfigured_",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "SharedPreferences file name",
+   "cipherkey_keystore_meta",
+   "com.example.crypto.StrongBoxKeyStoreManager"
+  ],
+  [
+   "SharedPreferences file name",
+   "cipherkey_ratelimit_anchor",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "SharedPreferences key",
+   "anchor_",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "SharedPreferences key",
+   "foreign_install_id_hex",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "SharedPreferences key",
+   "journal_",
+   "com.example.crypto.SecureVaultRepository"
+  ],
+  [
+   "SharedPreferences key",
+   "key_protection_warning_v2",
+   "com.example.crypto.StrongBoxKeyStoreManager"
+  ],
+  [
+   "SharedPreferences key",
+   "unlocked_device_required_v2",
+   "com.example.crypto.StrongBoxKeyStoreManager"
+  ],
+  [
+   "SharedPreferences key",
+   "wrapping_key_provisional_v2",
+   "com.example.crypto.StrongBoxKeyStoreManager"
+  ]
+ ],
+ "properties": 148,
+ "sheet_bytes": 37828,
+ "unclassified_string_consts": [
+  "com.example.crypto.LibsodiumEngine.ENVELOPE_PREFIX (public)",
+  "com.example.crypto.LibsodiumEngine.ENVELOPE_PREFIX_V1 (public)",
+  "com.example.crypto.LibsodiumEngine.ENVELOPE_PREFIX_V2 (public)",
+  "com.example.crypto.SecureVaultRepository.FOREIGN_FAILURE_OVERFLOW_KEY (internal)",
+  "com.example.crypto.StrongBoxKeyStoreManager.KEYSTORE_PROVIDER (public)",
+  "com.example.crypto.StrongBoxKeyStoreManager.TRANSFORMATION (private)",
+  "com.example.ui.components.ZeroizableSecretFieldController.ZERO_PAD (private)"
+ ]
+}

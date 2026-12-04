@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.KeyOriginPlumbingTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:05:58.313Z" hostname="Ubuntu" time="6.438">
+  <properties/>
+  <testcase name="replacement prompt cancels held Backspace" classname="com.example.KeyOriginPlumbingTest" time="0.805"/>
+  <testcase name="held Backspace closes without callback" classname="com.example.KeyOriginPlumbingTest" time="0.965"/>
+  <testcase name="held Space closes without host input" classname="com.example.KeyOriginPlumbingTest" time="0.6"/>
+  <testcase name="held Enter closes without callback" classname="com.example.KeyOriginPlumbingTest" time="0.429"/>
+  <testcase name="pointer cancellation causes no callback" classname="com.example.KeyOriginPlumbingTest" time="0.328"/>
+  <testcase name="keyboard disposal causes no callback" classname="com.example.KeyOriginPlumbingTest" time="0.369"/>
+  <testcase name="Unicode digit disappears without host input" classname="com.example.KeyOriginPlumbingTest" time="0.425"/>
+  <testcase name="same prompt unrelated state change keeps press" classname="com.example.KeyOriginPlumbingTest" time="0.462"/>
+  <testcase name="Unicode branch disposal cancels insert action" classname="com.example.KeyOriginPlumbingTest" time="0.374"/>
+  <testcase name="follow-up F2 Compose - a key, Backspace and Enter carry the origin of the state that was rendered" classname="com.example.KeyOriginPlumbingTest" time="0.718"/>
+  <testcase name="opening a prompt cancels a host press" classname="com.example.KeyOriginPlumbingTest" time="0.244"/>
+  <testcase name="replacement prompt cancels held Enter" classname="com.example.KeyOriginPlumbingTest" time="0.296"/>
+  <testcase name="replacement prompt cancels held Space" classname="com.example.KeyOriginPlumbingTest" time="0.408"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

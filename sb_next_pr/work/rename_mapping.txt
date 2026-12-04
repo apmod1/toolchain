@@ -1,0 +1,7 @@
+KeyInspectionConcurrencyTest | `B3 - discard cannot run while seal has stored a new key and not yet recorded it` -> `B3 - a discard issued while seal has stored a new key and not yet recorded it leaves the key present and adopted`
+KeyInspectionConcurrencyTest | `T-order - repeated deleteKeysExcept against concurrent rate-limit and wrapping-key operations never deadlocks` -> `T-order - 15 rounds of deleteKeysExcept against concurrent rate-limit and wrapping-key operations all finish within the bound`
+KeyLockScopeTest | `status getters complete while unseal is parked inside the decryption` -> `getHardwareBackingLevel completes while unseal is parked inside the decryption`
+ReadOnlyKeyInspectionTest | `A2 - after deleteKeysExcept the same manager reports the absent defaults` -> `A2 - after deleteKeysExcept the same manager reports the absent defaults, also after stale metadata appears, and read nothing back`
+ReadOnlyKeyInspectionTest | `A2 - after discardUnadoptedWrappingKey the same manager reports the absent defaults` -> `A2 - after discardUnadoptedWrappingKey the same manager reports the absent defaults, also after stale metadata appears, and read nothing back`
+ReadOnlyKeyInspectionTest | `A3 - a TEE key reports TRUSTED_ENVIRONMENT` -> `A3 - a TEE key reports TRUSTED_ENVIRONMENT, the stored binding and no warning`
+ReadOnlyKeyInspectionTest | `A5 - same process - metadata that survived a failed clear is not reported as the properties of a key that is gone` -> `A5 - same process - after a failed clear in discard the getters report the absent defaults`

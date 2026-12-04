@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.TemporaryLeaseScrubTest" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-11-23T08:07:22.962Z" hostname="Ubuntu" time="19.216">
+  <properties/>
+  <testcase name="AUTH-LOCK decrypt CK2 - a lock with a WRONG password still counts the failure" classname="com.example.TemporaryLeaseScrubTest" time="10.01"/>
+  <testcase name="AUTH-LOCK decrypt CK1 - a lock after the derived keys are registered does not count a correct password as a failure" classname="com.example.TemporaryLeaseScrubTest" time="0.975"/>
+  <testcase name="AUTH-LOCK unlock - a verified password with a mismatched unsealed key and no lock is still counted" classname="com.example.TemporaryLeaseScrubTest" time="0.474"/>
+  <testcase name="AUTH-LOCK decrypt CK1 - a verified password with a mismatched unsealed key and no lock is still counted" classname="com.example.TemporaryLeaseScrubTest" time="0.601"/>
+  <testcase name="AUTH-LOCK decrypt CK2 - a lock before the unseal does not count a correct password as a failure" classname="com.example.TemporaryLeaseScrubTest" time="0.752"/>
+  <testcase name="AUTH-LOCK decrypt CK2 - a lock after the derived keys are registered does not count a correct password as a failure" classname="com.example.TemporaryLeaseScrubTest" time="0.729"/>
+  <testcase name="lockVault zeroes the key copies of an in-flight encrypt before it returns" classname="com.example.TemporaryLeaseScrubTest" time="0.345"/>
+  <testcase name="AUTH-LOCK unlock - a lock after the derived keys are registered does not count a correct password as a failure" classname="com.example.TemporaryLeaseScrubTest" time="0.726"/>
+  <testcase name="AUTH-LOCK unlock - a lock with a WRONG password still counts the failure" classname="com.example.TemporaryLeaseScrubTest" time="0.457"/>
+  <testcase name="a lock between a verified passphrase and activation makes the decrypt abort without counting a failed authentication" classname="com.example.TemporaryLeaseScrubTest" time="0.431"/>
+  <testcase name="lockVault zeroes the key copy of an in-flight decrypt before it returns" classname="com.example.TemporaryLeaseScrubTest" time="0.349"/>
+  <testcase name="AUTH-LOCK decrypt CK2 - a verified password with a mismatched unsealed key and no lock is still counted" classname="com.example.TemporaryLeaseScrubTest" time="0.522"/>
+  <testcase name="AUTH-LOCK decrypt CK1 - a lock with a WRONG password still counts the failure" classname="com.example.TemporaryLeaseScrubTest" time="0.538"/>
+  <testcase name="a lock between a verified password and activation never reports a successful unlock" classname="com.example.TemporaryLeaseScrubTest" time="0.416"/>
+  <testcase name="no key copy handed to the provider still holds key bytes once its operation has finished" classname="com.example.TemporaryLeaseScrubTest" time="0.45"/>
+  <testcase name="a lock during verification, before the key comparison, fails the decrypt closed and zeroes the derived keys" classname="com.example.TemporaryLeaseScrubTest" time="0.567"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+]]></system-err>
+</testsuite>

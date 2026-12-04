@@ -1,0 +1,34 @@
+m01 | COMPILES | gates are never opened
+m02 | COMPILES | only the first gate is opened
+m03 | COMPILES | openOthers() is never called
+m04 | COMPILES | gates and openOthers run only after the join (too late, gates stay clo
+m05 | COMPILES | workers are never interrupted
+m06 | COMPILES | only the first worker is interrupted
+m07 | COMPILES | interrupt uses thread.interrupt() unconditionally (candidate equivalen
+m08 | COMPILES | interrupt and join merged into one loop (each worker interrupted then 
+m09 | COMPILES | workers are never joined
+m10 | COMPILES | JOIN_MILLIS bound shortened to 1 ms
+m11 | COMPILES | join uses Worker.join (which re-interrupts) instead of Thread.join (ca
+m12 | COMPILES | a single worker still alive is tolerated (threshold > 1)
+m13 | COMPILES | alive test uses !finished instead of isAlive
+m14 | COMPILES | failure message no longer names the worker
+m15 | COMPILES | alive worker is only recorded as the failure, the delete still runs
+m16 | COMPILES | wrapping key delete is dropped
+m17 | COMPILES | delete runs before the workers are interrupted and joined
+m18 | COMPILES | delete runs before the alive check
+m19 | COMPILES | reinstall moved out of finally, after the try (candidate equivalent: i
+m20 | COMPILES | reinstall moved out of finally AND inner catch narrowed to Exception (
+m21 | COMPILES | inner catch narrowed to Exception, finally kept (candidate equivalent)
+m22 | COMPILES | earlier failure is never rethrown
+m23 | COMPILES | failure is rethrown inside finally BEFORE the reinstall
+m24 | COMPILES | reinstall is skipped when a failure was recorded
+m25 | COMPILES | a failure of the delete call itself is swallowed (try/catch around onl
+m26 | COMPILES | delete failure caught separately and recorded into failure (candidate 
+m27 | COMPILES | delete moved out of the guarded block to after the finally (runs after
+m28 | COMPILES | reinstall moved to the very start (finally left empty)
+m29 | COMPILES | reinstall moved to just before the join (finally left empty)
+m30 | COMPILES | reinstall moved to just before the delete (finally left empty; skipped
+m31 | COMPILES | extra reinstall before the delete, finally reinstall kept
+m32 | COMPILES | delete called with a non-empty first set
+m33 | COMPILES | delete called with a non-empty second set
+m34 | COMPILES | delete called with the same non-empty set in both positions

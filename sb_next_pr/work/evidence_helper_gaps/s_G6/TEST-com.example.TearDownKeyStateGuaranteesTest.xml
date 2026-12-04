@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.TearDownKeyStateGuaranteesTest" tests="7" skipped="0" failures="1" errors="0" timestamp="2026-12-02T04:15:14.163Z" hostname="Ubuntu" time="11.629">
+  <properties/>
+  <testcase name="G6 - a failure of the teardown's own key deletion is rethrown and the provider is reinstalled" classname="com.example.TearDownKeyStateGuaranteesTest" time="8.778">
+    <failure message="java.lang.AssertionError: the helper threw" type="java.lang.AssertionError">java.lang.AssertionError: the helper threw
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at com.example.TearDownKeyStateGuaranteesTest.G6 - a failure of the teardown's own key deletion is rethrown and the provider is reinstalled(TearDownKeyStateGuaranteesTest.kt:299)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:26)
+	at org.junit.internal.runners.statements.RunAfters.evaluate(RunAfters.java:27)
+	at org.junit.internal.runners.statements.FailOnTimeout$CallableStatement.call(FailOnTimeout.java:299)
+	at org.junit.internal.runners.statements.FailOnTimeout$CallableStatement.call(FailOnTimeout.java:293)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+</failure>
+  </testcase>
+  <testcase name="G3 - a worker released by a gate that needs 200 ms to finish is waited for and the helper does not throw" classname="com.example.TearDownKeyStateGuaranteesTest" time="0.386"/>
+  <testcase name="G1 - the helper opens every gate it is given and both workers parked on them have finished when it returns" classname="com.example.TearDownKeyStateGuaranteesTest" time="0.349"/>
+  <testcase name="G2 - the helper interrupts every worker, so two workers in interruptible waits are both interrupted and finished" classname="com.example.TearDownKeyStateGuaranteesTest" time="0.101"/>
+  <testcase name="G4 - a worker that was never started does not make the helper throw" classname="com.example.TearDownKeyStateGuaranteesTest" time="0.09"/>
+  <testcase name="G5 - a worker blocked inside a wrapping-key generation makes the helper throw an AssertionError naming it and not hang" classname="com.example.TearDownKeyStateGuaranteesTest" time="1.103"/>
+  <testcase name="G3 - a worker released by an interrupt that needs 200 ms to finish is waited for and the helper does not throw" classname="com.example.TearDownKeyStateGuaranteesTest" time="0.282"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

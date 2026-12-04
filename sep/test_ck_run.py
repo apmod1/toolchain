@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+"""Offline test of runner/ck_run.py with a STUB in place of Gradle (CK_RUN_STUB), on a throw-away git repo and temp dirs.
+The stub records what the scratch tree looked like and writes a fake Gradle log and result XML containing leaks that the
+filter must remove. Nothing touches ~/agent-ws, the real manifests, the build disk or the CipherKey repository."""
+import json, os, subprocess, sys, tempfile, shutil, hashlib, glob
+
+SEP = os.path.dirname(os.path.abspath(__file__)); RUNNER = SEP + "/runner/ck_run.py"
+TMP = tempfile.mkdtemp(prefix="ckrun_test_"); REPO = TMP + "/repo"; WS = TMP + "/ws"; Mdir = TMP + "/M"; res = []
+os.makedirs(Mdir)
+
+def sh(*cmd, cwd=None, env=None): return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env=env)
+def wfile(base, rel, text="x\n"):
+    p = os.path.join(base, rel); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "w").write(text); return p
+def case(name, expect, got):
+    ok = expect == got; res.append(ok); print("%s  %-76s expect=%s got=%s" % ("PASS" if ok else "FAIL", name, expect, got))
+
+TS = "app/src/test/java/com/example"; MS = "app/src/main/java/com/example"
+os.makedirs(REPO); sh("git", "init", "-q", cwd=REPO); sh("git", "config", "user.email", "t@t", cwd=REPO); sh("git", "config", "user.name", "t", cwd=REPO)
+for rel in ("build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradlew", "app/build.gradle.kts", MS + "/A.kt", TS + "/T.kt",
+            TS + "/CipherKeyImeServiceTest.kt", "docs/History.md", "README.md"):
+    wfile(REPO, rel, "// %s\n" % rel)
+MUT = MS + "/Mut.kt"; OTH = MS + "/Other.kt"
+wfile(REPO, MUT, "fun f() = 1\nval dup = 2\nval dup2 = 2\nfun g() = 1 + 1\n"); wfile(REPO, OTH, "class Other\nval k = 5\nval aaa = 1\n")
+sh("git", "add", "-A", cwd=REPO); sh("git", "commit", "-qm", "base", cwd=REPO); REV = sh("git", "rev-parse", "HEAD", cwd=REPO).stdout.strip()
+
+def roles(ws):
+    def r(name, wr, deny, ap):
+        return {"workspace": ws + "/" + name, "archive_paths": ap, "tools": ["Read"], "read_roots": [ws + "/" + name], "write_roots": [ws + "/" + name + "/" + x for x in wr],
+                "deny": [ws + "/" + name + "/" + x for x in deny], "deny_write": [], "bash_forms": []}
+    B = ["build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradlew", "app/build.gradle.kts"]
+    return {"roles": {"ck-test": r("ck-test", ["app/src/test"], [TS + "/CipherKeyImeServiceTest.kt"], ["app/src/test"] + B), "ck-code": r("ck-code", ["app/src/main"], ["app/src/test"], ["app/src/main"] + B),
+                      "ck-mutant": r("ck-mutant", ["mutants/MUTANTS.json"], ["app/src/test"], ["app/src/main"] + B),
+                      "ck-spec": r("ck-spec", ["spec/SPEC_FOR_AGENTS.md"], [], ["app/src/main"] + B)}}
+CFG = TMP + "/roles.json"; json.dump(roles(WS), open(CFG, "w"))
+
+# the stub: records the scratch tree, writes a fake log and fake result XML with leaks the filter must remove
+STUB = TMP + "/stub.py"
+STUB_SRC = r"""#!/usr/bin/env python3
+import sys, os, json
+role, cmd, cls, scratch, M = sys.argv[1:6]
+name = os.path.basename(scratch); rec = {"role": role, "cmd": cmd, "cls": cls}
+rec["files"] = sorted(os.path.relpath(os.path.join(a, f), scratch) for a, _, fs in os.walk(scratch) for f in fs)
+tpath = os.path.join(scratch, "@TS@/T.kt")
+rec["T"] = open(tpath).read() if os.path.exists(tpath) else None
+mp = os.path.join(scratch, "@MS@/Mut.kt"); rec["Mut"] = open(mp).read() if os.path.exists(mp) else None
+rec["build"] = open(os.path.join(scratch, "app/build.gradle.kts")).read()
+json.dump(rec, open(os.environ["STUB_RECORD"], "w"))
+mode = os.environ.get("STUB_MODE", "fail")
+log = []
+if mode == "fail":
+    log += ["e: file://" + scratch + "/@TS@/T.kt:12:5 Cannot access 'secretField': it is private in 'SecureVaultRepository'",
+            "e: file://" + scratch + "/@MS@/A.kt:3:1 production problem mentionsPrivateName",
+            "e: " + scratch + "/@TS@/T.kt:20:1 Unresolved reference 'foo'", "BUILD FAILED in 3s"]
+else:
+    log += ["BUILD SUCCESSFUL in 3s"]
+logname = ("compile-" if cmd == "compile" else "build-") + name + ".log"
+open(os.path.join(M, logname), "w").write("\n".join(log) + "\n")
+if role == "ck-mutant" and mode == "fail":     # the production diagnostic comes after the leaky test diagnostics already in the log
+    open(os.path.join(M, "compile-" + name + ".log"), "a").write("e: file://" + scratch + "/@MS@/A.kt:3:1 main-source error\n")
+if role == "ck-code" and mode == "fail":
+    open(os.path.join(M, "compile-" + name + ".log"), "w").write("e: file://" + scratch + "/@MS@/A.kt:3:1 main-source error\nBUILD FAILED\n")
+if cmd != "compile":
+    d = os.path.join(M, "results", name); os.makedirs(d, exist_ok=True)
+    xml = '<?xml version="1.0"?><testsuite name="com.example.T" tests="2" failures="FAILS">' \
+          '<testcase name="passes" classname="com.example.T" time="0.1"/>' \
+          '<testcase name="breaks" classname="com.example.T" time="0.1"><failure message="expected:&lt;1&gt; but was:&lt;2&gt;" type="java.lang.AssertionError">' \
+          'java.lang.AssertionError: expected:&lt;1&gt; but was:&lt;2&gt;\n' \
+          '\tat com.example.SecureVaultRepository.privateWork(SecureVaultRepository.kt:777)\n' \
+          '\tat com.example.T.breaks(T.kt:42)\n' \
+          '\tat org.junit.Assert.fail(Assert.java:89)\n' \
+          'Caused by: java.lang.IllegalStateException: Failed to persist telemetry\n' \
+          '\tat com.example.StrongBoxKeyStoreManager.recordProtectionStatus(StrongBoxKeyStoreManager.kt:401)\n' \
+          '</failure><system-out>SECRET-PRODUCTION-LOG-LINE</system-out></testcase></testsuite>'
+    open(d + "/TEST-com.example.T.xml", "w").write(xml.replace("FAILS", "1" if mode == "fail" else "0"))
+sys.exit(1 if mode == "fail" else 0)
+"""
+open(STUB, "w").write(STUB_SRC.replace("@TS@", TS).replace("@MS@", MS))
+os.chmod(STUB, 0o755)
+
+ENV0 = dict(os.environ, SEP_ROLES=CFG, SEP_GIT_DIR=REPO + "/.git", SEP_MANIFESTS=TMP + "/manifests", SEP_COLLECTED=TMP + "/collected", SEP_WS_ANY_DEST="1",
+            CK_RUN_M=Mdir, CK_RUN_RUNS=TMP + "/runs", CK_RUN_STUB=STUB, STUB_RECORD=TMP + "/record.json", PYTHONDONTWRITEBYTECODE="1")
+def tool(*a, **kw): return sh(sys.executable, SEP + "/sb_ws.py", *a, env=ENV0)
+def run(*a, mode="fail"): return sh(sys.executable, RUNNER, *a, env=dict(ENV0, STUB_MODE=mode))
+for r in ("ck-test", "ck-code", "ck-spec", "ck-mutant"): assert tool("build", r, "--rev", REV).returncode == 0
+
+def tree_hash(d): return hashlib.sha256(json.dumps(sorted((os.path.relpath(os.path.join(a, f), d), hashlib.sha256(open(os.path.join(a, f), "rb").read()).hexdigest()) for a, _, fs in os.walk(d) for f in fs)).encode()).hexdigest()
+head0 = sh("git", "rev-parse", "HEAD", cwd=REPO).stdout; refs0 = sh("git", "for-each-ref", cwd=REPO).stdout; ws0 = tree_hash(WS + "/ck-test")
+
+# --- argument validation
+for args, name in ((["ck-test", "test", "A.B"], "class with a dot"), (["ck-test", "test", "A B"], "class with a space"), (["ck-test", "test"], "test without a class"),
+                   (["ck-test", "test", "../x"], "class '../x'"), (["ck-code", "test", "T"], "ck-code test"), (["ck-spec", "compile"], "ck-spec"), (["ck-test", "compile", "x"], "compile with an extra arg"),
+                   (["nobody", "compile"], "unknown role"), ([], "no args"), (["ck-test", "mutate", "T"], "mutate")):
+    case("refused: %s" % name, "2", str(run(*args).returncode))
+
+# --- ck-test: the agent's change is overlaid, rejected changes are not
+wfile(WS + "/ck-test", TS + "/T.kt", "// agent edit\nclass T\n"); wfile(WS + "/ck-test", TS + "/New.kt", "class New\n")
+open(WS + "/ck-test/app/build.gradle.kts", "a").write("// tamper\n"); open(WS + "/ck-test/" + TS + "/CipherKeyImeServiceTest.kt", "a").write("// tamper\n")
+p = run("ck-test", "test", "T"); rec = json.load(open(TMP + "/record.json")); out = p.stdout
+case("ck-test: build failed -> exit 1", "1", str(p.returncode))
+case("scratch tree holds the production code", "yes", "yes" if MS + "/A.kt" in rec["files"] else "no")
+case("scratch tree has no .git", "yes", "yes" if not any(f.startswith(".git") for f in rec["files"]) else "no")
+case("the agent's accepted edit is in the scratch tree", "yes", "yes" if rec["T"] and "agent edit" in rec["T"] and TS + "/New.kt" in rec["files"] else "no")
+case("a tampered build file is NOT applied (scratch has the git version)", "yes", "yes" if "tamper" not in rec["build"] else "no")
+case("a tampered reserved test file is NOT applied", "yes", "yes" if "tamper" not in open(TMP + "/record.json").read() and TS + "/CipherKeyImeServiceTest.kt" in rec["files"] else "no")
+case("the output names the 2 rejected changes", "2", str(out.count("  rejected: ")))
+case("output: test-file diagnostic is shown, private member masked", "yes", "yes" if "app/src/test/java/com/example/T.kt:12:5 member is not accessible" in out else "no")
+case("output: unresolved reference in a test file is shown as is", "yes", "yes" if "Unresolved reference 'foo'" in out else "no")
+for leak in ("secretField", "SecureVaultRepository", "StrongBoxKeyStoreManager", "A.kt", "mentionsPrivateName", "SECRET-PRODUCTION-LOG-LINE", "777", ":401", "Assert.java", "scratch", "ckrun-"):
+    case("output has no leak: %s" % leak, "absent", "absent" if leak not in out else "LEAKED")
+case("output says 1 diagnostic in files you cannot see was omitted", "yes", "yes" if "1 diagnostic(s) in files you cannot see were omitted" in out else "no")
+case("output: failing test with its assertion message", "yes", "yes" if "FAIL T > breaks: expected:<1> but was:<2>" in out else "no")
+case("output: the test-file frame is kept", "yes", "yes" if "at T.kt:42" in out else "no")
+case("output: 3 frames from other files omitted", "yes", "yes" if "3 stack frame(s) in files you cannot see were omitted" in out else "no")
+case("output: cause message is kept (observable behaviour)", "yes", "yes" if "Caused by: java.lang.IllegalStateException: Failed to persist telemetry" in out else "no")
+case("output: counts", "yes", "yes" if "TESTS: run 2, failed 1, skipped 0" in out else "no")
+case("scratch tree is deleted afterwards", "none", "none" if not glob.glob(Mdir + "/ck-run/*") else "LEFT")
+case("no log or results folder left on the build disk", "none", "none" if not glob.glob(Mdir + "/compile-*.log") and not glob.glob(Mdir + "/build-*.log") and not glob.glob(Mdir + "/results/*") else "LEFT")
+rd = sorted(glob.glob(TMP + "/runs/ck-test-*")); case("raw run record saved outside the agent's reach", "yes", "yes" if rd and os.path.exists(rd[-1] + "/record.json") and glob.glob(rd[-1] + "/results/*.xml") else "no")
+case("the raw copy keeps the unfiltered XML (coordinator only)", "yes", "yes" if "SECRET-PRODUCTION-LOG-LINE" in open(glob.glob(rd[-1] + "/results/*.xml")[0]).read() else "no")
+case("the workspace was not modified by the run", "yes", "yes" if tree_hash(WS + "/ck-test") != ws0 else "no (only our own edits)")
+p = run("ck-test", "test", "T", mode="pass"); case("passing run -> exit 0", "0", str(p.returncode))
+case("passing run reports SUCCESSFUL", "yes", "yes" if "BUILD SUCCESSFUL" in p.stdout else "no")
+p = run("ck-test", "compile"); case("compile: failure shows only test-file diagnostics, no test counts", "yes", "yes" if "TESTS:" not in p.stdout and "A.kt" not in p.stdout and "app/src/test/java/com/example/T.kt:12:5" in p.stdout else "no")
+p = run("ck-test", "test-all", mode="pass"); case("test-all works", "0", str(p.returncode))
+# --- ck-code
+wfile(WS + "/ck-code", MS + "/B.kt", "class B\n"); wfile(WS + "/ck-code", TS + "/Evil.kt", "class Evil\n")
+p = run("ck-code", "compile"); rec = json.load(open(TMP + "/record.json"))
+case("ck-code: scratch tree has NO tests at all", "yes", "yes" if not any(f.startswith("app/src/test") for f in rec["files"]) else "no")
+case("ck-code: accepted production change applied, test file rejected", "yes", "yes" if MS + "/B.kt" in rec["files"] and "Evil.kt" not in "".join(rec["files"]) and "1 rejected" in p.stdout else "no")
+case("ck-code: main-source diagnostic is shown in full", "yes", "yes" if "app/src/main/java/com/example/A.kt:3:1" in p.stdout and "main-source error" in p.stdout else "no")
+# --- ck-mutant: check (no build) and compile (stub)
+MW = WS + "/ck-mutant"; MJ = MW + "/mutants/MUTANTS.json"
+def mk(i="M1", edits=None, **kw):
+    m = {"id": i, "description": "d", "expected_effect": "e", "edits": edits if edits is not None else [{"file": MUT, "old": "fun f() = 1", "new": "fun f() = 2"}]}; m.update(kw); return m
+def put(obj):
+    os.makedirs(os.path.dirname(MJ), exist_ok=True); open(MJ, "w").write(obj if isinstance(obj, str) else json.dumps(obj))
+def chk(obj, name, rc, *has, hasnt=()):
+    put(obj); p = run("ck-mutant", "check", mode="pass"); o = p.stdout
+    case("check: %s -> exit %d" % (name, rc), str(rc), str(p.returncode))
+    for h in has: case("check: %s -> output has %r" % (name, h), "yes", "yes" if h in o else "no: " + o[-200:])
+    for h in hasnt: case("check: %s -> output lacks %r" % (name, h), "yes", "yes" if h not in o else "no")
+    return o
+for args, name in ((["ck-mutant"], "ck-mutant alone"), (["ck-mutant", "check", "x"], "check with an arg"), (["ck-mutant", "compile"], "compile without an id"), (["ck-mutant", "compile", "a-b"], "id with a dash"),
+                   (["ck-mutant", "compile", "a b"], "id with a space"), (["ck-mutant", "compile", "A" * 61], "id of 61 chars"), (["ck-mutant", "compile", "a", "b"], "two ids"), (["ck-mutant", "test-all"], "ck-mutant test-all"), (["ck-code", "check"], "ck-code check")):
+    case("refused: %s" % name, "2", str(run(*args).returncode))
+case("an id of 60 chars passes the argument rules (no file yet: exit 1, not 2)", "1", str(run("ck-mutant", "compile", "A" * 60, mode="pass").returncode))
+o = run("ck-mutant", "check", mode="pass").stdout
+case("check: no mutants file -> says so", "yes", "yes" if "CHECK FAILED: no mutants/MUTANTS.json" in o else "no")
+chk([mk()], "valid single mutant", 0, "  M1: OK", "CHECK OK: 1 mutant(s), 1 OK, 0 failed")
+chk([mk("M1"), mk("M2", [{"file": MUT, "old": "val dup = 2", "new": "val dup = 3"}, {"file": OTH, "old": "val k = 5", "new": "val k = 6"}])], "two valid mutants, one with two edits", 0, "  M1: OK", "  M2: OK", "2 OK, 0 failed")
+chk([mk("OK1"), mk("BAD1", [{"file": MUT, "old": "val dup", "new": "val x"}])], "one good, one non-unique anchor", 1, "  OK1: OK", "BAD1: FAILED: edit 1: old occurs 2 times in " + MUT, "1 OK, 1 failed")
+chk([mk(edits=[{"file": MUT, "old": "= 1", "new": "= 9"}])], "non-unique anchor '= 1'", 1, "occurs 2 times")
+chk([mk(edits=[{"file": OTH, "old": "aa", "new": "bb"}])], "an anchor that overlaps itself ('aa' in 'aaa') counts every position", 1, "occurs 2 times")
+chk([mk(edits=[{"file": MUT, "old": "fun h() = 1", "new": "fun h() = 2"}])], "anchor missing", 1, "occurs 0 times")
+chk([mk(edits=[{"file": MUT, "old": "fun f() = 1", "new": "fun f() = 2"}, {"file": MUT, "old": "fun f() = 2", "new": "fun f() = 3"}])], "second edit anchors on the first edit's result (unique in the original? no: absent)", 1, "occurs 0 times")
+chk([mk(edits=[{"file": MUT, "old": "val dup = 2", "new": "val dup2 = 2"}, {"file": MUT, "old": "val dup2 = 2", "new": "val z = 1"}])], "an earlier edit makes the next anchor ambiguous", 1, "after the earlier edits")
+chk([mk(edits=[{"file": "app/src/test/java/com/example/T.kt", "old": "// x", "new": "// y"}])], "edit in a test file", 1, "not inside app/src/main/")
+chk([mk(edits=[{"file": "app/build.gradle.kts", "old": "// x", "new": "// y"}])], "edit in a build file", 1, "not inside app/src/main/")
+chk([mk(edits=[{"file": "app/src/main/../test/java/com/example/T.kt", "old": "// x", "new": "// y"}])], "edit through '..' into tests", 1, "not inside app/src/main/")
+chk([mk(edits=[{"file": "/etc/passwd", "old": "root", "new": "r"}])], "absolute path", 1, "not inside app/src/main/")
+chk([mk(edits=[{"file": MS + "/Nope.kt", "old": "a", "new": "b"}])], "file not in the revision", 1, "does not exist at the revision")
+chk([mk(edits=[{"file": MS, "old": "a", "new": "b"}])], "a directory instead of a file", 1, "is not a regular file")
+chk([mk("D"), mk("D", [{"file": OTH, "old": "val k = 5", "new": "val k = 6"}]), mk("E")], "duplicate ids", 1, "  D: FAILED: duplicate id", "  E: OK", hasnt=("  D: OK",))
+chk("{not json", "malformed JSON", 1, "is not valid JSON"); chk("", "empty file", 1, "is not valid JSON"); chk("[]", "empty list", 1, "non-empty JSON list"); chk('{"id": "M1"}', "an object instead of a list", 1, "non-empty JSON list")
+chk(["x"], "mutant is not an object", 1, "mutant is not an object")
+bad = mk(); del bad["expected_effect"]; chk([bad], "missing expected_effect", 1, "keys must be exactly")
+chk([mk(extra="x")], "an extra key", 1, "keys must be exactly"); chk([mk("bad id")], "id with a space", 1, "id must match"); chk([mk("x" * 61)], "id of 61 chars", 1, "id must match"); chk([mk("x" * 60)], "id of 60 chars", 0, "OK")
+chk([mk(description="")], "empty description", 1, "non-empty strings"); chk([mk(expected_effect=5)], "expected_effect not a string", 1, "non-empty strings")
+chk([mk(edits=[])], "no edits", 1, "non-empty list"); chk([mk(edits="x")], "edits not a list", 1, "non-empty list")
+chk([mk(edits=[{"file": MUT, "old": "fun f() = 1"}])], "edit without new", 1, "exactly the string keys"); chk([mk(edits=[{"file": MUT, "old": "fun f() = 1", "new": 3}])], "new not a string", 1, "exactly the string keys")
+chk([mk(edits=[{"file": MUT, "old": "fun f() = 1", "new": "x", "more": 1}])], "extra edit key", 1, "exactly the string keys"); chk([mk(edits=["x"])], "edit not an object", 1, "exactly the string keys")
+chk([mk(edits=[{"file": MUT, "old": "", "new": "x"}])], "empty old", 1, "old is empty"); chk([mk(edits=[{"file": MUT, "old": "fun f() = 1", "new": "fun f() = 1"}])], "old equals new", 1, "no change")
+# the workspace copy of a production file is NOT what anchors are checked against (git is)
+wfile(MW, MUT, "fun f() = 1\nfun f() = 1\n")
+chk([mk()], "anchor is unique in git but doubled in the workspace copy (the workspace is ignored)", 0, "  M1: OK")
+os.remove(MW + "/" + MUT)
+wfile(MW, OTH, "totally different\n"); chk([mk(edits=[{"file": OTH, "old": "val k = 5", "new": "val k = 6"}])], "anchor exists in git, workspace copy was rewritten (ignored)", 0, "  M1: OK"); os.remove(MW + "/" + OTH)
+# other workspace changes are rejected and ignored; check never builds
+o = chk([mk()], "a tampered production file and a stray file are rejected", 0, "OK")
+wfile(MW, "stray.txt", "x\n"); open(MW + "/app/build.gradle.kts", "a").write("// tamper\n")
+o = chk([mk()], "rejected workspace changes are counted", 0, "2 rejected workspace change(s) ignored")
+case("check never starts the build (no run record with a scratch tree)", "none", "none" if not glob.glob(TMP + "/runs/ck-mutant-M*") else "BUILD RAN")
+os.remove(MW + "/stray.txt"); open(MW + "/app/build.gradle.kts", "w").write("// app/build.gradle.kts\n")
+# the MUTANTS.json symlink is not accepted
+os.remove(MJ); os.symlink(TMP + "/roles.json", MJ); o = run("ck-mutant", "check", mode="pass").stdout
+case("check: MUTANTS.json as a symlink is not accepted", "yes", "yes" if "CHECK FAILED: no mutants/MUTANTS.json" in o else "no"); os.remove(MJ)
+# compile
+put([mk("C1"), mk("C2", [{"file": MUT, "old": "val dup = 2", "new": "val dup = 3"}, {"file": MUT, "old": "fun g() = 1 + 1", "new": "fun g() = 0"}]), mk("BAD", [{"file": MUT, "old": "nope", "new": "x"}])])
+p = run("ck-mutant", "compile", "C2", mode="pass"); rec = json.load(open(TMP + "/record.json")); out = p.stdout
+case("compile: passing mutant -> exit 0 and SUCCESSFUL", "yes", "yes" if p.returncode == 0 and "BUILD SUCCESSFUL" in out else "no")
+case("compile: the stub got role ck-mutant, cmd compile and the mutant id", "yes", "yes" if (rec["role"], rec["cmd"], rec["cls"]) == ("ck-mutant", "compile", "C2") else "no")
+case("compile: both edits of the mutant are in the scratch tree, nothing else changed", "yes", "yes" if rec["Mut"] == "fun f() = 1\nval dup = 3\nval dup2 = 2\nfun g() = 0\n" else "no: %r" % rec["Mut"])
+case("compile: the other mutant's edit is not applied", "yes", "yes" if "fun f() = 2" not in rec["Mut"] else "no")
+case("compile: scratch tree holds production and no test file", "yes", "yes" if MS + "/A.kt" in rec["files"] and not any(f.startswith("app/src/test") for f in rec["files"]) else "no")
+case("compile: scratch tree has no .git and no workspace files", "yes", "yes" if not any(f.startswith(".git") or f.startswith("mutants") for f in rec["files"]) else "no")
+case("compile: the workspace's own changes (tamper, stray) are not overlaid", "yes", "yes" if "tamper" not in rec["build"] else "no")
+p = run("ck-mutant", "compile", "C1"); rec = json.load(open(TMP + "/record.json")); out = p.stdout
+case("compile: failing build -> exit 1 and FAILED", "yes", "yes" if p.returncode == 1 and "BUILD FAILED" in out else "no")
+case("compile: the production diagnostic is shown in full", "yes", "yes" if "app/src/main/java/com/example/A.kt:3:1 main-source error" in out else "no")
+case("compile: the test diagnostic is omitted and counted", "yes", "yes" if "diagnostic(s) in files you cannot see were omitted" in out else "no")
+for leak in ("secretField", "T.kt", "app/src/test", "Unresolved reference", "TESTS:", "SECRET-PRODUCTION-LOG-LINE", "Assert.java", "scratch", "ckrun-", "private", "not accessible", "rejected:"):
+    case("compile output has no test content: %s" % leak, "absent", "absent" if leak not in out else "LEAKED")
+case("compile: output is only the header, BUILD line, diagnostics, omitted note", "yes", "yes" if all(l.startswith(("RUNNER", "BUILD", "  ")) for l in out.splitlines()) else "no")
+case("compile: scratch tree deleted afterwards", "none", "none" if not glob.glob(Mdir + "/ck-run/*") else "LEFT")
+case("compile: nothing left on the build disk", "none", "none" if not glob.glob(Mdir + "/compile-*.log") and not glob.glob(Mdir + "/build-*.log") and not glob.glob(Mdir + "/results/*") else "LEFT")
+case("compile: a raw record is kept outside the agent's reach", "yes", "yes" if glob.glob(TMP + "/runs/ck-mutant-C1-*/record.json") else "no")
+rec0 = open(TMP + "/record.json").read(); p = run("ck-mutant", "compile", "BAD", mode="pass")
+case("compile: an invalid mutant is refused without a build", "yes", "yes" if p.returncode == 1 and "COMPILE REFUSED" in p.stdout and "occurs 0 times" in p.stdout and open(TMP + "/record.json").read() == rec0 else "no")
+p = run("ck-mutant", "compile", "Nope", mode="pass"); case("compile: an unknown id is refused", "yes", "yes" if p.returncode == 1 and "no mutant with id Nope" in p.stdout else "no")
+put("{broken"); p = run("ck-mutant", "compile", "C1", mode="pass"); case("compile: malformed file is refused", "yes", "yes" if p.returncode == 1 and "not valid JSON" in p.stdout else "no")
+os.remove(MJ); p = run("ck-mutant", "compile", "C1", mode="pass"); case("compile: no mutants file is refused", "yes", "yes" if p.returncode == 1 and "CHECK FAILED" in p.stdout else "no")
+# --- nothing written in the repository
+case("repository HEAD unchanged", "yes", "yes" if sh("git", "rev-parse", "HEAD", cwd=REPO).stdout == head0 else "no")
+case("repository refs unchanged", "yes", "yes" if sh("git", "for-each-ref", cwd=REPO).stdout == refs0 else "no")
+case("repository working tree clean", "0", str(len(sh("git", "status", "--porcelain", cwd=REPO).stdout.splitlines())))
+# --- the real Gradle commands (no build is run)
+sys.path.insert(0, SEP + "/runner"); sys.path.insert(0, SEP); os.environ.update({"CK_RUN_STUB": ""}); del os.environ["CK_RUN_STUB"]
+import importlib; ck = importlib.import_module("ck_run")
+T_ = os.path.expanduser("~/toolchain")
+case("ck-test compile -> sb_compile_tests.sh", "yes", "yes" if ck.script_for("ck-test", "compile", None, "/s")[0] == T_ + "/sb_compile_tests.sh" else "no")
+case("ck-test test X -> sb_build.sh --tests com.example.X", "yes", "yes" if ck.script_for("ck-test", "test", "X", "/s") == [T_ + "/sb_build.sh", "/s", "--tests", "com.example.X"] else "no")
+case("ck-test test-all -> sb_build.sh with no filter", "yes", "yes" if ck.script_for("ck-test", "test-all", None, "/s") == [T_ + "/sb_build.sh", "/s"] else "no")
+case("ck-mutant compile -> sb_compile.sh (main only)", "yes", "yes" if ck.script_for("ck-mutant", "compile", "M1", "/s") == [T_ + "/sb_compile.sh", "/s"] else "no")
+case("ck-code compile -> sb_compile.sh (main only)", "yes", "yes" if ck.script_for("ck-code", "compile", None, "/s")[0] == T_ + "/sb_compile.sh" else "no")
+print("TOTAL passed %d / %d" % (sum(res), len(res))); shutil.rmtree(TMP, ignore_errors=True); sys.exit(0 if all(res) else 1)

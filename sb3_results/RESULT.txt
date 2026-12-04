@@ -1,0 +1,9 @@
+file restored: True
+('C0_control', 0, [], False, False, False, False)
+('R1_check_removed', 1, ['a bucket id ending in _g digits is refused at every generation', 'seal and unseal refuse such an id too and the shorter bucket is not touched', 'read and cleanup paths never throw for such an id', 'a bucket id ending in _g digits is refused at generation 0 and creates nothing'], False, False, False, False)
+('R2_only_above_gen0', 1, ['seal and unseal refuse such an id too and the shorter bucket is not touched', 'read and cleanup paths never throw for such an id', 'a bucket id ending in _g digits is refused at generation 0 and creates nothing'], False, False, False, False)
+('R3_only_at_gen0', 1, ['a bucket id ending in _g digits is refused at every generation'], False, False, False, False)
+('R4_overbroad_contains_g', 1, ['every id the repository produces, and ids that only look similar, are still accepted'], False, False, False, False)
+('R5_no_end_anchor', 1, ['every id the repository produces, and ids that only look similar, are still accepted'], False, False, False, False)
+('R6_misses_empty_prefix', 1, ['a bucket id ending in _g digits is refused at every generation', 'a bucket id ending in _g digits is refused at generation 0 and creates nothing'], False, False, False, False)
+DONE

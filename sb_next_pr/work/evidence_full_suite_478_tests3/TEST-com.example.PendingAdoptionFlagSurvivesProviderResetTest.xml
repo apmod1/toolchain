@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.PendingAdoptionFlagSurvivesProviderResetTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:06:07.511Z" hostname="Ubuntu" time="0.166">
+  <properties/>
+  <testcase name="a failed adoption commit followed by tearDownKeyState leaves the next seal under a planted adopted key without a commit" classname="com.example.PendingAdoptionFlagSurvivesProviderResetTest" time="0.051"/>
+  <testcase name="a failed adoption commit followed by a fake KeyStore reset makes the next seal under a planted adopted key commit" classname="com.example.PendingAdoptionFlagSurvivesProviderResetTest" time="0.107"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

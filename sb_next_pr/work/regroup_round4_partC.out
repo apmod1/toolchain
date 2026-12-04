@@ -1,0 +1,6 @@
+records 65 | Part C: 24
+groups (1 killed by VaultStatusFlowKeyAbsenceTest, 2 only other targeted, 3 only full suite, 4 survived): {1: 18, 2: 4, 3: 2, 4: 0} sum 24
+group 1 : R01_status_prepares_key R02_status_prepares_when_unconfigured R03_configured_requires_key R04_level_unknown_when_unconfigured R05_wipe_skips_key_deletion R06_wipe_prepares_key_after R08_init_warms_key R09_init_sweeps_keys_on_empty_store R10_public_level_prepares R12_status_drops_stale_key_when_unconfigured S01_inspect_creates_key S02_level_getter_prepares S03_unlocked_getter_prepares S04_warning_getter_prepares S05_absent_reads_unverifiable S08_inspect_discards_unadopted S09_wipe_keeps_wrapping_key S10_wipe_recreates_key
+group 2 : R07_wipe_deletes_keys_first S06_inspect_deletes_legacy S07_inspect_adopts S11_no_absent_guard_in_status
+group 3 : R11_creation_discards_checked_key S12_discard_ignores_marker
+group 4 : 

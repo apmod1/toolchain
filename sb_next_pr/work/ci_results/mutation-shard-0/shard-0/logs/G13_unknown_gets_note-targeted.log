@@ -1,0 +1,107 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.3.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Calculating task graph as configuration cache cannot be reused because the file system entry '../../../.config/.android/cache' has been created.
+> Task :app:preBuild UP-TO-DATE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:cleanTestDebugUnitTest
+> Task :app:kspDebugKotlin SKIPPED
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:generateDebugRFile UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugUnitTestManifest UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:packageDebugUnitTestForUnitTest UP-TO-DATE
+> Task :app:generateDebugUnitTestConfig UP-TO-DATE
+> Task :app:compileDebugKotlin
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:kspDebugUnitTestKotlin SKIPPED
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:compileDebugUnitTestKotlin UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+KeyInspectionConcurrencyTest > B4 - a getter racing deleteKeysExcept returns one of the two valid answers, present or absent FAILED
+    java.lang.AssertionError at KeyInspectionConcurrencyTest.kt:268
+
+KeyInspectionGapTest > with no key and unreadable status preferences the getters still report UNKNOWN, false and null FAILED
+    java.lang.AssertionError at KeyInspectionGapTest.kt:246
+
+KeyInspectionGapTest > prepareWrappingKey returns UNVERIFIABLE when key generation fails, leaves no key, and the getters then read as absent FAILED
+    java.lang.AssertionError at KeyInspectionGapTest.kt:190
+
+KeyInspectionOneUnitTest > getKeyProtectionWarning - deleteKeysExcept waits while the getter is mid-read of the preferences FAILED
+    java.lang.AssertionError at KeyInspectionOneUnitTest.kt:135
+
+KeyInspectionOneUnitTest > getKeyProtectionWarning - deleteKeysExcept waits while the getter is mid-lookup of the KeyInfo FAILED
+    java.lang.AssertionError at KeyInspectionOneUnitTest.kt:135
+
+KeyProtectionTruthfulnessTest > a key that cannot be created is reported as unverifiable, not as software FAILED
+    java.lang.AssertionError at KeyProtectionTruthfulnessTest.kt:187
+
+ProtectionStatusCommitFailureTest > a failed commit leaves no unpersisted claim in memory - same process, manager state with stored preferences empty FAILED
+    java.lang.AssertionError at ProtectionStatusCommitFailureTest.kt:155
+
+RateLimitLastStepGuardTest > T-step4 - same process and after a restart - a total generation failure writes nothing to the status preferences and surfaces the failure FAILED
+    java.lang.AssertionError at RateLimitLastStepGuardTest.kt:61
+
+RateLimitLastStepGuardTest > T-step4 - same process and after a restart - a rate-limit key made at the last step never records or touches the status preferences FAILED
+    java.lang.AssertionError at RateLimitLastStepGuardTest.kt:61
+
+ReadOnlyKeyInspectionTest > A2 - after discardUnadoptedWrappingKey the same manager reports the absent defaults FAILED
+    java.lang.AssertionError at ReadOnlyKeyInspectionTest.kt:150
+
+ReadOnlyKeyInspectionTest > A1 - with no key the getters over the real preferences leave stale metadata exactly as it was FAILED
+    java.lang.AssertionError at ReadOnlyKeyInspectionTest.kt:128
+
+ReadOnlyKeyInspectionTest > A5 - after a restart - metadata that survived a failed clear is not reported as the properties of a key that is gone FAILED
+    java.lang.AssertionError at ReadOnlyKeyInspectionTest.kt:367
+
+ReadOnlyKeyInspectionTest > A2 - after deleteKeysExcept the same manager reports the absent defaults FAILED
+    java.lang.AssertionError at ReadOnlyKeyInspectionTest.kt:150
+
+ReadOnlyKeyInspectionTest > T-twomanagers - two managers over one Context see each other's metadata writes through the getters immediately FAILED
+    java.lang.AssertionError at ReadOnlyKeyInspectionTest.kt:411
+
+ReadOnlyKeyInspectionTest > A5 - same process - metadata that survived a failed clear is not reported as the properties of a key that is gone FAILED
+    java.lang.AssertionError at ReadOnlyKeyInspectionTest.kt:354
+
+ReadOnlyKeyInspectionTest > A1 - with no key the getters report UNKNOWN false null and change nothing, whatever stale metadata is stored FAILED
+    java.lang.AssertionError at ReadOnlyKeyInspectionTest.kt:112
+
+198 tests completed, 16 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/CipherKey1/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1m 3s
+31 actionable tasks: 5 executed, 26 up-to-date
+Configuration cache entry stored.

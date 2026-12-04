@@ -1,0 +1,130 @@
+package com.example
+
+import android.content.Context
+import com.example.crypto.StrongBoxKeyStoreManager
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+
+/**
+ * Helpers for the deterministic concurrency tests. Nothing here sleeps to synchronise: threads are ordered with latches,
+ * and "has it parked" is answered by polling [Thread.getState]. Every wait is bounded, and every gate has a timeout so a
+ * forgotten gate can never hang the suite.
+ */
+internal object ConcurrencyTestKit {
+
+    const val WAIT_MILLIS = 10_000L
+    const val POLL_BOUND_MILLIS = 3_000L
+    const val JOIN_MILLIS = 1_000L
+
+    /** A closed gate. Threads that [pass] it park until [open] is called (or the bound runs out). */
+    class Gate {
+        private val reachedLatch = CountDownLatch(1)
+        private val openLatch = CountDownLatch(1)
+
+        /** Called by the thread that is to be held: announces arrival, then parks until the gate opens. */
+        fun pass() {
+            reachedLatch.countDown()
+            openLatch.await(WAIT_MILLIS, TimeUnit.MILLISECONDS)
+        }
+
+        /** Waits (bounded) until a thread has arrived at the gate. */
+        fun awaitReached(): Boolean = reachedLatch.await(WAIT_MILLIS, TimeUnit.MILLISECONDS)
+
+        /**
+         * Polls (bounded) until a thread has arrived at the gate or [worker] has finished, for tests that treat "the worker
+         * ran to its end without arriving" as an answer. Returns whether the gate was reached.
+         */
+        fun awaitReachedOrFinished(worker: Worker<*>): Boolean {
+            val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(WAIT_MILLIS)
+            while (!reached && !worker.finished && System.nanoTime() < deadline) {
+                java.util.concurrent.locks.LockSupport.parkNanos(200_000L)
+            }
+            return reached
+        }
+
+        val reached: Boolean get() = reachedLatch.count == 0L
+
+        fun open() = openLatch.countDown()
+    }
+
+    /** A thread that records what its body returned or threw. */
+    class Worker<T>(name: String, body: () -> T) {
+        private val outcome = AtomicReference<Result<T>?>(null)
+        val thread: Thread = Thread({ outcome.set(runCatching(body)) }, name).apply { isDaemon = true }
+
+        fun start(): Worker<T> = apply { thread.start() }
+
+        val finished: Boolean get() = outcome.get() != null
+
+        /** Joins (bounded) and returns the outcome; null if the thread did not finish in time (it is then interrupted). */
+        fun join(millis: Long = WAIT_MILLIS): Result<T>? {
+            thread.join(millis)
+            if (thread.isAlive) {
+                thread.interrupt()
+                return null
+            }
+            return outcome.get()
+        }
+
+        fun interruptIfAlive() {
+            if (thread.isAlive) thread.interrupt()
+        }
+    }
+
+    /**
+     * Polls until [thread] is in one of [states] or has terminated, for at most [POLL_BOUND_MILLIS].
+     * Returns the state that ended the wait, or the last state seen when the bound ran out.
+     */
+    fun awaitParkedOrDone(thread: Thread, states: Set<Thread.State> = setOf(Thread.State.BLOCKED)): Thread.State {
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(POLL_BOUND_MILLIS)
+        var state = thread.state
+        while (state !in states && state != Thread.State.TERMINATED && System.nanoTime() < deadline) {
+            Thread.onSpinWait()
+            java.util.concurrent.locks.LockSupport.parkNanos(200_000L)
+            state = thread.state
+        }
+        return state
+    }
+
+    /**
+     * The one shared teardown for tests that create a wrapping key through the manager, inject a status commit failure or
+     * start workers. In this order:
+     *  1. opens every gate in [gates] and runs [openOthers] (for the latches and parks the class owns);
+     *  2. interrupts every worker in [workers];
+     *  3. joins every worker for at most [JOIN_MILLIS] each;
+     *  4. if a worker is still alive, throws an AssertionError naming it (step 5 is then skipped, because it could block
+     *     behind the parked worker);
+     *  5. deletes the wrapping key and its metadata through a plain manager over [context]
+     *     (deleteKeysExcept(emptySet(), emptySet())). That call clears the manager's process-wide pending-adoption state
+     *     only once the wrapping key is gone afterwards; nothing else in this helper touches that state;
+     *  6. reinstalls the fake AndroidKeyStore provider, which clears the fake KeyStore entries and the behaviour config.
+     * Step 6 always runs. A failure of step 1 to 5 is thrown after it, so JUnit reports it next to a failure of the test.
+     */
+    fun tearDownKeyState(
+        context: Context,
+        gates: Collection<Gate> = emptyList(),
+        workers: Collection<Worker<*>> = emptyList(),
+        openOthers: () -> Unit = {}
+    ) {
+        var failure: Throwable? = null
+        try {
+            try {
+                gates.forEach { it.open() }
+                openOthers()
+                workers.forEach { it.interruptIfAlive() }
+                workers.forEach { it.thread.join(JOIN_MILLIS) }
+                val alive = workers.filter { it.thread.isAlive }
+                if (alive.isNotEmpty()) {
+                    throw AssertionError("worker(s) still alive after the teardown join: " + alive.joinToString { it.thread.name })
+                }
+                StrongBoxKeyStoreManager(context).deleteKeysExcept(emptySet(), emptySet())
+            } catch (t: Throwable) {
+                failure = t
+            }
+        } finally {
+            RobolectricSecurityTestSupport.installTestAndroidKeyStoreProvider()
+        }
+        failure?.let { throw it }
+    }
+}

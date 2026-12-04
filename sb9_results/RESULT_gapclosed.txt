@@ -1,0 +1,6 @@
+file restored: True
+('C0_control', 0, [], False, False, False, False)
+('Y11_step1_records_for_rate_limit_keys', 1, ['rate-limit keys never touch the metadata at step 1, so a failing commit does not affect them'], False, False, False, False)
+('Y11b_step2_records_for_rate_limit_keys', 1, ['rate-limit keys never touch the metadata at step 2'], False, False, False, False)
+('Y11c_step3_records_for_rate_limit_keys', 1, ['rate-limit keys never touch the metadata at step 3'], False, False, False, False)
+DONE

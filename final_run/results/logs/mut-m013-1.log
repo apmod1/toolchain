@@ -1,0 +1,25 @@
+    java.lang.AssertionError at ForeignThrottleAcrossWipeTest.kt:177
+
+ForeignThrottleAcrossWipeTest > F3 - a key-deletion failure after the carry leaves the carried throttle durable and enforced after a restart FAILED
+    java.lang.AssertionError at ForeignThrottleAcrossWipeTest.kt:279
+
+ForeignThrottleAcrossWipeTest > F3 - repeating the create-and-wipe sequence never resets the foreign counter FAILED
+    java.lang.AssertionError at ForeignThrottleAcrossWipeTest.kt:131
+
+28 tests completed, 5 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/vboxuser/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1m 57s
+32 actionable tasks: 5 executed, 27 up-to-date
+Configuration cache entry reused.
+EXIT=1

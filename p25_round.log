@@ -1,0 +1,13 @@
+fixed#1: tests=16 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+fixed#2: tests=16 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+fixed#3: tests=16 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+S1#1: tests=16 failing=1 ['AUTH-LOCK unlock - a lock after the derived keys are regis'] (compile_error=False) | restored=yes residue=none cached=False
+V1#1: tests=16 failing=1 ['AUTH-LOCK unlock - a lock with a WRONG password still coun'] (compile_error=False) | restored=yes residue=none cached=False
+L1#1: tests=16 failing=1 ['AUTH-LOCK unlock - a verified password with a mismatched u'] (compile_error=False) | restored=yes residue=none cached=False
+S2#1: tests=16 failing=2 ['AUTH-LOCK decrypt CK2 - a lock before the unseal does not ', 'AUTH-LOCK decrypt CK2 - a lock after the derived keys are '] (compile_error=False) | restored=yes residue=none cached=False
+V2#1: tests=16 failing=1 ['AUTH-LOCK decrypt CK2 - a lock with a WRONG password still'] (compile_error=False) | restored=yes residue=none cached=False
+L2#1: tests=16 failing=1 ['AUTH-LOCK decrypt CK2 - a verified password with a mismatc'] (compile_error=False) | restored=yes residue=none cached=False
+S3#1: tests=16 failing=1 ['AUTH-LOCK decrypt CK1 - a lock after the derived keys are '] (compile_error=False) | restored=yes residue=none cached=False
+V3#1: tests=16 failing=1 ['AUTH-LOCK decrypt CK1 - a lock with a WRONG password still'] (compile_error=False) | restored=yes residue=none cached=False
+L3#1: tests=16 failing=1 ['AUTH-LOCK decrypt CK1 - a verified password with a mismatc'] (compile_error=False) | restored=yes residue=none cached=False
+round exit 0

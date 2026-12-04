@@ -1,0 +1,25 @@
+    java.lang.AssertionError at VaultCreationKeyPolicyTest.kt:128
+
+VaultCreationKeyPolicyTest > the wrapping key is checked on its own - an unverifiable wrapping key is refused even when the new vault's keys are hardware FAILED
+    java.lang.AssertionError at VaultCreationKeyPolicyTest.kt:227
+
+VaultCreationKeyPolicyTest > a new vault on a platform that cannot tell the security level is refused as unverifiable, not as software FAILED
+    java.lang.AssertionError at VaultCreationKeyPolicyTest.kt:242
+
+36 tests completed, 9 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/vboxuser/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1m 46s
+32 actionable tasks: 5 executed, 27 up-to-date
+Configuration cache entry reused.
+EXIT=1

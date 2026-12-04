@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.KeyGenInvalidParamsFallbackTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-02T01:39:31.573Z" hostname="Ubuntu" time="0.382">
+  <properties/>
+  <testcase name="step 2 - a bound TEE spec rejected with InvalidAlgorithmParameterException falls on to an unbound key and says so" classname="com.example.KeyGenInvalidParamsFallbackTest" time="0.045"/>
+  <testcase name="step 1 - a StrongBox spec rejected with InvalidAlgorithmParameterException falls back to a bound TEE key" classname="com.example.KeyGenInvalidParamsFallbackTest" time="0.044"/>
+  <testcase name="pin - an unrelated runtime failure at step 1 is not swallowed and creates no key" classname="com.example.KeyGenInvalidParamsFallbackTest" time="0.038"/>
+  <testcase name="pin - an unrelated runtime failure at step 2 is not swallowed and creates no key" classname="com.example.KeyGenInvalidParamsFallbackTest" time="0.036"/>
+  <testcase name="a binding rejected with InvalidAlgorithmParameterException everywhere ends in an unbound StrongBox key with a warning" classname="com.example.KeyGenInvalidParamsFallbackTest" time="0.036"/>
+  <testcase name="rate-limit keys use the same chain and also fall through" classname="com.example.KeyGenInvalidParamsFallbackTest" time="0.042"/>
+  <testcase name="control - StrongBoxUnavailableException still falls back to a bound TEE key" classname="com.example.KeyGenInvalidParamsFallbackTest" time="0.039"/>
+  <testcase name="control - with nothing failing, step 1 makes a StrongBox key bound to the unlocked device" classname="com.example.KeyGenInvalidParamsFallbackTest" time="0.04"/>
+  <testcase name="the last step is final - when every spec is rejected the failure is thrown and nothing is created" classname="com.example.KeyGenInvalidParamsFallbackTest" time="0.042"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

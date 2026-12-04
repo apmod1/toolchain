@@ -1,0 +1,12 @@
+file restored: True
+('C0_control', 0, [], False, False, False, False)
+('U1_check_removed_in_unseal', 1, ['unseal refuses an IV that is not 12 bytes', 'the length check comes before the key lookup, so it wins even when no key exists', 'the refusal message does not echo the IV'], False, False, False, False)
+('U2_check_removed_in_unsealRateLimit', 1, ['unsealRateLimit refuses an IV that is not 12 bytes', 'the length check comes before the key lookup, so it wins even when no key exists'], False, False, False, False)
+('U3_ge_instead_of_eq', 1, ['unsealRateLimit refuses an IV that is not 12 bytes', 'unseal refuses an IV that is not 12 bytes', 'the length check comes before the key lookup, so it wins even when no key exists', 'the refusal message does not echo the IV'], False, False, False, False)
+('U4_le_instead_of_eq', 1, ['unsealRateLimit refuses an IV that is not 12 bytes', 'unseal refuses an IV that is not 12 bytes'], False, False, False, False)
+('U5_wrong_constant_16', 1, ['unsealRateLimit refuses an IV that is not 12 bytes', 'with no key and a correct 12 byte IV the old key-not-found failure is unchanged', 'unseal refuses an IV that is not 12 bytes', 'control - a correct 12 byte IV round-trips through unseal and unsealRateLimit', 'a 12 byte IV that is merely wrong is still an authentication failure, not the length error'], False, False, False, False)
+('U6_unseal_checks_after_key_lookup', 1, ['the length check comes before the key lookup, so it wins even when no key exists'], False, False, False, False)
+('U7_unsealRateLimit_checks_after_key_lookup', 1, ['the length check comes before the key lookup, so it wins even when no key exists'], False, False, False, False)
+('U8_only_rejects_empty', 1, ['unsealRateLimit refuses an IV that is not 12 bytes', 'unseal refuses an IV that is not 12 bytes', 'the length check comes before the key lookup, so it wins even when no key exists', 'the refusal message does not echo the IV'], False, False, False, False)
+('U9_message_echoes_iv', 1, ['the refusal message does not echo the IV'], False, False, False, False)
+DONE

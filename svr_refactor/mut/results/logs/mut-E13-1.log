@@ -1,0 +1,25 @@
+    java.lang.AssertionError at SecurityAuditRegressionTest.kt:1697
+
+SecurityAuditRegressionTest > Finding A6 - replaying DataStore anchor and a formerly valid staged journal fails closed after KeyStore advances FAILED
+    java.lang.AssertionError at SecurityAuditRegressionTest.kt:1538
+
+SecurityAuditRegressionTest > Finding A6 Checklist 5 and Refinement 2 - post-journal crashes roll forward across all phase boundaries and predecessor-mismatch journal grafting fails closed FAILED
+    java.lang.AssertionError at SecurityAuditRegressionTest.kt:1919
+
+257 tests completed, 3 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/vboxuser/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 4m 4s
+31 actionable tasks: 5 executed, 26 up-to-date
+Configuration cache entry reused.
+EXIT=1

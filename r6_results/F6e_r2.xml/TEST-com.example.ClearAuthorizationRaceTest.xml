@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.ClearAuthorizationRaceTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-20T16:31:56.741Z" hostname="Ubuntu" time="8.743">
+  <properties/>
+  <testcase name="control - with no lock the wipe that parked at the gate transition completes" classname="com.example.ClearAuthorizationRaceTest" time="7.631"/>
+  <testcase name="a lock that lands after the wipe reached its gate transition makes it fail closed and change nothing" classname="com.example.ClearAuthorizationRaceTest" time="0.486"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+]]></system-err>
+</testsuite>

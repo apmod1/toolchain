@@ -1,0 +1,4 @@
+CipherKeyImeServiceTest tests=11 failures=0 errors=0
+InFlightInvalidationTest tests=11 failures=0 errors=0
+SecurityAuditRegressionTest tests=39 failures=1 errors=0
+   CAUGHT BY: Finding B4 - direct repository encryptText does not mark Step 4 complete, clearVault resets milestones, and st :: java.lang.AssertionError: Delayed pre-wipe milestone write must be rejected after clearVault()

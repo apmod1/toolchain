@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.KeyProtectionTruthfulnessTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-11-23T05:31:24.156Z" hostname="Ubuntu" time="11.403">
+  <properties/>
+  <testcase name="the hardware key storage checklist is done only for a verified hardware level that is unlock-bound" classname="com.example.KeyProtectionTruthfulnessTest" time="8.163"/>
+  <testcase name="the key protection warning says so when the level could not be verified" classname="com.example.KeyProtectionTruthfulnessTest" time="0.157"/>
+  <testcase name="an inspection that fails is reported as unverifiable, not as software" classname="com.example.KeyProtectionTruthfulnessTest" time="0.054"/>
+  <testcase name="control - a key reported as software is still reported as software" classname="com.example.KeyProtectionTruthfulnessTest" time="0.093"/>
+  <testcase name="a key that cannot be created is reported as unverifiable, not as software" classname="com.example.KeyProtectionTruthfulnessTest" time="0.098"/>
+  <testcase name="use time is report-only - an existing vault whose key cannot be inspected still authenticates" classname="com.example.KeyProtectionTruthfulnessTest" time="1.254"/>
+  <testcase name="use time is report-only for the foreign throttle of a device with no vault" classname="com.example.KeyProtectionTruthfulnessTest" time="0.816"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+]]></system-err>
+</testsuite>

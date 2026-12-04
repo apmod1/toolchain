@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.PendingAdoptionIsolationProbeTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-01T18:28:58.544Z" hostname="Ubuntu" time="0.085">
+  <properties/>
+  <testcase name="a seal under a planted key whose marker reads adopted makes no commit on the status preferences" classname="com.example.PendingAdoptionIsolationProbeTest" time="0.075"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

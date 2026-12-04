@@ -1,0 +1,14 @@
+fixed#1: tests=7 failing=0 []  | restored=yes residue=none cached=False
+fixed#2: tests=7 failing=0 []  | restored=yes residue=none cached=False
+fixed#3: tests=7 failing=0 []  | restored=yes residue=none cached=False
+F1a#1: tests=7 failing=1 ['stress'] (rounds=30 successes=201 zeroKeyTokens=0 liveKeyWhileLocked=12) | restored=yes residue=none cached=False
+F1a#2: tests=7 failing=1 ['stress'] (rounds=30 successes=222 zeroKeyTokens=0 liveKeyWhileLocked=8) | restored=yes residue=none cached=False
+F1a#3: tests=7 failing=1 ['stress'] (rounds=30 successes=193 zeroKeyTokens=0 liveKeyWhileLocked=7) | restored=yes residue=none cached=False
+F1a#4: tests=7 failing=1 ['stress'] (rounds=30 successes=203 zeroKeyTokens=0 liveKeyWhileLocked=9) | restored=yes residue=none cached=False
+F1a2#1: tests=7 failing=1 ['stress'] (rounds=30 successes=102 zeroKeyTokens=0 liveKeyWhileLocked=42) | restored=yes residue=none cached=False
+F1a2#2: tests=7 failing=1 ['stress'] (rounds=30 successes=101 zeroKeyTokens=0 liveKeyWhileLocked=39) | restored=yes residue=none cached=False
+F1b#1: tests=7 failing=3 ['encrypt', 'encrypt', 'stress'] (rounds=30 successes=295 zeroKeyTokens=11 liveKeyWhileLocked=0) | restored=yes residue=none cached=False
+F1c#1: tests=7 failing=1 ['decrypt']  | restored=yes residue=none cached=False
+F1d#1: tests=7 failing=1 ['decrypt']  | restored=yes residue=none cached=False
+F1e#1: tests=7 failing=2 ['a provider exception leaves no key bytes', 'a cancelled encrypt leaves no key bytes ']  | restored=yes residue=none cached=False
+F1e2#1: tests=7 failing=1 ['a provider exception leaves no key bytes']  | restored=yes residue=none cached=False

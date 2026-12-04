@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.crypto.AuthLockDecisionTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:07:54.180Z" hostname="Ubuntu" time="0.01">
+  <properties/>
+  <testcase name="a wrong verifier is never forgiven whatever the lock sequence does" classname="com.example.crypto.AuthLockDecisionTest" time="0.006"/>
+  <testcase name="every combination of the two comparisons and the lock sequence gives the documented decision" classname="com.example.crypto.AuthLockDecisionTest" time="0.004"/>
+  <testcase name="LOCK_OVERTAKEN needs the lock sequence to move and a full match beats a moved sequence" classname="com.example.crypto.AuthLockDecisionTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

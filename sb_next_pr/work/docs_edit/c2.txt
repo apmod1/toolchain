@@ -1,0 +1,12 @@
+docs: say in seal() that lookup and adoption must stay in one critical section
+
+A four-line comment above the synchronized block of seal(): getOrCreateKeyLocked()
+and adoptWrappingKeyLocked() must stay in one WrappingMonitor critical section,
+because discardUnadoptedWrappingKey() decides by the unadopted marker alone and a
+discard in a gap between them would delete the key and clear the marker, so the
+adoption would find nothing to adopt and seal() would encrypt with a handle to a key
+that no longer exists. Comment only: no code line changed.
+
+Authorship: Claude co-wrote this commit. The earlier commit aee61b5, already in the repository history, was co-written by OpenAI models (Sol and Astra).
+
+Co-Authored by Claude

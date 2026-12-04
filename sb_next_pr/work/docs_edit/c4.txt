@@ -1,0 +1,14 @@
+docs: record the result of the run of mutant P13 alone
+
+A dated paragraph at the end of 12.13: the run on GitHub Actions at commit defcf4e,
+baselines green twice (491 tests), P13 survived the full suite in run 1 and was
+killed in run 2 by one outcome assertion of the second B3 test after the gate opens
+(line 210), not by its BLOCKED assertion and not by the renamed first B3 test. Part B
+groups 0 / n/a / 0 / 0 with one mutant flaky_unresolved, which is the outcome the
+prediction in the same entry allows. The sentence about the groups a B3 kill would
+fall in is corrected as a dated note; the row of P13 in Appendix A.2 gets a dated
+note. Earlier text is unchanged. No code changes.
+
+Authorship: Claude co-wrote this commit. The earlier commit aee61b5, already in the repository history, was co-written by OpenAI models (Sol and Astra).
+
+Co-Authored by Claude

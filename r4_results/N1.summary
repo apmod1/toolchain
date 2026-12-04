@@ -1,0 +1,2 @@
+SecurityAuditRegressionTest tests=39 failures=1 errors=0
+   CAUGHT BY: Findings B1 and B6 - T03 T04 T05 T06 T10 clearVault serialization clearEpoch invalidation ViewModel error prop :: java.lang.AssertionError: T10(a): Publication after racing lockVault() must be rejected

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.ReadOnlyKeyInspectionTest" tests="17" skipped="0" failures="0" errors="0" timestamp="2026-12-02T00:49:33.358Z" hostname="Ubuntu" time="0.917">
+  <properties/>
+  <testcase name="A3 - the level is read from the key on every call, so a level that changes is reported" classname="com.example.ReadOnlyKeyInspectionTest" time="0.074"/>
+  <testcase name="A3 - the stored boolean and the stored warning are reported as stored, not recomputed" classname="com.example.ReadOnlyKeyInspectionTest" time="0.047"/>
+  <testcase name="A2 - after discardUnadoptedWrappingKey the same manager reports the absent defaults" classname="com.example.ReadOnlyKeyInspectionTest" time="0.034"/>
+  <testcase name="A3 - a key without stored metadata reads as not bound with a non-null fallback warning, and nothing is written back" classname="com.example.ReadOnlyKeyInspectionTest" time="0.033"/>
+  <testcase name="A1 - with no key the getters over the real preferences leave stale metadata exactly as it was" classname="com.example.ReadOnlyKeyInspectionTest" time="0.036"/>
+  <testcase name="A5 - after a restart - metadata that survived a failed clear is not reported as the properties of a key that is gone" classname="com.example.ReadOnlyKeyInspectionTest" time="0.034"/>
+  <testcase name="A4 - a planted legacy v1 key stays in place after every getter call when the current key exists" classname="com.example.ReadOnlyKeyInspectionTest" time="0.034"/>
+  <testcase name="A2 - after deleteKeysExcept the same manager reports the absent defaults" classname="com.example.ReadOnlyKeyInspectionTest" time="0.038"/>
+  <testcase name="A3 - a key whose KeyInfo cannot be read reports UNVERIFIABLE with a warning that says so" classname="com.example.ReadOnlyKeyInspectionTest" time="0.062"/>
+  <testcase name="T-twomanagers - two managers over one Context see each other's metadata writes through the getters immediately" classname="com.example.ReadOnlyKeyInspectionTest" time="0.062"/>
+  <testcase name="A5 - same process - metadata that survived a failed clear is not reported as the properties of a key that is gone" classname="com.example.ReadOnlyKeyInspectionTest" time="0.098"/>
+  <testcase name="A1 - with no key the getters report UNKNOWN false null and change nothing, whatever stale metadata is stored" classname="com.example.ReadOnlyKeyInspectionTest" time="0.032"/>
+  <testcase name="A3 - a software key reports SOFTWARE with a non-null warning that contains the word software" classname="com.example.ReadOnlyKeyInspectionTest" time="0.1"/>
+  <testcase name="T-fallback - the warning of one manager for a key without stored metadata changes with the lock screen state and is not frozen at the first read" classname="com.example.ReadOnlyKeyInspectionTest" time="0.097"/>
+  <testcase name="A4 - a planted legacy v1 key stays in place after every getter call when there is no current key" classname="com.example.ReadOnlyKeyInspectionTest" time="0.05"/>
+  <testcase name="A3 - a StrongBox key reports STRONGBOX, the stored binding and no warning" classname="com.example.ReadOnlyKeyInspectionTest" time="0.033"/>
+  <testcase name="A3 - a TEE key reports TRUSTED_ENVIRONMENT" classname="com.example.ReadOnlyKeyInspectionTest" time="0.033"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

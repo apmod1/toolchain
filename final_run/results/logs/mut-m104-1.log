@@ -1,0 +1,25 @@
+    java.lang.AssertionError at CipherKeyImeServiceTest.kt:1174
+
+CipherKeyImeServiceTest > B5 wiring - a lock arriving at the real service closes the real prompt and the real panel returns to QWERTY FAILED
+    java.lang.AssertionError at CipherKeyImeServiceTest.kt:1128
+
+CipherKeyImeServiceTest > B5 wiring - the host moving the selection closes the real prompt and the real panel returns to QWERTY FAILED
+    java.lang.AssertionError at CipherKeyImeServiceTest.kt:1147
+
+14 tests completed, 3 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/vboxuser/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 2m 3s
+32 actionable tasks: 5 executed, 27 up-to-date
+Configuration cache entry reused.
+EXIT=1

@@ -1,0 +1,6 @@
+PlaygroundClipboardTest tests=8 failures=5 errors=0
+   CAUGHT BY: Playground copy button fails closed when no validator is wired in :: java.lang.AssertionError: Failed to assert the following: (is not enabled) Semantics of the node: Node #22 at (l=244.0, 
+   CAUGHT BY: the default validator accepts nothing so an unwired caller copies nothing :: java.lang.AssertionError: expected null, but was:<CK2:AUk5eMN3ZR_ujjmwcBtYkHNor1HNxxZ3KSML9ldeLUCYgs57WYn8VoHVXHvkRb2JWT
+   CAUGHT BY: Playground copy button copies nothing for look-alike plaintext even though it has the envelope shape :: java.lang.AssertionError: Failed to assert the following: (is not enabled) Semantics of the node: Node #132 at (l=244.0,
+   CAUGHT BY: clipboard text is null when the field holds only plaintext or only a malformed envelope :: java.lang.AssertionError: A truncated envelope is not valid ciphertext expected null, but was:<CK2:abc>
+   CAUGHT BY: plaintext that merely looks like an envelope is never copied :: java.lang.AssertionError: expected null, but was:<CK2:hunter2>

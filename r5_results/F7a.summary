@@ -1,0 +1,4 @@
+SecurityAuditRegressionTest tests=39 failures=1 errors=0
+   CAUGHT BY: Audit Findings 1 to 10 - KeyStore delete verification, in-flight auth vs lock, prompt gate, bootId reboot lock :: java.lang.AssertionError: Finding 7: Across a boot-ID change, remaining lockout must be computed from the new boot's mon
+UltraSecureDecryptionTest tests=17 failures=0 errors=0
+TOTAL tests=56 failed=1

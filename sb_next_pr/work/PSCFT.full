@@ -1,0 +1,286 @@
+package com.example
+
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.test.core.app.ApplicationProvider
+import com.example.crypto.HardwareBackingLevel
+import com.example.crypto.StrongBoxKeyStoreManager
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
+import org.robolectric.annotation.Config
+import java.nio.charset.StandardCharsets
+import java.security.KeyStore
+import java.security.ProviderException
+
+/**
+ * After a wrapping key is generated, its protection status (bound to the unlocked device or not, and the downgrade
+ * warning) is committed to the KeyStore metadata preferences. That commit must not be able to steer the key-creation
+ * chain: a failed commit must not make the chain generate a second, weaker key over the first (StrongBox to TEE or
+ * software), and must not leave a claim in memory that was never persisted. The failure is injected by wrapping only the
+ * metadata preferences in a test-owned Context; production code is not touched. The double used here is the DISK_ONLY one:
+ * a failed commit applies nothing, so these tests check what a restarted process would read. The names say so ("after a
+ * restart"). What the same process reads after a failed commit is covered with the MEMORY_FIRST double in
+ * AdoptionAfterFailedCommitTest.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class ProtectionStatusCommitFailureTest {
+
+    private val metaPrefsName = "cipherkey_keystore_meta"
+    private val unlockedKey = "unlocked_device_required_v2"
+    private val markerKey = "wrapping_key_provisional_v2"
+    private val payload = "secret-vault-key-bundle".toByteArray(StandardCharsets.UTF_8)
+    private lateinit var config: RobolectricSecurityTestSupport.KeyStoreBehaviorConfig
+    private lateinit var context: Context
+
+    private enum class Step(val expectedLevel: HardwareBackingLevel) {
+        ONE(HardwareBackingLevel.STRONGBOX),
+        TWO(HardwareBackingLevel.TRUSTED_ENVIRONMENT),
+        THREE(HardwareBackingLevel.STRONGBOX)
+    }
+
+    @Before
+    fun setUp() {
+        config = RobolectricSecurityTestSupport.installTestAndroidKeyStoreProvider()
+        context = ApplicationProvider.getApplicationContext()
+        Shadows.shadowOf(context.packageManager).setSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE, true)
+        context.getSharedPreferences(metaPrefsName, Context.MODE_PRIVATE).edit().clear().commit()
+    }
+
+    private fun keyStore(): KeyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+
+    private fun realPrefs() = context.getSharedPreferences(metaPrefsName, Context.MODE_PRIVATE)
+
+    /** Arranges the fake KeyStore so that the wrapping key is created at the given step of the chain. */
+    private fun reachStep(step: Step) {
+        when (step) {
+            Step.ONE -> Unit
+            Step.TWO -> config.failStrongBox = true
+            Step.THREE -> config.failUnlockedDeviceRequired = true
+        }
+    }
+
+    private fun managerWithFailingCommits(failOnCalls: Set<Int>, mode: CommitFailure): StrongBoxKeyStoreManager =
+        StrongBoxKeyStoreManager(MetaPrefsContext(context, FailingCommitPrefs.diskOnly(realPrefs(), failOnCalls, mode)))
+
+    private fun freshLevel(): HardwareBackingLevel = StrongBoxKeyStoreManager(context).getHardwareBackingLevel()
+
+    private fun assertCommitFailureAborts(step: Step, mode: CommitFailure, failOnCalls: Set<Int>) {
+        reachStep(step)
+        val manager = managerWithFailingCommits(failOnCalls, mode)
+
+        val expected = if (mode == CommitFailure.RETURN_FALSE) IllegalStateException::class.java else ProviderException::class.java
+        assertThrows("$step $mode", expected) { manager.seal(payload) }
+
+        assertEquals("$step $mode: exactly one key was generated, no fallback step ran", 1, config.generateKeyCalls)
+        // A key whose protection status cannot be recorded has sealed nothing and cannot be described, so it is removed
+        // rather than left behind to be reused on every retry.
+        assertFalse(
+            "$step $mode: the key whose status could not be recorded is removed",
+            keyStore().containsAlias(StrongBoxKeyStoreManager.KEY_ALIAS)
+        )
+        assertFalse("$step $mode: nothing was persisted", realPrefs().contains(unlockedKey))
+        assertFalse("$step $mode: no marker was persisted", realPrefs().contains(markerKey))
+    }
+
+    private val first = setOf(1)
+    private val always = (1..20).toSet()
+
+    @Test
+    fun `control - with commits working, step 3 makes an unbound StrongBox key and persists the downgrade`() {
+        reachStep(Step.THREE)
+        val manager = managerWithFailingCommits(emptySet(), CommitFailure.RETURN_FALSE)
+
+        manager.seal(payload)
+
+        assertEquals(1, config.generateKeyCalls)
+        assertEquals(HardwareBackingLevel.STRONGBOX, freshLevel())
+        assertFalse(manager.isUnlockedDeviceRequired())
+        assertTrue(manager.getKeyProtectionWarning().orEmpty().contains("Downgraded"))
+        assertTrue("persisted", realPrefs().contains(unlockedKey))
+        assertFalse(realPrefs().getBoolean(unlockedKey, true))
+    }
+
+    @Test
+    fun `step 1 - a commit that returns false once aborts and removes the unrecorded key - after a restart`() =
+        assertCommitFailureAborts(Step.ONE, CommitFailure.RETURN_FALSE, first)
+
+    @Test
+    fun `step 2 - a commit that returns false once aborts and removes the unrecorded key - after a restart`() =
+        assertCommitFailureAborts(Step.TWO, CommitFailure.RETURN_FALSE, first)
+
+    @Test
+    fun `step 3 - a commit that returns false once aborts instead of silently replacing the StrongBox key - after a restart`() =
+        assertCommitFailureAborts(Step.THREE, CommitFailure.RETURN_FALSE, first)
+
+    @Test
+    fun `step 1 - a commit that throws ProviderException is not read as a rejected spec - after a restart`() =
+        assertCommitFailureAborts(Step.ONE, CommitFailure.THROW_PROVIDER, first)
+
+    @Test
+    fun `step 2 - a commit that throws ProviderException is not read as a rejected spec - after a restart`() =
+        assertCommitFailureAborts(Step.TWO, CommitFailure.THROW_PROVIDER, first)
+
+    @Test
+    fun `step 3 - a commit that throws ProviderException is not read as a rejected spec - after a restart`() =
+        assertCommitFailureAborts(Step.THREE, CommitFailure.THROW_PROVIDER, first)
+
+    @Test
+    fun `step 3 - a commit that keeps returning false never leads to a second key - after a restart`() =
+        assertCommitFailureAborts(Step.THREE, CommitFailure.RETURN_FALSE, always)
+
+    @Test
+    fun `step 1 - a commit that keeps throwing ProviderException never leads to a second key - after a restart`() =
+        assertCommitFailureAborts(Step.ONE, CommitFailure.THROW_PROVIDER, always)
+
+    @Test
+    fun `a failed commit leaves no unpersisted claim in memory`() {
+        // Every commit fails, so each attempt to create the key fails and removes it. Whatever a failed attempt computed
+        // must not be cached: a failed attempt may never leave a claim in memory that was not persisted.
+        val manager = managerWithFailingCommits(always, CommitFailure.RETURN_FALSE)
+
+        assertThrows(IllegalStateException::class.java) { manager.seal(payload) }
+
+        assertFalse("nothing was persisted", realPrefs().contains(unlockedKey))
+        assertFalse("must not still claim the binding that was never recorded", manager.isUnlockedDeviceRequired())
+        assertNull("no key exists after the failed attempt, so there is no warning", manager.getKeyProtectionWarning())
+        assertFalse("and still nothing was persisted", realPrefs().contains(unlockedKey))
+    }
+
+    @Test
+    fun `after a failed commit no key is left and a retry generates a fresh, recorded key - after a restart`() {
+        val manager = managerWithFailingCommits(first, CommitFailure.RETURN_FALSE)
+
+        assertThrows(IllegalStateException::class.java) { manager.seal(payload) }
+        assertFalse("the unrecorded key is gone", keyStore().containsAlias(StrongBoxKeyStoreManager.KEY_ALIAS))
+
+        manager.seal(payload) // the second commit works
+
+        assertEquals("the retry generated a fresh key instead of reusing the unrecorded one", 2, config.generateKeyCalls)
+        assertTrue(keyStore().containsAlias(StrongBoxKeyStoreManager.KEY_ALIAS))
+        assertTrue("its status was recorded", realPrefs().contains(unlockedKey))
+        assertTrue(manager.isUnlockedDeviceRequired())
+    }
+
+    @Test
+    fun `adoption - a failing commit makes seal throw with no blob, and the key stays unadopted until a retry succeeds - after a restart`() {
+        // Commit 1 records the new key and its unadopted marker; commit 2 is seal's adoption of the key.
+        val manager = managerWithFailingCommits(setOf(2), CommitFailure.RETURN_FALSE)
+
+        assertThrows(IllegalStateException::class.java) { manager.seal(payload) }
+
+        assertTrue("the recorded key stays", keyStore().containsAlias(StrongBoxKeyStoreManager.KEY_ALIAS))
+        assertTrue("still unadopted", realPrefs().getBoolean("wrapping_key_provisional_v2", false))
+
+        manager.seal(payload) // commit 3 works
+
+        assertFalse("adopted by the retry", realPrefs().getBoolean("wrapping_key_provisional_v2", true))
+    }
+
+    @Test
+    fun `the status and the unadopted marker are written in one commit`() {
+        val prefs = FailingCommitPrefs.diskOnly(realPrefs(), emptySet(), CommitFailure.RETURN_FALSE)
+        val manager = StrongBoxKeyStoreManager(MetaPrefsContext(context, prefs))
+
+        manager.prepareWrappingKey() // creates the key and records it, seals nothing
+
+        assertEquals("one commit for the status and the marker together", 1, prefs.commitCalls)
+        assertTrue(realPrefs().contains(unlockedKey))
+        assertTrue("marked unadopted by that same commit", realPrefs().getBoolean(markerKey, false))
+    }
+
+    @Test
+    fun `adoption commits once, so a second seal makes no commit at all`() {
+        val prefs = FailingCommitPrefs.diskOnly(realPrefs(), (3..20).toSet(), CommitFailure.RETURN_FALSE) // commits 1 and 2 work, then all fail
+        val manager = StrongBoxKeyStoreManager(MetaPrefsContext(context, prefs))
+
+        manager.seal(payload) // commit 1: record, commit 2: adoption
+        manager.seal(payload) // the key is adopted: no commit, so the failing commits cannot matter
+
+        assertEquals(2, prefs.commitCalls)
+    }
+
+    @Test
+    fun `pin - sealing under a key without the marker makes no commit, so failing commits cannot stop it`() {
+        StrongBoxKeyStoreManager(context).prepareWrappingKey()
+        realPrefs().edit().remove(markerKey).commit() // a key from before the marker, or an adopted one
+        val prefs = FailingCommitPrefs.diskOnly(realPrefs(), always, CommitFailure.RETURN_FALSE)
+        val manager = StrongBoxKeyStoreManager(MetaPrefsContext(context, prefs))
+
+        manager.seal(payload) // must succeed: an existing vault's key is never made to depend on a commit
+
+        assertEquals(0, prefs.commitCalls)
+    }
+
+    @Test
+    fun `a removal that fails does not mask the commit failure and leaves the key in the KeyStore unrecorded and without the unadopted marker - after a restart`() {
+        config.failDeleteEntryPredicate = { it == StrongBoxKeyStoreManager.KEY_ALIAS }
+        val manager = managerWithFailingCommits(first, CommitFailure.RETURN_FALSE)
+
+        val error = assertThrows(IllegalStateException::class.java) { manager.seal(payload) }
+
+        assertTrue("the original commit failure is what is thrown, got: ${error.message}", error.message.orEmpty().contains("persist"))
+        assertTrue("the failed removal is attached, not lost", error.suppressed.isNotEmpty())
+        assertTrue("the key could not be removed", keyStore().containsAlias(StrongBoxKeyStoreManager.KEY_ALIAS))
+    }
+
+    @Test
+    fun `step 3 narrowness - an unrelated runtime failure of the step 3 spec is not swallowed into step 4`() {
+        config.failUnlockedDeviceRequired = true
+        config.initRuntimeFailureSpecPredicate = { it.isStrongBoxBacked && !it.isUnlockedDeviceRequired }
+
+        assertThrows(IllegalStateException::class.java) { StrongBoxKeyStoreManager(context).seal(payload) }
+
+        assertEquals("no key was generated by a fallback", 0, config.generateKeyCalls)
+        assertFalse(keyStore().containsAlias(StrongBoxKeyStoreManager.KEY_ALIAS))
+    }
+
+    @Test
+    fun `step 4 is final - its commit failure is thrown - after a restart`() {
+        Shadows.shadowOf(context.packageManager).setSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE, false)
+        config.failUnlockedDeviceRequired = true
+        val manager = managerWithFailingCommits(first, CommitFailure.RETURN_FALSE)
+
+        assertThrows(IllegalStateException::class.java) { manager.seal(payload) }
+
+        assertEquals(1, config.generateKeyCalls)
+        assertFalse("the last step's unrecorded key is removed too", keyStore().containsAlias(StrongBoxKeyStoreManager.KEY_ALIAS))
+    }
+
+    /**
+     * A rate-limit key is created by the same chain but must never record protection status: that metadata describes the
+     * wrapping key. With every commit failing, any record call for a rate-limit key would throw. Checked at each step,
+     * because each step has its own guard.
+     */
+    private fun assertRateLimitKeyNeverRecords(step: Step) {
+        reachStep(step)
+        val manager = managerWithFailingCommits(always, CommitFailure.RETURN_FALSE)
+
+        manager.prepareRateLimitKey("bucket_x", 1L)
+
+        assertEquals("$step", setOf(1L), manager.getRateLimitKeyGenerations("bucket_x"))
+        assertEquals("$step", 1, config.generateKeyCalls)
+        assertEquals("$step", step.expectedLevel, manager.getRateLimitKeyBackingLevel("bucket_x", 1L))
+        assertFalse("$step: the wrapping key's metadata is untouched", realPrefs().contains(unlockedKey))
+        assertFalse("$step: no marker either", realPrefs().contains(markerKey))
+    }
+
+    @Test
+    fun `rate-limit keys never touch the metadata at step 1, so a failing commit does not affect them - after a restart`() =
+        assertRateLimitKeyNeverRecords(Step.ONE)
+
+    @Test
+    fun `rate-limit keys never touch the metadata at step 2 - after a restart`() = assertRateLimitKeyNeverRecords(Step.TWO)
+
+    @Test
+    fun `rate-limit keys never touch the metadata at step 3 - after a restart`() = assertRateLimitKeyNeverRecords(Step.THREE)
+}

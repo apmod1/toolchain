@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.PerTokenForeignCounterTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-11-22T21:46:06.726Z" hostname="Ubuntu" time="9.549">
+  <properties/>
+  <testcase name="OVERFLOW - the ninth token shares the overflow entry, and a success never clears the overflow entry" classname="com.example.PerTokenForeignCounterTest" time="2.572"/>
+  <testcase name="FORMAT - a legacy foreign blob with no failures block reads as all overflow, and a legacy local blob as none" classname="com.example.PerTokenForeignCounterTest" time="0.058"/>
+  <testcase name="ATTACK - two guesses on a target, a success on another token, then a third guess engages the cooldown" classname="com.example.PerTokenForeignCounterTest" time="0.848"/>
+  <testcase name="CONTROL - wrong guesses on a token, then its right passphrase, clear that token's failures" classname="com.example.PerTokenForeignCounterTest" time="0.746"/>
+  <testcase name="ATTACK - the per-token counts survive a restart of the repository" classname="com.example.PerTokenForeignCounterTest" time="0.727"/>
+  <testcase name="FORMAT - a foreign state with per-token failures round-trips through the sealed payload" classname="com.example.PerTokenForeignCounterTest" time="0.037"/>
+  <testcase name="ATTACK - the per-token counts are carried by configuring a local vault" classname="com.example.PerTokenForeignCounterTest" time="1.101"/>
+  <testcase name="CONTROL - a typo on one spelling of a token and the right passphrase on another spelling clear its failures" classname="com.example.PerTokenForeignCounterTest" time="0.648"/>
+  <testcase name="FORMAT - sealing enforces the sum for a foreign bucket and forbids per-token failures on a local one" classname="com.example.PerTokenForeignCounterTest" time="0.127"/>
+  <testcase name="FORMAT - a present failures block is checked strictly, and every malformed form is rejected" classname="com.example.PerTokenForeignCounterTest" time="0.117"/>
+  <testcase name="ATTACK - a success on one token clears that token's failures only, and the others stay counted" classname="com.example.PerTokenForeignCounterTest" time="0.652"/>
+  <testcase name="ATTACK - the per-token counts are carried by an authorized wipe" classname="com.example.PerTokenForeignCounterTest" time="1.026"/>
+  <testcase name="ATTACK - the same attack with an own token that carries the target's exact salt" classname="com.example.PerTokenForeignCounterTest" time="0.859"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

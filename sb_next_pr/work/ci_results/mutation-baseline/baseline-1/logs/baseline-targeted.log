@@ -1,0 +1,55 @@
+
+Welcome to Gradle 9.3.1!
+
+Here are the highlights of this release:
+ - Test reporting improvements
+ - Error and warning improvements
+ - Build authoring improvements
+
+For more details see https://docs.gradle.org/9.3.1/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.3.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Calculating task graph as no cached configuration is available for tasks: cleanTestDebugUnitTest testDebugUnitTest --tests com.example.ReadOnlyKeyInspectionTest --tests com.example.KeyInspectionGapTest --tests com.example.KeyInspectionConcurrencyTest --tests com.example.KeyInspectionOneUnitTest --tests com.example.AdoptionAfterFailedCommitTest --tests com.example.StatusCommitFailureViewsTest --tests com.example.ProtectionStatusCommitFailureTest --tests com.example.ProtectionMetadataOnDeleteTest --tests com.example.LegacyKeyCleanupTest --tests com.example.KeyGenInvalidParamsFallbackTest --tests com.example.RateLimitLastStepGuardTest --tests com.example.DiscardNeverForConfiguredVaultTest --tests com.example.HardwareVaultSealerContractTest --tests com.example.KeyProtectionTruthfulnessTest --tests com.example.ExampleRobolectricTest --tests com.example.UnadoptedWrappingKeyTest --tests com.example.VaultCreationKeyPolicyTest --tests com.example.ForeignThrottleAcrossWipeTest --tests com.example.ClearVaultAtomicityTest --tests com.example.RateLimitAliasCollisionTest --tests com.example.InstallIdFormatTest
+> Task :app:preBuild UP-TO-DATE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:cleanTestDebugUnitTest UP-TO-DATE
+> Task :app:javaPreCompileDebug
+> Task :app:generateDebugResources
+> Task :app:generateDebugBuildConfig
+> Task :app:kspDebugKotlin SKIPPED
+> Task :app:mapDebugSourceSetPaths
+> Task :app:packageDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:processDebugNavigationResources
+> Task :app:checkDebugAarMetadata
+> Task :app:compileDebugNavigationResources
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:parseDebugLocalResources
+> Task :app:mergeDebugAssets
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:generateDebugRFile
+> Task :app:processDebugUnitTestManifest
+> Task :app:mergeDebugResources
+> Task :app:processDebugResources
+> Task :app:packageDebugUnitTestForUnitTest
+> Task :app:generateDebugUnitTestConfig
+> Task :app:compileDebugKotlin
+> Task :app:processDebugJavaRes
+> Task :app:compileDebugJavaWithJavac
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:kspDebugUnitTestKotlin SKIPPED
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:testDebugUnitTest
+
+BUILD SUCCESSFUL in 1m 40s
+31 actionable tasks: 30 executed, 1 up-to-date
+Configuration cache entry stored.

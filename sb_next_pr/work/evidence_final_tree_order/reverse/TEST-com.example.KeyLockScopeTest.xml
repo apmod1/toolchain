@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.KeyLockScopeTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-02T01:40:43.206Z" hostname="Ubuntu" time="0.728">
+  <properties/>
+  <testcase name="unsealRateLimit completes while a rate-limit key generation of another alias is parked" classname="com.example.KeyLockScopeTest" time="0.065"/>
+  <testcase name="rate-limit operations wait while sealRateLimit is inside the generation of its key" classname="com.example.KeyLockScopeTest" time="0.095"/>
+  <testcase name="listRateLimitBuckets completes while unsealRateLimit is parked inside the decryption" classname="com.example.KeyLockScopeTest" time="0.104"/>
+  <testcase name="getHardwareBackingLevel completes while unseal is parked inside the decryption" classname="com.example.KeyLockScopeTest" time="0.069"/>
+  <testcase name="deleteKeysExcept waits while ensureForeignInstallMarker is inside a key generation" classname="com.example.KeyLockScopeTest" time="0.038"/>
+  <testcase name="deleteKeysExcept waits while prepareRateLimitKey is inside a key generation" classname="com.example.KeyLockScopeTest" time="0.031"/>
+  <testcase name="status getters complete while seal is parked inside the encryption" classname="com.example.KeyLockScopeTest" time="0.036"/>
+  <testcase name="listRateLimitBuckets completes while sealRateLimit is parked inside the encryption" classname="com.example.KeyLockScopeTest" time="0.037"/>
+  <testcase name="rate-limit operations wait while prepareRateLimitKey is inside a key generation" classname="com.example.KeyLockScopeTest" time="0.046"/>
+  <testcase name="rate-limit operations wait while ensureForeignInstallMarker is inside a key generation" classname="com.example.KeyLockScopeTest" time="0.049"/>
+  <testcase name="deleteKeysExcept waits while sealRateLimit is inside the generation of its key" classname="com.example.KeyLockScopeTest" time="0.088"/>
+  <testcase name="unseal completes while a status getter is parked mid-read of the preferences" classname="com.example.KeyLockScopeTest" time="0.045"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

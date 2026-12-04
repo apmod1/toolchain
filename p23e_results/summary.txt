@@ -1,0 +1,4 @@
+fixed#1: tests=7 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+T3#1: tests=7 failing=1 ['the hardware key storage checklist is done only for a veri'] (compile_error=False) | restored=yes residue=none cached=False
+T3b#1: tests=7 failing=1 ['the hardware key storage checklist is done only for a veri'] (compile_error=False) | restored=yes residue=none cached=False
+T5#1: tests=7 failing=1 ['the hardware key storage checklist is done only for a veri'] (compile_error=False) | restored=yes residue=none cached=False

@@ -1,0 +1,3 @@
+CipherKeyImeServiceTest tests=11 failures=0 errors=0
+SecurityAuditRegressionTest tests=39 failures=0 errors=0
+TOTAL tests=50 failed=0

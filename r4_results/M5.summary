@@ -1,0 +1,4 @@
+InFlightInvalidationTest tests=11 failures=3 errors=0
+   CAUGHT BY: T14 - an editor switch during an in-flight submit zeroes the passphrase and publishes nothing :: java.lang.AssertionError: The pending passphrase must be zeroed before the invalidating event returns
+   CAUGHT BY: T14 - service teardown during an in-flight submit zeroes the passphrase and publishes nothing :: java.lang.AssertionError: The pending passphrase must be zeroed before the invalidating event returns
+   CAUGHT BY: T14 - a selection change during an in-flight submit zeroes the passphrase and publishes nothing :: java.lang.AssertionError: The pending passphrase must be zeroed before the invalidating event returns

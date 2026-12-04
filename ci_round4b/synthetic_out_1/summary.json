@@ -1,0 +1,914 @@
+{
+ "parts": {
+  "A": {
+   "total": 34,
+   "groups": {
+    "1": [
+     "m01"
+    ],
+    "2": [
+     "m02",
+     "m05",
+     "m09"
+    ],
+    "3": [
+     "m03"
+    ],
+    "4": [
+     "m04",
+     "m07",
+     "m10",
+     "m11",
+     "m12",
+     "m13",
+     "m14",
+     "m16",
+     "m18",
+     "m19",
+     "m20",
+     "m21",
+     "m22",
+     "m23",
+     "m24",
+     "m25",
+     "m26",
+     "m27",
+     "m28",
+     "m29",
+     "m30",
+     "m31",
+     "m32",
+     "m33",
+     "m34"
+    ]
+   },
+   "failed_in_teardown": [
+    "m05"
+   ],
+   "timeout": [
+    "m15",
+    "m17"
+   ],
+   "timeout_full_reruns": {
+    "m15": [
+     null
+    ],
+    "m17": [
+     "FAILED"
+    ]
+   },
+   "flaky_unresolved": [
+    "m08"
+   ],
+   "invalid": [
+    "m06"
+   ],
+   "with_infra_reruns": {
+    "m06": 1
+   },
+   "incomplete_or_missing": [],
+   "equation": "1 + 3 + 1 + 25 + 2 + 1 + 1 invalid = 34"
+  }
+ },
+ "rows": [
+  {
+   "id": "m01",
+   "part": "A",
+   "description": "gates are never opened",
+   "runs": 1,
+   "group": 1,
+   "label": "",
+   "killing_tests": [
+    "KeyLockScopeTest > x",
+    "TearDownKeyStateTest > gates open"
+   ],
+   "new_tests_killing": [
+    "TearDownKeyStateTest > gates open"
+   ],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "m02",
+   "part": "A",
+   "description": "only the first gate is opened",
+   "runs": 1,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "KeyLockScopeTest > x"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "m03",
+   "part": "A",
+   "description": "openOthers() is never called",
+   "runs": 1,
+   "group": 3,
+   "label": "",
+   "killing_tests": [
+    "SomeOtherSuite > y"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "FAILED"
+   ]
+  },
+  {
+   "id": "m04",
+   "part": "A",
+   "description": "gates and openOthers run only after the join (too late, gates stay closed while joining)",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m05",
+   "part": "A",
+   "description": "workers are never interrupted",
+   "runs": 1,
+   "group": 2,
+   "label": "failed in teardown",
+   "killing_tests": [
+    "KeyInspectionGapTest > z"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": true,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "m06",
+   "part": "A",
+   "description": "only the first worker is interrupted",
+   "runs": 1,
+   "group": null,
+   "label": "invalid",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "invalid"
+   ],
+   "infra_reruns": 1,
+   "errors": [],
+   "targeted_status": [
+    "INVALID_INFRA"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "m07",
+   "part": "A",
+   "description": "interrupt uses thread.interrupt() unconditionally (candidate equivalent)",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m08",
+   "part": "A",
+   "description": "interrupt and join merged into one loop (each worker interrupted then joined before the next is interrupted)",
+   "runs": 2,
+   "group": null,
+   "label": "flaky_unresolved",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "killed",
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED",
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    null,
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m09",
+   "part": "A",
+   "description": "workers are never joined",
+   "runs": 2,
+   "group": 2,
+   "label": "",
+   "killing_tests": [
+    "KeyLockScopeTest > x",
+    "KeyOutputGapTest > q"
+   ],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "killed",
+    "killed"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "FAILED",
+    "FAILED"
+   ],
+   "full_rerun_status": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "m10",
+   "part": "A",
+   "description": "JOIN_MILLIS bound shortened to 1 ms",
+   "runs": 2,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived",
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED",
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED",
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m11",
+   "part": "A",
+   "description": "join uses Worker.join (which re-interrupts) instead of Thread.join (candidate near-equivalent)",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m12",
+   "part": "A",
+   "description": "a single worker still alive is tolerated (threshold > 1)",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m13",
+   "part": "A",
+   "description": "alive test uses !finished instead of isAlive",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m14",
+   "part": "A",
+   "description": "failure message no longer names the worker",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m15",
+   "part": "A",
+   "description": "alive worker is only recorded as the failure, the delete still runs",
+   "runs": 1,
+   "group": null,
+   "label": "timeout",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": false,
+   "full_only_part": false,
+   "kinds": [
+    "timeout"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "HANG"
+   ],
+   "full_rerun_status": [
+    null
+   ]
+  },
+  {
+   "id": "m16",
+   "part": "A",
+   "description": "wrapping key delete is dropped",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m17",
+   "part": "A",
+   "description": "delete runs before the workers are interrupted and joined",
+   "runs": 1,
+   "group": null,
+   "label": "timeout",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "timeout"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "HANG"
+   ],
+   "full_rerun_status": [
+    "FAILED"
+   ]
+  },
+  {
+   "id": "m18",
+   "part": "A",
+   "description": "delete runs before the alive check",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m19",
+   "part": "A",
+   "description": "reinstall moved out of finally, after the try (candidate equivalent: inner catch takes every Throwable)",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m20",
+   "part": "A",
+   "description": "reinstall moved out of finally AND inner catch narrowed to Exception (reinstall skipped when an Error is thrown)",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m21",
+   "part": "A",
+   "description": "inner catch narrowed to Exception, finally kept (candidate equivalent)",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m22",
+   "part": "A",
+   "description": "earlier failure is never rethrown",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m23",
+   "part": "A",
+   "description": "failure is rethrown inside finally BEFORE the reinstall",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m24",
+   "part": "A",
+   "description": "reinstall is skipped when a failure was recorded",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m25",
+   "part": "A",
+   "description": "a failure of the delete call itself is swallowed (try/catch around only that call)",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m26",
+   "part": "A",
+   "description": "delete failure caught separately and recorded into failure (candidate equivalent)",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m27",
+   "part": "A",
+   "description": "delete moved out of the guarded block to after the finally (runs after the reinstall, runs even when a worker is alive, its failure is thrown directly)",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m28",
+   "part": "A",
+   "description": "reinstall moved to the very start (finally left empty)",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m29",
+   "part": "A",
+   "description": "reinstall moved to just before the join (finally left empty)",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m30",
+   "part": "A",
+   "description": "reinstall moved to just before the delete (finally left empty; skipped when an earlier step throws)",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m31",
+   "part": "A",
+   "description": "extra reinstall before the delete, finally reinstall kept",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m32",
+   "part": "A",
+   "description": "delete called with a non-empty first set",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m33",
+   "part": "A",
+   "description": "delete called with a non-empty second set",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  },
+  {
+   "id": "m34",
+   "part": "A",
+   "description": "delete called with the same non-empty set in both positions",
+   "runs": 1,
+   "group": 4,
+   "label": "",
+   "killing_tests": [],
+   "new_tests_killing": [],
+   "failed_in_teardown": false,
+   "rerun_on_full_suite": true,
+   "full_only_part": false,
+   "kinds": [
+    "survived"
+   ],
+   "infra_reruns": 0,
+   "errors": [],
+   "targeted_status": [
+    "PASSED"
+   ],
+   "full_rerun_status": [
+    "PASSED"
+   ]
+  }
+ ]
+}

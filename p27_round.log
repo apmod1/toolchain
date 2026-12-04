@@ -1,0 +1,4 @@
+fixed#1: tests=14 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+W1#1: tests=14 failing=1 ['the unverifiable refusal names the accepted levels and the'] (compile_error=False) | restored=yes residue=none cached=False
+W2#1: tests=14 failing=1 ['the software refusal says what the KeyStore reported and t'] (compile_error=False) | restored=yes residue=none cached=False
+round exit 0

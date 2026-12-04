@@ -1,0 +1,500 @@
+{
+ "head": "5262f1bb53c109e763d08ca989cef5c1359f6007",
+ "mutants": [
+  {
+   "mid": "J01",
+   "id": "p0:J01",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/J01/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "readAndUnsealJournal: empty-bucket guard removed"
+  },
+  {
+   "mid": "J02",
+   "id": "p0:J02",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/J02/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "readAndUnsealJournal: wrong field count read as Absent"
+  },
+  {
+   "mid": "J03",
+   "id": "p0:J03",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/J03/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "readAndUnsealJournal: bad numeric header read as Absent"
+  },
+  {
+   "mid": "J04",
+   "id": "p0:J04",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/J04/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "readAndUnsealJournal: header range check removed"
+  },
+  {
+   "mid": "J05",
+   "id": "p0:J05",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/J05/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "readAndUnsealJournal: DS-half unseal failure read as Absent"
+  },
+  {
+   "mid": "J06",
+   "id": "p0:J06",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/J06/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "readAndUnsealJournal: anchor-half unseal failure read as Absent"
+  },
+  {
+   "mid": "J07",
+   "id": "p0:J07",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/J07/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "readAndUnsealJournal: DS/anchor halves equality dropped"
+  },
+  {
+   "mid": "J08",
+   "id": "p0:J08",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/J08/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "readAndUnsealJournal: vaultId == bucketId dropped"
+  },
+  {
+   "mid": "J09",
+   "id": "p0:J09",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/J09/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "readAndUnsealJournal: header predecessor comparison dropped"
+  },
+  {
+   "mid": "J10",
+   "id": "p0:J10",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/J10/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "readAndUnsealJournal: header successor comparison dropped"
+  },
+  {
+   "mid": "J11",
+   "id": "p0:J11",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/J11/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "readAndUnsealJournal: one-step continuity dropped"
+  },
+  {
+   "mid": "J12",
+   "id": "p0:J12",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/J12/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "readAndUnsealJournal: failed authenticity read as Absent"
+  },
+  {
+   "mid": "J13",
+   "id": "p0:J13",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/J13/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "readAndUnsealJournal: entry carries the anchor blob as the DS blob"
+  },
+  {
+   "mid": "E01",
+   "id": "p0:E01",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E01/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: corrupted journal no longer fails closed"
+  },
+  {
+   "mid": "E02",
+   "id": "p0:E02",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E02/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: explicit keyGen vs IV mismatch ignored"
+  },
+  {
+   "mid": "E03",
+   "id": "p0:E03",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E03/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: Case 1 ignores KeyStore keys"
+  },
+  {
+   "mid": "E04",
+   "id": "p0:E04",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E04/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: Case 1 ignores requireNonEmpty"
+  },
+  {
+   "mid": "E05",
+   "id": "p0:E05",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E05/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: Case 1 ignores in-memory sequence"
+  },
+  {
+   "mid": "E06",
+   "id": "p0:E06",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E06/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: Case 7 dual erasure accepted as clean"
+  },
+  {
+   "mid": "E07",
+   "id": "p0:E07",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E07/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: journal vs in-memory sequence dropped"
+  },
+  {
+   "mid": "E08",
+   "id": "p0:E08",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E08/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: journal gen may lag the KeyStore"
+  },
+  {
+   "mid": "E09",
+   "id": "p0:E09",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E09/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: heal transition never recognised"
+  },
+  {
+   "mid": "E10",
+   "id": "p0:E10",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E10/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: heal transition ignores lockout duration"
+  },
+  {
+   "mid": "E11",
+   "id": "p0:E11",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E11/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: Subcase 5 writes DataStore"
+  },
+  {
+   "mid": "E12",
+   "id": "p0:E12",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E12/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: Subcase 4 writes DataStore"
+  },
+  {
+   "mid": "E13",
+   "id": "p0:E13",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E13/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: Subcase 3 skips the DataStore write"
+  },
+  {
+   "mid": "E14",
+   "id": "p0:E14",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E14/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: anchor-absent first-step clause dropped"
+  },
+  {
+   "mid": "E15",
+   "id": "p0:E15",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E15/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: DS predecessor ignores keyGen"
+  },
+  {
+   "mid": "E16",
+   "id": "p0:E16",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E16/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: Subcase 3 ignores the anchor"
+  },
+  {
+   "mid": "E17",
+   "id": "p0:E17",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E17/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: grafted journal rolled forward"
+  },
+  {
+   "mid": "E18",
+   "id": "p0:E18",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E18/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: storesMatch ignores failedAttempts"
+  },
+  {
+   "mid": "E19",
+   "id": "p0:E19",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E19/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: storesMatch ignores foreignFailures"
+  },
+  {
+   "mid": "E20",
+   "id": "p0:E20",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E20/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: storesMatch ignores in-memory sequence"
+  },
+  {
+   "mid": "E21",
+   "id": "p0:E21",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E21/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: storesMatch ignores vaultId"
+  },
+  {
+   "mid": "E22",
+   "id": "p0:E22",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E22/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: storesMatch ignores predecessor fields"
+  },
+  {
+   "mid": "E23",
+   "id": "p0:E23",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E23/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: Case 6 pre-journal crash accepted"
+  },
+  {
+   "mid": "E24",
+   "id": "p0:E24",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/E24/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "evaluateBucketState: older keys never retired"
+  },
+  {
+   "mid": "Z01",
+   "id": "p0:Z01",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/Z01/app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "note": "configurePassword: session activated with an all-zero key"
+  }
+ ],
+ "stale": []
+}

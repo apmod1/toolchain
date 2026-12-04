@@ -1,0 +1,2 @@
+fixed#1: tests=13 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+F2d#1: tests=13 failing=1 ['o:input from a prompt that was replaced by a newer prompt '] (compile_error=False) | restored=yes residue=none cached=False

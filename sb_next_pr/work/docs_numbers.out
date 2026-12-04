@@ -1,0 +1,52 @@
+== helper-gap runs (per dir: tests, failures, errors, failing names)
+green_1 7 0 0 []
+green_2 7 0 0 []
+green_3 7 0 0 []
+green_4 7 0 0 []
+green_5 7 0 0 []
+run0_green 7 0 0 []
+s_G1 7 1 0 ['G1 -']
+s_G2 7 2 0 ['G2 -', 'G3 -']
+s_G3 7 4 0 ['G3 -', 'G1 -', 'G2 -', 'G3 -']
+s_G4 7 1 0 ['G4 -']
+s_G5 7 1 0 ['G5 -']
+s_G6 7 1 0 ['G6 -']
+== diffs
+diff_s_G2.txt 115c115 | <                 workers.forEach { it.interruptIfAlive() } | --- | >                 Unit
+diff_s_G3.txt 116c116 | <                 workers.forEach { it.thread.join(JOIN_MILLIS) } | --- | >                 Unit
+diff_s_G4.txt 117c117 | <                 val alive = workers.filter { it.thread.isAlive } | --- | >                 val alive = workers.filter { !it.finished }
+diff_s_G5.txt 118c118 | <                 if (alive.isNotEmpty()) { | --- | >                 if (false) {
+diff_s_G6.txt 121c121 | <                 StrongBoxKeyStoreManager(context).deleteKeysExcept(emptySet(), emptySet()) | --- | >                 runCatching { StrongBoxKeyStoreManager(context).deleteKeysExcept(emptyS
+missing diff for G1: True
+== final full run on b5629e4 tree
+xml files 55 executions 491 distinct 489 failures 0 errors 0 skipped 0
+== round4 baselines
+mutation-baseline/baseline-1/baseline.json {'targeted': ('PASSED', 133, 141), 'full': ('PASSED', 484, 135), 'holder': ('PASSED', 2, 27)}
+mutation-baseline/baseline-1/baseline.json {'targeted': ('PASSED', 133, 141), 'full': ('PASSED', 484, 135), 'holder': ('PASSED', 2, 27)}
+mutation-baseline/baseline-2/baseline.json {'targeted': ('PASSED', 133, 38), 'full': ('PASSED', 484, 128), 'holder': ('PASSED', 2, 20)}
+mutation-baseline/baseline-2/baseline.json {'targeted': ('PASSED', 133, 38), 'full': ('PASSED', 484, 128), 'holder': ('PASSED', 2, 20)}
+evidence_order_runs/CUR_forward files,tests,fail,err,skip = (19, 187, 0, 0, 0)
+evidence_order_runs/CUR_reverse files,tests,fail,err,skip = (19, 187, 1, 0, 0)
+evidence_order_runs/PRE_forward files,tests,fail,err,skip = (19, 187, 0, 0, 0)
+evidence_order_runs/PRE_reverse files,tests,fail,err,skip = (19, 187, 0, 0, 0)
+evidence_final_tree_order/alone files,tests,fail,err,skip = (1, 13, 0, 0, 0)
+evidence_final_tree_order/forward files,tests,fail,err,skip = (23, 200, 0, 0, 0)
+evidence_final_tree_order/reverse files,tests,fail,err,skip = (23, 200, 0, 0, 0)
+evidence_first_class/ff files,tests,fail,err,skip = (1, 13, 1, 0, 0)
+reports_2026-12-02 (49, 471, 0, 0, 0)
+   KeyProtectionTruthfulnessTest position [23] of 49
+reports_e160d5a (50, 478, 0, 0, 0)
+   KeyProtectionTruthfulnessTest position [23] of 50
+OK  r4 A g1 10 10 
+OK  r4 A g4 24 24 
+OK  r4 B g1 1 1 
+OK  r4 B g4 3 3 
+OK  r4 C g1 18 18 
+OK  r4 C g2 4 4 
+OK  r4 C g3 2 2 
+OK  4b g1 25 25 
+OK  4b g4 (set of ids in text) 9 9 
+gap ids 15
+OK  gap subset of 4b g1 15 15 
+OK  gap subset of r4 A g4 15 15 
+ALL OK

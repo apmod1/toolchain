@@ -1,0 +1,791 @@
+{
+ "counts": {
+  "killed": 30,
+  "survived": 1,
+  "equivalent_candidate": 5,
+  "hang": 0,
+  "invalid_compile": 0,
+  "invalid_no_results": 0,
+  "timing_suspect": 0,
+  "missing": 0
+ },
+ "groups": {
+  "killed": [
+   "G09_fallback_inverted",
+   "G14_note_replaces_stored_warning",
+   "G15_unreadable_key_reads_absent",
+   "P17_unseal_takes_wrapping_monitor",
+   "D05_discard_clear_failure_ignored",
+   "X03_delete_without_rate_limit_monitor",
+   "X06_clear_by_apply",
+   "R03_retire_failure_swallowed",
+   "R05_delete_bucket_stops_at_first_failure",
+   "R06_delete_bucket_no_monitor",
+   "R07_retire_no_monitor",
+   "R08_generations_no_monitor",
+   "R09_list_buckets_no_monitor",
+   "R10_registered_ids_no_monitor",
+   "R11_delete_marker_no_monitor",
+   "R12_ensure_marker_no_monitor",
+   "R13_seal_rate_limit_lookup_no_monitor",
+   "R14_prepare_rate_limit_no_monitor",
+   "R15_list_buckets_includes_empty",
+   "R19_sweep_keeps_unparsable_aliases",
+   "R21_sweep_keeps_shared_rate_limit_key",
+   "R22_sweep_keeps_legacy_v1",
+   "C01_seal_cipher_inside_wrapping_monitor",
+   "C02_seal_rate_limit_cipher_inside_monitor",
+   "C03_unseal_rate_limit_lookup_inside_monitor",
+   "C04_unseal_cipher_inside_wrapping_monitor",
+   "C05_unseal_rate_limit_cipher_inside_monitor",
+   "V04_clear_failure_not_recorded",
+   "V05_delete_clear_not_verified_in_memory",
+   "V07_discard_clear_not_verified_in_memory"
+  ],
+  "survived": [
+   "P13_adopt_after_lookup_gap"
+  ],
+  "equivalent_candidate": [
+   "P06_pending_kept_for_new_key",
+   "D04_discard_pending_kept",
+   "X04_pending_kept_on_delete",
+   "F02_generation_failure_sets_pending",
+   "V01_delete_failure_swallowed"
+  ],
+  "hang": [],
+  "invalid_compile": [],
+  "invalid_no_results": [],
+  "timing_suspect": [],
+  "missing": []
+ },
+ "records": {
+  "G09_fallback_inverted": {
+   "id": "G09_fallback_inverted",
+   "full": null,
+   "timing_checked": false,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyOutputGapTest > G09 - the fallback warning for a key without stored metadata has the exact text with and without a secure lock screen"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/G09_fallback_inverted-targeted.log",
+   "seconds": 139
+  },
+  "X04_pending_kept_on_delete": {
+   "id": "X04_pending_kept_on_delete",
+   "full": {
+    "status": "FULL_SURVIVED",
+    "failing": [],
+    "exit": 0,
+    "task_executed": true,
+    "tests_run": 469,
+    "compile_error": false,
+    "log": "logs/X04_pending_kept_on_delete-full.log"
+   },
+   "timing_checked": false,
+   "status": "TARGETED_SURVIVED",
+   "failing": [],
+   "exit": 0,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/X04_pending_kept_on_delete-targeted.log",
+   "seconds": 212
+  },
+  "R08_generations_no_monitor": {
+   "id": "R08_generations_no_monitor",
+   "full": null,
+   "timing_checked": true,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyLockScopeTest > rate-limit operations wait while ensureForeignInstallMarker is inside a key generation",
+    "KeyLockScopeTest > rate-limit operations wait while prepareRateLimitKey is inside a key generation",
+    "KeyLockScopeTest > rate-limit operations wait while sealRateLimit is inside the generation of its key"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/R08_generations_no_monitor-targeted.log",
+   "rerun": {
+    "status": "FAILED",
+    "failing": [
+     "KeyLockScopeTest > rate-limit operations wait while ensureForeignInstallMarker is inside a key generation",
+     "KeyLockScopeTest > rate-limit operations wait while prepareRateLimitKey is inside a key generation",
+     "KeyLockScopeTest > rate-limit operations wait while sealRateLimit is inside the generation of its key"
+    ]
+   },
+   "timing_confirmed": true,
+   "seconds": 116
+  },
+  "R14_prepare_rate_limit_no_monitor": {
+   "id": "R14_prepare_rate_limit_no_monitor",
+   "full": null,
+   "timing_checked": true,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyLockScopeTest > deleteKeysExcept waits while prepareRateLimitKey is inside a key generation",
+    "KeyLockScopeTest > rate-limit operations wait while prepareRateLimitKey is inside a key generation"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/R14_prepare_rate_limit_no_monitor-targeted.log",
+   "rerun": {
+    "status": "FAILED",
+    "failing": [
+     "KeyLockScopeTest > deleteKeysExcept waits while prepareRateLimitKey is inside a key generation",
+     "KeyLockScopeTest > rate-limit operations wait while prepareRateLimitKey is inside a key generation"
+    ]
+   },
+   "timing_confirmed": true,
+   "seconds": 115
+  },
+  "V01_delete_failure_swallowed": {
+   "id": "V01_delete_failure_swallowed",
+   "full": {
+    "status": "FULL_SURVIVED",
+    "failing": [],
+    "exit": 0,
+    "task_executed": true,
+    "tests_run": 469,
+    "compile_error": false,
+    "log": "logs/V01_delete_failure_swallowed-full.log"
+   },
+   "timing_checked": false,
+   "status": "TARGETED_SURVIVED",
+   "failing": [],
+   "exit": 0,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/V01_delete_failure_swallowed-targeted.log",
+   "seconds": 196
+  },
+  "P13_adopt_after_lookup_gap": {
+   "id": "P13_adopt_after_lookup_gap",
+   "full": {
+    "status": "FULL_SURVIVED",
+    "failing": [],
+    "exit": 0,
+    "task_executed": true,
+    "tests_run": 469,
+    "compile_error": false,
+    "log": "logs/P13_adopt_after_lookup_gap-full.log"
+   },
+   "timing_checked": false,
+   "status": "TARGETED_SURVIVED",
+   "failing": [],
+   "exit": 0,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/P13_adopt_after_lookup_gap-targeted.log",
+   "seconds": 199
+  },
+  "C04_unseal_cipher_inside_wrapping_monitor": {
+   "id": "C04_unseal_cipher_inside_wrapping_monitor",
+   "full": null,
+   "timing_checked": true,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyLockScopeTest > status getters complete while unseal is parked inside the decryption",
+    "KeyLockScopeTest > unseal completes while a status getter is parked mid-read of the preferences"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/C04_unseal_cipher_inside_wrapping_monitor-targeted.log",
+   "rerun": {
+    "status": "FAILED",
+    "failing": [
+     "KeyLockScopeTest > status getters complete while unseal is parked inside the decryption",
+     "KeyLockScopeTest > unseal completes while a status getter is parked mid-read of the preferences"
+    ]
+   },
+   "timing_confirmed": true,
+   "seconds": 155
+  },
+  "G14_note_replaces_stored_warning": {
+   "id": "G14_note_replaces_stored_warning",
+   "full": null,
+   "timing_checked": false,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyOutputGapTest > G14 - a stored warning and a software level give both texts joined by a middle dot"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/G14_note_replaces_stored_warning-targeted.log",
+   "seconds": 147
+  },
+  "X06_clear_by_apply": {
+   "id": "X06_clear_by_apply",
+   "full": null,
+   "timing_checked": false,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyFailureReportingTest > a failed clear of the status preferences makes deleteKeysExcept throw, and the clear is a commit not an apply"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/X06_clear_by_apply-targeted.log",
+   "seconds": 84
+  },
+  "R09_list_buckets_no_monitor": {
+   "id": "R09_list_buckets_no_monitor",
+   "full": null,
+   "timing_checked": true,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyLockScopeTest > rate-limit operations wait while ensureForeignInstallMarker is inside a key generation",
+    "KeyLockScopeTest > rate-limit operations wait while prepareRateLimitKey is inside a key generation",
+    "KeyLockScopeTest > rate-limit operations wait while sealRateLimit is inside the generation of its key"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/R09_list_buckets_no_monitor-targeted.log",
+   "rerun": {
+    "status": "FAILED",
+    "failing": [
+     "KeyLockScopeTest > rate-limit operations wait while ensureForeignInstallMarker is inside a key generation",
+     "KeyLockScopeTest > rate-limit operations wait while prepareRateLimitKey is inside a key generation",
+     "KeyLockScopeTest > rate-limit operations wait while sealRateLimit is inside the generation of its key"
+    ]
+   },
+   "timing_confirmed": true,
+   "seconds": 118
+  },
+  "R15_list_buckets_includes_empty": {
+   "id": "R15_list_buckets_includes_empty",
+   "full": null,
+   "timing_checked": false,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyOutputGapTest > R15 - with the legacy shared rate-limit key present listRateLimitBuckets lists no empty-named bucket"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/R15_list_buckets_includes_empty-targeted.log",
+   "seconds": 80
+  },
+  "V04_clear_failure_not_recorded": {
+   "id": "V04_clear_failure_not_recorded",
+   "full": null,
+   "timing_checked": false,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyFailureReportingTest > a failed clear of the status preferences makes deleteKeysExcept throw, and the clear is a commit not an apply",
+    "KeyFailureReportingTest > deleteKeysExcept throws when a lying preferences double reports a successful clear that left entries behind"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/V04_clear_failure_not_recorded-targeted.log",
+   "seconds": 79
+  },
+  "P17_unseal_takes_wrapping_monitor": {
+   "id": "P17_unseal_takes_wrapping_monitor",
+   "full": null,
+   "timing_checked": true,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyLockScopeTest > unseal completes while a status getter is parked mid-read of the preferences"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/P17_unseal_takes_wrapping_monitor-targeted.log",
+   "rerun": {
+    "status": "FAILED",
+    "failing": [
+     "KeyLockScopeTest > unseal completes while a status getter is parked mid-read of the preferences"
+    ]
+   },
+   "timing_confirmed": true,
+   "seconds": 142
+  },
+  "C05_unseal_rate_limit_cipher_inside_monitor": {
+   "id": "C05_unseal_rate_limit_cipher_inside_monitor",
+   "full": null,
+   "timing_checked": true,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyLockScopeTest > listRateLimitBuckets completes while unsealRateLimit is parked inside the decryption",
+    "KeyLockScopeTest > unsealRateLimit completes while a rate-limit key generation of another alias is parked"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/C05_unseal_rate_limit_cipher_inside_monitor-targeted.log",
+   "rerun": {
+    "status": "FAILED",
+    "failing": [
+     "KeyLockScopeTest > listRateLimitBuckets completes while unsealRateLimit is parked inside the decryption",
+     "KeyLockScopeTest > unsealRateLimit completes while a rate-limit key generation of another alias is parked"
+    ]
+   },
+   "timing_confirmed": true,
+   "seconds": 158
+  },
+  "G15_unreadable_key_reads_absent": {
+   "id": "G15_unreadable_key_reads_absent",
+   "full": null,
+   "timing_checked": false,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyOutputGapTest > G15 - a key lookup that throws for the wrapping alias reads as UNVERIFIABLE with a could-not-be-verified warning"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/G15_unreadable_key_reads_absent-targeted.log",
+   "seconds": 97
+  },
+  "R03_retire_failure_swallowed": {
+   "id": "R03_retire_failure_swallowed",
+   "full": null,
+   "timing_checked": false,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyFailureReportingTest > retireOlderRateLimitKeys reports a failed delete of an older generation and still removes the other older ones"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/R03_retire_failure_swallowed-targeted.log",
+   "seconds": 58
+  },
+  "R10_registered_ids_no_monitor": {
+   "id": "R10_registered_ids_no_monitor",
+   "full": null,
+   "timing_checked": true,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyLockScopeTest > rate-limit operations wait while ensureForeignInstallMarker is inside a key generation",
+    "KeyLockScopeTest > rate-limit operations wait while prepareRateLimitKey is inside a key generation",
+    "KeyLockScopeTest > rate-limit operations wait while sealRateLimit is inside the generation of its key"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/R10_registered_ids_no_monitor-targeted.log",
+   "rerun": {
+    "status": "FAILED",
+    "failing": [
+     "KeyLockScopeTest > rate-limit operations wait while ensureForeignInstallMarker is inside a key generation",
+     "KeyLockScopeTest > rate-limit operations wait while prepareRateLimitKey is inside a key generation",
+     "KeyLockScopeTest > rate-limit operations wait while sealRateLimit is inside the generation of its key"
+    ]
+   },
+   "timing_confirmed": true,
+   "seconds": 79
+  },
+  "R19_sweep_keeps_unparsable_aliases": {
+   "id": "R19_sweep_keeps_unparsable_aliases",
+   "full": null,
+   "timing_checked": false,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyOutputGapTest > R19 - deleteKeysExcept removes a rate-limit-prefixed alias that does not parse to a bucket"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/R19_sweep_keeps_unparsable_aliases-targeted.log",
+   "seconds": 55
+  },
+  "V05_delete_clear_not_verified_in_memory": {
+   "id": "V05_delete_clear_not_verified_in_memory",
+   "full": null,
+   "timing_checked": false,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyFailureReportingTest > deleteKeysExcept throws when a lying preferences double reports a successful clear that left entries behind"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/V05_delete_clear_not_verified_in_memory-targeted.log",
+   "seconds": 53
+  },
+  "X03_delete_without_rate_limit_monitor": {
+   "id": "X03_delete_without_rate_limit_monitor",
+   "full": null,
+   "timing_checked": true,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyLockScopeTest > deleteKeysExcept waits while ensureForeignInstallMarker is inside a key generation",
+    "KeyLockScopeTest > deleteKeysExcept waits while prepareRateLimitKey is inside a key generation",
+    "KeyLockScopeTest > deleteKeysExcept waits while sealRateLimit is inside the generation of its key"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/X03_delete_without_rate_limit_monitor-targeted.log",
+   "rerun": {
+    "status": "FAILED",
+    "failing": [
+     "KeyLockScopeTest > deleteKeysExcept waits while ensureForeignInstallMarker is inside a key generation",
+     "KeyLockScopeTest > deleteKeysExcept waits while prepareRateLimitKey is inside a key generation",
+     "KeyLockScopeTest > deleteKeysExcept waits while sealRateLimit is inside the generation of its key"
+    ]
+   },
+   "timing_confirmed": true,
+   "seconds": 77
+  },
+  "P06_pending_kept_for_new_key": {
+   "id": "P06_pending_kept_for_new_key",
+   "full": {
+    "status": "FULL_SURVIVED",
+    "failing": [],
+    "exit": 0,
+    "task_executed": true,
+    "tests_run": 469,
+    "compile_error": false,
+    "log": "logs/P06_pending_kept_for_new_key-full.log"
+   },
+   "timing_checked": false,
+   "status": "TARGETED_SURVIVED",
+   "failing": [],
+   "exit": 0,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/P06_pending_kept_for_new_key-targeted.log",
+   "seconds": 212
+  },
+  "R05_delete_bucket_stops_at_first_failure": {
+   "id": "R05_delete_bucket_stops_at_first_failure",
+   "full": null,
+   "timing_checked": false,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyFailureReportingTest > deleteRateLimitBucketKeys with a failing first delete still deletes the other key and reports the failure"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/R05_delete_bucket_stops_at_first_failure-targeted.log",
+   "seconds": 62
+  },
+  "R11_delete_marker_no_monitor": {
+   "id": "R11_delete_marker_no_monitor",
+   "full": null,
+   "timing_checked": true,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyLockScopeTest > rate-limit operations wait while ensureForeignInstallMarker is inside a key generation",
+    "KeyLockScopeTest > rate-limit operations wait while prepareRateLimitKey is inside a key generation",
+    "KeyLockScopeTest > rate-limit operations wait while sealRateLimit is inside the generation of its key"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/R11_delete_marker_no_monitor-targeted.log",
+   "rerun": {
+    "status": "FAILED",
+    "failing": [
+     "KeyLockScopeTest > rate-limit operations wait while ensureForeignInstallMarker is inside a key generation",
+     "KeyLockScopeTest > rate-limit operations wait while prepareRateLimitKey is inside a key generation",
+     "KeyLockScopeTest > rate-limit operations wait while sealRateLimit is inside the generation of its key"
+    ]
+   },
+   "timing_confirmed": true,
+   "seconds": 84
+  },
+  "R21_sweep_keeps_shared_rate_limit_key": {
+   "id": "R21_sweep_keeps_shared_rate_limit_key",
+   "full": null,
+   "timing_checked": false,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyOutputGapTest > R21 - deleteKeysExcept removes the shared legacy rate-limit key"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/R21_sweep_keeps_shared_rate_limit_key-targeted.log",
+   "seconds": 54
+  },
+  "V07_discard_clear_not_verified_in_memory": {
+   "id": "V07_discard_clear_not_verified_in_memory",
+   "full": null,
+   "timing_checked": false,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyFailureReportingTest > discardUnadoptedWrappingKey throws when a lying preferences double reports a successful clear that left entries behind"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/V07_discard_clear_not_verified_in_memory-targeted.log",
+   "seconds": 53
+  },
+  "C01_seal_cipher_inside_wrapping_monitor": {
+   "id": "C01_seal_cipher_inside_wrapping_monitor",
+   "full": null,
+   "timing_checked": true,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyLockScopeTest > status getters complete while seal is parked inside the encryption"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/C01_seal_cipher_inside_wrapping_monitor-targeted.log",
+   "rerun": {
+    "status": "FAILED",
+    "failing": [
+     "KeyLockScopeTest > status getters complete while seal is parked inside the encryption"
+    ]
+   },
+   "timing_confirmed": true,
+   "seconds": 103
+  },
+  "D04_discard_pending_kept": {
+   "id": "D04_discard_pending_kept",
+   "full": {
+    "status": "FULL_SURVIVED",
+    "failing": [],
+    "exit": 0,
+    "task_executed": true,
+    "tests_run": 469,
+    "compile_error": false,
+    "log": "logs/D04_discard_pending_kept-full.log"
+   },
+   "timing_checked": false,
+   "status": "TARGETED_SURVIVED",
+   "failing": [],
+   "exit": 0,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/D04_discard_pending_kept-targeted.log",
+   "seconds": 258
+  },
+  "R06_delete_bucket_no_monitor": {
+   "id": "R06_delete_bucket_no_monitor",
+   "full": null,
+   "timing_checked": true,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyLockScopeTest > rate-limit operations wait while ensureForeignInstallMarker is inside a key generation",
+    "KeyLockScopeTest > rate-limit operations wait while prepareRateLimitKey is inside a key generation",
+    "KeyLockScopeTest > rate-limit operations wait while sealRateLimit is inside the generation of its key"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/R06_delete_bucket_no_monitor-targeted.log",
+   "rerun": {
+    "status": "FAILED",
+    "failing": [
+     "KeyLockScopeTest > rate-limit operations wait while ensureForeignInstallMarker is inside a key generation",
+     "KeyLockScopeTest > rate-limit operations wait while prepareRateLimitKey is inside a key generation",
+     "KeyLockScopeTest > rate-limit operations wait while sealRateLimit is inside the generation of its key"
+    ]
+   },
+   "timing_confirmed": true,
+   "seconds": 110
+  },
+  "R12_ensure_marker_no_monitor": {
+   "id": "R12_ensure_marker_no_monitor",
+   "full": null,
+   "timing_checked": true,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyLockScopeTest > deleteKeysExcept waits while ensureForeignInstallMarker is inside a key generation",
+    "KeyLockScopeTest > rate-limit operations wait while ensureForeignInstallMarker is inside a key generation"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/R12_ensure_marker_no_monitor-targeted.log",
+   "rerun": {
+    "status": "FAILED",
+    "failing": [
+     "KeyLockScopeTest > deleteKeysExcept waits while ensureForeignInstallMarker is inside a key generation",
+     "KeyLockScopeTest > rate-limit operations wait while ensureForeignInstallMarker is inside a key generation"
+    ]
+   },
+   "timing_confirmed": true,
+   "seconds": 111
+  },
+  "R22_sweep_keeps_legacy_v1": {
+   "id": "R22_sweep_keeps_legacy_v1",
+   "full": null,
+   "timing_checked": false,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyOutputGapTest > R22 - deleteKeysExcept removes the legacy v1 wrapping key"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/R22_sweep_keeps_legacy_v1-targeted.log",
+   "seconds": 74
+  },
+  "C02_seal_rate_limit_cipher_inside_monitor": {
+   "id": "C02_seal_rate_limit_cipher_inside_monitor",
+   "full": null,
+   "timing_checked": true,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyLockScopeTest > listRateLimitBuckets completes while sealRateLimit is parked inside the encryption"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/C02_seal_rate_limit_cipher_inside_monitor-targeted.log",
+   "rerun": {
+    "status": "FAILED",
+    "failing": [
+     "KeyLockScopeTest > listRateLimitBuckets completes while sealRateLimit is parked inside the encryption"
+    ]
+   },
+   "timing_confirmed": true,
+   "seconds": 135
+  },
+  "D05_discard_clear_failure_ignored": {
+   "id": "D05_discard_clear_failure_ignored",
+   "full": null,
+   "timing_checked": false,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyFailureReportingTest > a failed clear of the status preferences makes discardUnadoptedWrappingKey throw, and the clear is a commit not an apply",
+    "KeyFailureReportingTest > discardUnadoptedWrappingKey throws when a lying preferences double reports a successful clear that left entries behind"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/D05_discard_clear_failure_ignored-targeted.log",
+   "seconds": 88
+  },
+  "R07_retire_no_monitor": {
+   "id": "R07_retire_no_monitor",
+   "full": null,
+   "timing_checked": true,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyLockScopeTest > rate-limit operations wait while ensureForeignInstallMarker is inside a key generation",
+    "KeyLockScopeTest > rate-limit operations wait while prepareRateLimitKey is inside a key generation",
+    "KeyLockScopeTest > rate-limit operations wait while sealRateLimit is inside the generation of its key"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/R07_retire_no_monitor-targeted.log",
+   "rerun": {
+    "status": "FAILED",
+    "failing": [
+     "KeyLockScopeTest > rate-limit operations wait while ensureForeignInstallMarker is inside a key generation",
+     "KeyLockScopeTest > rate-limit operations wait while prepareRateLimitKey is inside a key generation",
+     "KeyLockScopeTest > rate-limit operations wait while sealRateLimit is inside the generation of its key"
+    ]
+   },
+   "timing_confirmed": true,
+   "seconds": 80
+  },
+  "R13_seal_rate_limit_lookup_no_monitor": {
+   "id": "R13_seal_rate_limit_lookup_no_monitor",
+   "full": null,
+   "timing_checked": true,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyLockScopeTest > deleteKeysExcept waits while sealRateLimit is inside the generation of its key",
+    "KeyLockScopeTest > rate-limit operations wait while sealRateLimit is inside the generation of its key"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/R13_seal_rate_limit_lookup_no_monitor-targeted.log",
+   "rerun": {
+    "status": "FAILED",
+    "failing": [
+     "KeyLockScopeTest > deleteKeysExcept waits while sealRateLimit is inside the generation of its key",
+     "KeyLockScopeTest > rate-limit operations wait while sealRateLimit is inside the generation of its key"
+    ]
+   },
+   "timing_confirmed": true,
+   "seconds": 77
+  },
+  "F02_generation_failure_sets_pending": {
+   "id": "F02_generation_failure_sets_pending",
+   "full": {
+    "status": "FULL_SURVIVED",
+    "failing": [],
+    "exit": 0,
+    "task_executed": true,
+    "tests_run": 469,
+    "compile_error": false,
+    "log": "logs/F02_generation_failure_sets_pending-full.log"
+   },
+   "timing_checked": false,
+   "status": "TARGETED_SURVIVED",
+   "failing": [],
+   "exit": 0,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/F02_generation_failure_sets_pending-targeted.log",
+   "seconds": 150
+  },
+  "C03_unseal_rate_limit_lookup_inside_monitor": {
+   "id": "C03_unseal_rate_limit_lookup_inside_monitor",
+   "full": null,
+   "timing_checked": true,
+   "status": "TARGETED_KILLED",
+   "failing": [
+    "KeyLockScopeTest > unsealRateLimit completes while a rate-limit key generation of another alias is parked"
+   ],
+   "exit": 1,
+   "task_executed": true,
+   "compile_error": false,
+   "tests_run": 223,
+   "log": "logs/C03_unseal_rate_limit_lookup_inside_monitor-targeted.log",
+   "rerun": {
+    "status": "FAILED",
+    "failing": [
+     "KeyLockScopeTest > unsealRateLimit completes while a rate-limit key generation of another alias is parked"
+    ]
+   },
+   "timing_confirmed": true,
+   "seconds": 99
+  }
+ }
+}

@@ -1,0 +1,214 @@
+### G01_absent_reads_prefs: no-key early return in readProtectionStatusLocked removed: stale metadata is reported for an absent key
+-        if (!keyExists) return false to null
+### G02_absent_level_unverifiable: absent wrapping key reports UNVERIFIABLE instead of UNKNOWN
+-                !keyExists -> HardwareBackingLevel.UNKNOWN
++                !keyExists -> HardwareBackingLevel.UNVERIFIABLE
+### G03_getter_creates_key: inspection looks the key up with getOrCreateKeyLocked (a getter generates a key)
+### G04_getter_deletes_legacy: inspection removes the legacy v1 key
++            deleteAliasVerified(loadKeyStore(), LEGACY_KEY_ALIAS)
+### G05_getter_commits_fallback: inspection of a key without stored status commits the fallback status to the preferences
++        metaPrefs.edit().putBoolean(PREF_UNLOCKED_DEVICE_REQUIRED, false).commit()
+### G06_getter_no_wrapping_monitor: inspectWrappingKey locks a private object instead of the wrapping monitor
+-    private fun inspectWrappingKey(): WrappingInspection = synchronized(WrappingMonitor) {
++    private fun inspectWrappingKey(): WrappingInspection = synchronized(Any()) {
+### G07_getter_rate_limit_monitor: inspectWrappingKey locks the rate-limit monitor instead of the wrapping monitor
+-    private fun inspectWrappingKey(): WrappingInspection = synchronized(WrappingMonitor) {
++    private fun inspectWrappingKey(): WrappingInspection = synchronized(RateLimitMonitor) {
+### G08_fallback_frozen_per_manager: the fallback warning is computed once per manager and reused (a per-instance cache)
++    private var frozenFallback: String? = null
++
+-        val warning = if (isDeviceSecure()) {
++        val warning = frozenFallback ?: (if (isDeviceSecure()) {
+-        }
++        }).also { frozenFallback = it }
+### G09_fallback_inverted: the fallback text is chosen with the lock screen test negated
+-        val warning = if (isDeviceSecure()) {
++        val warning = if (!isDeviceSecure()) {
+### G10_stored_binding_recomputed: the stored unlocked-device boolean is replaced by the current lock screen state
+-            return metaPrefs.getBoolean(PREF_UNLOCKED_DEVICE_REQUIRED, false) to
++            return isDeviceSecure() to
+### G11_level_cached_per_manager: the KeyInfo level is cached in a per-instance field after the first read
++    private var cachedLevel: HardwareBackingLevel? = null
++
+-                else -> inspectKeyBackingLevel(key)
++                else -> cachedLevel ?: inspectKeyBackingLevel(key).also { cachedLevel = it }
+### G12_unverifiable_note_dropped: the warning for an UNVERIFIABLE level carries no level note
+-            HardwareBackingLevel.UNVERIFIABLE -> "Key protection level could not be verified"
++            HardwareBackingLevel.UNVERIFIABLE -> null
+### G13_unknown_gets_note: an absent key (UNKNOWN) gets the could-not-be-verified note, so its warning is not null
+-            HardwareBackingLevel.UNVERIFIABLE -> "Key protection level could not be verified"
++            HardwareBackingLevel.UNVERIFIABLE, HardwareBackingLevel.UNKNOWN -> "Key protection level could not be verified"
+### G14_note_replaces_stored_warning: the level note replaces the stored warning instead of being appended to it
+-            if (baseWarning.isNullOrEmpty()) levelNote else "$baseWarning · $levelNote"
++            levelNote
+### G15_unreadable_key_reads_absent: a key lookup that throws is treated as an absent key (UNKNOWN) instead of UNVERIFIABLE
++                keyExists = false
+### G16_outer_failure_unknown: when reading the status preferences throws, the inspection reports UNKNOWN instead of UNVERIFIABLE
+-            WrappingInspection(HardwareBackingLevel.UNVERIFIABLE, false, null)
++            WrappingInspection(HardwareBackingLevel.UNKNOWN, false, null)
+### G17_keyinfo_outside_lock: lookup and status read are locked separately and KeyInfo is read with no monitor held
+-    private fun inspectWrappingKey(): WrappingInspection = synchronized(WrappingMonitor) {
++    private fun inspectWrappingKey(): WrappingInspection = run {
+-            val (unlockedRequired, warning) = readProtectionStatusLocked(keyExists)
++            val (unlockedRequired, warning) = synchronized(WrappingMonitor) { readProtectionStatusLocked(keyExists) }
+### G18_everything_outside_lock_but_lookup: only the key lookup is locked; the status read and the KeyInfo read run unlocked
+-    private fun inspectWrappingKey(): WrappingInspection = synchronized(WrappingMonitor) {
++    private fun inspectWrappingKey(): WrappingInspection = run {
+### G19_keyinfo_unknown_is_software: a security level the code does not know is reported as SOFTWARE
+-                    else -> HardwareBackingLevel.UNVERIFIABLE
++                    else -> HardwareBackingLevel.SOFTWARE
+### G20_keyinfo_failure_is_software: a failed KeyInfo inspection is reported as SOFTWARE
+-            HardwareBackingLevel.UNVERIFIABLE
++            HardwareBackingLevel.SOFTWARE
+### P01_prepare_unknown_on_failure: prepareWrappingKey returns UNKNOWN when anything fails
+-            HardwareBackingLevel.UNVERIFIABLE
++            HardwareBackingLevel.UNKNOWN
+### P02_prepare_rethrows: prepareWrappingKey rethrows instead of returning UNVERIFIABLE
+-        } catch (_: Throwable) {
+-            HardwareBackingLevel.UNVERIFIABLE
++        } catch (t: Throwable) {
++            throw t
+### P03_existing_key_regenerated: getOrCreateKeyLocked deletes the existing wrapping key before the lookup, so every call regenerates it
++        deleteAliasVerified(keyStore, KEY_ALIAS)
+### P04_legacy_delete_dropped: the legacy v1 key is no longer removed when the wrapping key is created
+-        deleteAliasVerified(keyStore, LEGACY_KEY_ALIAS)
+### P05_legacy_delete_failure_swallowed: a failing legacy delete is swallowed and the manager goes on to create the current key
+-        deleteAliasVerified(keyStore, LEGACY_KEY_ALIAS)
++        try {
++            deleteAliasVerified(keyStore, LEGACY_KEY_ALIAS)
++        } catch (_: Throwable) {
++        }
+### P06_pending_kept_for_new_key: a newly generated wrapping key no longer resets the pending adoption flag
+-        pendingAdoption = false
+### P07_retry_flag_ignored: adoption never retries after a failed adoption commit (retryFailedCommit is always false)
+-        val retryFailedCommit = pendingAdoption && metaPrefs.contains(PREF_KEY_PROVISIONAL)
++        val retryFailedCommit = false
+### P08_pending_not_set_on_failure: a failed adoption commit does not set the pending flag
+-            pendingAdoption = true
+### P09_pending_not_cleared_on_success: a successful adoption commit does not clear the pending flag
+-        pendingAdoption = false
+### P10_retry_without_marker_entry: the retry no longer requires the marker entry to exist in the preferences
+-        val retryFailedCommit = pendingAdoption && metaPrefs.contains(PREF_KEY_PROVISIONAL)
++        val retryFailedCommit = pendingAdoption
+### P11_adopt_commit_result_ignored: a failed adoption commit is not detected (the result is replaced by true)
+-        val committed = metaPrefs.edit().putBoolean(PREF_KEY_PROVISIONAL, false).commit()
++        val committed = metaPrefs.edit().putBoolean(PREF_KEY_PROVISIONAL, false).commit().let { true }
+### P12_adopt_writes_true: adoption writes the marker as true again, so the key stays unadopted
+-        val committed = metaPrefs.edit().putBoolean(PREF_KEY_PROVISIONAL, false).commit()
++        val committed = metaPrefs.edit().putBoolean(PREF_KEY_PROVISIONAL, true).commit()
+### P13_adopt_after_lookup_gap: seal adopts the key in a second critical section after the lookup section has ended
+-            adoptWrappingKeyLocked()
++        synchronized(WrappingMonitor) { adoptWrappingKeyLocked() }
+### P14_seal_never_adopts: seal does not call adoptWrappingKeyLocked
+-            adoptWrappingKeyLocked()
+### P15_pending_per_instance: the pending adoption flag is an instance field instead of process-wide
+-        private var pendingAdoption = false
++
++    private var pendingAdoption = false
+### P16_wrapping_monitor_per_instance: the wrapping monitor is a per-manager object instead of one shared by every manager
+-        private object WrappingMonitor
++
++    private val WrappingMonitor = Any()
+### P17_unseal_takes_wrapping_monitor: unseal looks the wrapping key up inside the wrapping monitor
+-        val keyStore = loadKeyStore()
+-        val key = keyStore.getKey(KEY_ALIAS, null) as? SecretKey
++        val key = synchronized(WrappingMonitor) { loadKeyStore().getKey(KEY_ALIAS, null) as? SecretKey }
+### P18_prepare_rate_limit_takes_wrapping_monitor: prepareRateLimitKey takes the wrapping monitor first (a rate-limit operation waits behind wrapping-key work)
+-        synchronized(RateLimitMonitor) { getOrCreateRateLimitKeyLocked(alias) }
++        synchronized(WrappingMonitor) { synchronized(RateLimitMonitor) { getOrCreateRateLimitKeyLocked(alias) } }
+### K01_step1_record_failure_falls_through: a failure to record the status at step 1 is read as a rejected spec and the chain continues to step 2
+-                if (recordTelemetry) {
++                val recorded = !recordTelemetry || try {
+-                }
+-                return key
++                    true
++                } catch (_: IllegalStateException) {
++                    false
++                }
++                if (recorded) return key
+### K02_step4_record_without_removal: step 4 records the status with recordProtectionStatus, so a failed commit leaves the key in place
+-                recordProtectionStatusOrRemoveKey(alias, unlockedRequired = false, warning = warningMsg)
++                recordProtectionStatus(false, warningMsg)
+### K03_step3_records_bound: step 3 records the downgraded key as unlocked-device bound
+-                    recordProtectionStatusOrRemoveKey(alias, unlockedRequired = false, warning = warningMsg)
++                    recordProtectionStatusOrRemoveKey(alias, unlockedRequired = true, warning = warningMsg)
+### K04_step1_records_unbound: step 1 records the StrongBox key as not bound
+-                    recordProtectionStatusOrRemoveKey(alias, unlockedRequired = true, warning = null)
++                    recordProtectionStatusOrRemoveKey(alias, unlockedRequired = false, warning = null)
+### K05_rate_limit_key_records_status: rate-limit keys are generated with recordTelemetry = true
+-        return generateKeyForAlias(alias, recordTelemetry = false)
++        return generateKeyForAlias(alias, recordTelemetry = true)
+### K06_step4_guard_lost: step 4 records the status for every non-empty alias, not only for the wrapping key
+-            if (recordTelemetry) {
++            if (alias.isNotEmpty()) {
+### K07_record_failure_keeps_key: recordProtectionStatusOrRemoveKey no longer removes the key when the commit fails
+-                deleteAliasVerified(loadKeyStore(), alias)
++                Unit
+### K08_removal_failure_masks_commit_failure: a failing removal replaces the commit failure instead of being attached to it
+-                failure.addSuppressed(removal)
++                throw removal
+### K09_record_commit_result_ignored: a status commit that returns false is not treated as a failure
+-        if (!committed) {
++        if (false && !committed) {
+### K10_status_and_marker_two_commits: the unadopted marker is written in a second commit after the status commit
+-            .putBoolean(PREF_KEY_PROVISIONAL, true)
++        metaPrefs.edit().putBoolean(PREF_KEY_PROVISIONAL, true).commit()
+### K11_marker_not_written: the new key is recorded without the unadopted marker
+-            .putBoolean(PREF_KEY_PROVISIONAL, true)
+### K12_runtime_failure_swallowed: generateKeyOrNull swallows any RuntimeException, not only ProviderException
+-        } catch (_: ProviderException) {
++        } catch (_: RuntimeException) {
+### K13_invalid_params_not_caught: generateKeyOrNull no longer catches InvalidAlgorithmParameterException
+-            null
+-        } catch (_: InvalidAlgorithmParameterException) {
+### K14_delete_verify_dropped: deleteAliasVerified no longer checks that the alias is gone after deleteEntry
+-        }
+-        if (keyStore.containsAlias(alias)) {
+-            throw IllegalStateException("KeyStore alias '$alias' remained present after deleteEntry()")
+### D01_discard_ignores_marker_entry: discard removes any key whose marker entry exists, adopted or not
+-            if (!metaPrefs.getBoolean(PREF_KEY_PROVISIONAL, false)) return
++            if (!metaPrefs.contains(PREF_KEY_PROVISIONAL)) return
+### D02_discard_consults_pending: discard also proceeds when an adoption commit is pending
+-            if (!metaPrefs.getBoolean(PREF_KEY_PROVISIONAL, false)) return
++            if (!metaPrefs.getBoolean(PREF_KEY_PROVISIONAL, false) && !pendingAdoption) return
+### D03_discard_delete_failure_swallowed: discard swallows a failing key delete and goes on to clear the metadata
+-            deleteAliasVerified(loadKeyStore(), KEY_ALIAS)
++            try {
++                deleteAliasVerified(loadKeyStore(), KEY_ALIAS)
++            } catch (_: Throwable) {
++            }
+### D04_discard_pending_kept: discard does not reset the pending adoption flag
+-            pendingAdoption = false
+### D05_discard_clear_failure_ignored: discard does not report a failed clear of the metadata
+-            if (!cleared || metaPrefs.all.isNotEmpty()) {
++            if (false && (!cleared || metaPrefs.all.isNotEmpty())) {
+### D06_discard_no_monitor: discard runs without the wrapping monitor
+-        synchronized(WrappingMonitor) {
++        synchronized(Any()) {
+### X01_lock_order_inverted: deleteKeysExcept takes the rate-limit monitor first and the wrapping monitor second
+-        synchronized(WrappingMonitor) {
+-            synchronized(RateLimitMonitor) {
++        synchronized(RateLimitMonitor) {
++            synchronized(WrappingMonitor) {
+### X02_delete_without_wrapping_monitor: deleteKeysExcept does not take the wrapping monitor
+-        synchronized(WrappingMonitor) {
++        run {
+### X03_delete_without_rate_limit_monitor: deleteKeysExcept does not take the rate-limit monitor
+-            synchronized(RateLimitMonitor) {
++            run {
+### X04_pending_kept_on_delete: deleteKeysExcept does not reset the pending adoption flag when the wrapping key is gone
+-                    pendingAdoption = false
+### X05_metadata_cleared_though_key_survives: deleteKeysExcept treats the wrapping key as gone without checking
+-                    !keyStore.containsAlias(KEY_ALIAS)
++                    true
+### X06_clear_by_apply: deleteKeysExcept clears the metadata with apply, so a failed disk write is not seen
+-                    val prefsCleared = metaPrefs.edit().clear().commit()
++                    val prefsCleared = metaPrefs.edit().clear().apply().let { true }
+### X07_presence_check_failure_ignored: a failure of the final presence check is not reported
+-                    failures.add(t)
+### X08_stop_at_first_failure: deleteKeysExcept stops at the first failing delete instead of trying every alias
+-                        failures.add(t)
++                        throw t
+### X09_preserved_markers_deleted: deleteKeysExcept deletes the install markers it was told to preserve and keeps the others
+-                            if (alias.removePrefix(FOREIGN_INSTALL_MARKER_PREFIX) !in preserveForeignInstallIds) {
++                            if (alias.removePrefix(FOREIGN_INSTALL_MARKER_PREFIX) in preserveForeignInstallIds) {

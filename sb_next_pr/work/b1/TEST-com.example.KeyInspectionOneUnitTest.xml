@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.KeyInspectionOneUnitTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-01T18:28:57.354Z" hostname="Ubuntu" time="0.482">
+  <properties/>
+  <testcase name="isUnlockedDeviceRequired - deleteKeysExcept waits while the getter is mid-read of the preferences" classname="com.example.KeyInspectionOneUnitTest" time="0.099"/>
+  <testcase name="getHardwareBackingLevel - deleteKeysExcept waits while the getter is mid-lookup of the KeyInfo" classname="com.example.KeyInspectionOneUnitTest" time="0.124"/>
+  <testcase name="getHardwareBackingLevel - deleteKeysExcept waits while the getter is mid-read of the preferences" classname="com.example.KeyInspectionOneUnitTest" time="0.063"/>
+  <testcase name="getKeyProtectionWarning - deleteKeysExcept waits while the getter is mid-read of the preferences" classname="com.example.KeyInspectionOneUnitTest" time="0.065"/>
+  <testcase name="getKeyProtectionWarning - deleteKeysExcept waits while the getter is mid-lookup of the KeyInfo" classname="com.example.KeyInspectionOneUnitTest" time="0.056"/>
+  <testcase name="isUnlockedDeviceRequired - deleteKeysExcept waits while the getter is mid-lookup of the KeyInfo" classname="com.example.KeyInspectionOneUnitTest" time="0.044"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

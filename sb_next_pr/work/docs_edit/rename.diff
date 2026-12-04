@@ -1,0 +1,116 @@
+diff --git a/app/src/test/java/com/example/TearDownKeyStateGuaranteesTest.kt b/app/src/test/java/com/example/TearDownKeyStateGuaranteesTest.kt
+index 3210ee9..8683af3 100644
+--- a/app/src/test/java/com/example/TearDownKeyStateGuaranteesTest.kt
++++ b/app/src/test/java/com/example/TearDownKeyStateGuaranteesTest.kt
+@@ -33,7 +33,7 @@ import javax.crypto.KeyGenerator
+  * given, it interrupts the workers, it joins each worker for a bounded time, it ignores a worker that was never started,
+  * it does not run the key deletion while a worker is still alive, and it rethrows a failure of its own key deletion after
+  * reinstalling the fake provider. Every thread a test starts is a Worker started with Worker.start(), and the test's finally
+- * block releases and joins it (G4 starts none; G5 also starts a second Worker, which runs the helper itself). The class's
++ * block releases and joins it (H4 starts none; H5 also starts a second Worker, which runs the helper itself). The class's
+  * @After then runs the helper once more over a state that no thread uses any more.
+  */
+ @RunWith(RobolectricTestRunner::class)
+@@ -108,13 +108,13 @@ class TearDownKeyStateGuaranteesTest {
+         thread.join(ConcurrencyTestKit.WAIT_MILLIS)
+     }
+ 
+-    // ---- G1 ----
++    // ---- H1 ----
+ 
+     // Observable: two workers, each parked on its own gate that is passed to the helper and each doing about 200 ms of
+     // work after its gate opens, have both finished when the helper returns, and the helper did not throw. The workers
+     // wait on their gate again after an interrupt, so only the opened gates free them.
+     @Test
+-    fun `G1 - the helper opens every gate it is given and both workers parked on them have finished when it returns`() {
++    fun `H1 - the helper opens every gate it is given and both workers parked on them have finished when it returns`() {
+         val gate1 = Gate()
+         val gate2 = Gate()
+         val worker1 = Worker("g1-worker-1") { passGateIgnoringInterrupts(gate1); workFor(workDoneMillis) }
+@@ -139,12 +139,12 @@ class TearDownKeyStateGuaranteesTest {
+         }
+     }
+ 
+-    // ---- G2 ----
++    // ---- H2 ----
+ 
+     // Observable: two workers in interruptible waits that no gate and no release step frees were both ended by an
+     // interrupt (each saw an InterruptedException), both have finished when the helper returns, and the helper did not throw.
+     @Test
+-    fun `G2 - the helper interrupts every worker, so two workers in interruptible waits are both interrupted and finished`() {
++    fun `H2 - the helper interrupts every worker, so two workers in interruptible waits are both interrupted and finished`() {
+         val never = CountDownLatch(1)
+         val worker1 = Worker("g2-worker-1") { waitUntilInterrupted(never) }
+         val worker2 = Worker("g2-worker-2") { waitUntilInterrupted(never) }
+@@ -176,12 +176,12 @@ class TearDownKeyStateGuaranteesTest {
+             true
+         }
+ 
+-    // ---- G3 ----
++    // ---- H3 ----
+ 
+     // Observable: a worker that needs about 200 ms of work after its gate opens has finished when the helper returns
+     // (the helper waited for it), and the helper did not throw.
+     @Test
+-    fun `G3 - a worker released by a gate that needs 200 ms to finish is waited for and the helper does not throw`() {
++    fun `H3 - a worker released by a gate that needs 200 ms to finish is waited for and the helper does not throw`() {
+         val gate = Gate()
+         val done = AtomicBoolean(false)
+         val worker = Worker("g3-gate-worker") { passGateIgnoringInterrupts(gate); workFor(workDoneMillis); done.set(true) }
+@@ -202,7 +202,7 @@ class TearDownKeyStateGuaranteesTest {
+     // Observable: a worker that needs about 200 ms of work after an interrupt ended its wait has finished when the helper
+     // returns (the helper waited for it), and the helper did not throw.
+     @Test
+-    fun `G3 - a worker released by an interrupt that needs 200 ms to finish is waited for and the helper does not throw`() {
++    fun `H3 - a worker released by an interrupt that needs 200 ms to finish is waited for and the helper does not throw`() {
+         val never = CountDownLatch(1)
+         val done = AtomicBoolean(false)
+         val worker = Worker("g3-interrupt-worker") {
+@@ -227,12 +227,12 @@ class TearDownKeyStateGuaranteesTest {
+         }
+     }
+ 
+-    // ---- G4 ----
++    // ---- H4 ----
+ 
+     // Observable: a Worker that was created and never started, in the list given to the helper, does not make the helper
+     // throw; the worker's thread was never started before and is not started by the helper.
+     @Test
+-    fun `G4 - a worker that was never started does not make the helper throw`() {
++    fun `H4 - a worker that was never started does not make the helper throw`() {
+         val worker = Worker("g4-never-started") { 1 }
+         assertEquals("the thread is new before the call", Thread.State.NEW, worker.thread.state)
+ 
+@@ -241,13 +241,13 @@ class TearDownKeyStateGuaranteesTest {
+         assertEquals("the thread is still new after the call", Thread.State.NEW, worker.thread.state)
+     }
+ 
+-    // ---- G5 ----
++    // ---- H5 ----
+ 
+     // Observable: with a worker parked inside a wrapping-key generation (a manager call) and blocked on a monitor that only
+     // the test thread holds, the helper, run on its own thread, comes back within 5 seconds with an AssertionError whose
+     // message names the worker. Every thread is released and joined in the finally block.
+     @Test
+-    fun `G5 - a worker blocked inside a wrapping-key generation makes the helper throw an AssertionError naming it and not hang`() {
++    fun `H5 - a worker blocked inside a wrapping-key generation makes the helper throw an AssertionError naming it and not hang`() {
+         config.beforeGenerate = { alias -> if (alias == StrongBoxKeyStoreManager.KEY_ALIAS) synchronized(monitor) { } }
+         val worker = Worker("g5-generating-worker") { StrongBoxKeyStoreManager(context).prepareWrappingKey() }
+         val helper = Worker("g5-helper") { ConcurrencyTestKit.tearDownKeyState(context, workers = listOf(worker)) }
+@@ -276,14 +276,14 @@ class TearDownKeyStateGuaranteesTest {
+         }
+     }
+ 
+-    // ---- G6 ----
++    // ---- H6 ----
+ 
+     // Observable: when the helper's own deletion of the wrapping key fails (an injected KeyStore failure for the wrapping
+     // key's alias, with the key present), the helper throws an IllegalStateException and not an AssertionError. By then
+     // the provider has been reinstalled: a key planted under another alias is gone, the wrapping key is gone, and a plain
+     // manager can create and delete the wrapping key without the injected failure.
+     @Test
+-    fun `G6 - a failure of the teardown's own key deletion is rethrown and the provider is reinstalled`() {
++    fun `H6 - a failure of the teardown's own key deletion is rethrown and the provider is reinstalled`() {
+         StrongBoxKeyStoreManager(context).prepareWrappingKey()
+         plantKey(plantedAlias)
+         assertTrue("wrapping key present before the call", hasAlias(StrongBoxKeyStoreManager.KEY_ALIAS))

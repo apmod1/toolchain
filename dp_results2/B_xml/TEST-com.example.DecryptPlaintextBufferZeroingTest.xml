@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.DecryptPlaintextBufferZeroingTest" tests="10" skipped="0" failures="2" errors="0" timestamp="2026-11-26T04:20:43.479Z" hostname="Ubuntu" time="27.148">
+  <properties/>
+  <testcase name="every decrypt uses its own buffer and every buffer is zeroed" classname="com.example.DecryptPlaintextBufferZeroingTest" time="21.37"/>
+  <testcase name="an exception after the tag verified leaves the plaintext byte buffer zeroed" classname="com.example.DecryptPlaintextBufferZeroingTest" time="0.327">
+    <failure message="java.lang.AssertionError: the plaintext byte buffer must be all zero after java.lang.IllegalStateException: after verify" type="java.lang.AssertionError">java.lang.AssertionError: the plaintext byte buffer must be all zero after java.lang.IllegalStateException: after verify
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.example.DecryptPlaintextBufferZeroingTest.assertAllZero(DecryptPlaintextBufferZeroingTest.kt:102)
+	at com.example.DecryptPlaintextBufferZeroingTest.an exception after the tag verified leaves the plaintext byte buffer zeroed(DecryptPlaintextBufferZeroingTest.kt:221)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.robolectric.RobolectricTestRunner$HelperTestRunner$1.evaluate(RobolectricTestRunner.java:524)
+	at org.robolectric.internal.SandboxTestRunner.executeInSandbox(SandboxTestRunner.java:494)
+	at org.robolectric.internal.SandboxTestRunner.access$900(SandboxTestRunner.java:67)
+	at org.robolectric.internal.SandboxTestRunner$7.evaluate(SandboxTestRunner.java:442)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.robolectric.internal.SandboxTestRunner.access$600(SandboxTestRunner.java:67)
+	at org.robolectric.internal.SandboxTestRunner$6.evaluate(SandboxTestRunner.java:333)
+	at org.robolectric.internal.SandboxTestRunner$3.evaluate(SandboxTestRunner.java:233)
+	at org.robolectric.internal.SandboxTestRunner$5.lambda$evaluate$0(SandboxTestRunner.java:317)
+	at org.robolectric.internal.bytecode.Sandbox.lambda$runOnMainThread$0(Sandbox.java:101)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+</failure>
+  </testcase>
+  <testcase name="malformed UTF-8 CK2 payload leaves the plaintext byte buffer zeroed" classname="com.example.DecryptPlaintextBufferZeroingTest" time="0.757"/>
+  <testcase name="malformed UTF-8 CK1 payload leaves the plaintext byte buffer zeroed" classname="com.example.DecryptPlaintextBufferZeroingTest" time="0.486"/>
+  <testcase name="an empty authenticated payload decrypts to empty text and nothing is left behind" classname="com.example.DecryptPlaintextBufferZeroingTest" time="0.841"/>
+  <testcase name="a large successful decrypt leaves the plaintext byte buffer zeroed" classname="com.example.DecryptPlaintextBufferZeroingTest" time="0.283"/>
+  <testcase name="a plaintext length shorter than the buffer decodes only that prefix and the whole buffer is zeroed" classname="com.example.DecryptPlaintextBufferZeroingTest" time="0.253">
+    <failure message="java.lang.AssertionError: the whole buffer, including the tail, must be zero" type="java.lang.AssertionError">java.lang.AssertionError: the whole buffer, including the tail, must be zero
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.example.DecryptPlaintextBufferZeroingTest.assertAllZero(DecryptPlaintextBufferZeroingTest.kt:102)
+	at com.example.DecryptPlaintextBufferZeroingTest.a plaintext length shorter than the buffer decodes only that prefix and the whole buffer is zeroed(DecryptPlaintextBufferZeroingTest.kt:240)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.robolectric.RobolectricTestRunner$HelperTestRunner$1.evaluate(RobolectricTestRunner.java:524)
+	at org.robolectric.internal.SandboxTestRunner.executeInSandbox(SandboxTestRunner.java:494)
+	at org.robolectric.internal.SandboxTestRunner.access$900(SandboxTestRunner.java:67)
+	at org.robolectric.internal.SandboxTestRunner$7.evaluate(SandboxTestRunner.java:442)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.robolectric.internal.SandboxTestRunner.access$600(SandboxTestRunner.java:67)
+	at org.robolectric.internal.SandboxTestRunner$6.evaluate(SandboxTestRunner.java:333)
+	at org.robolectric.internal.SandboxTestRunner$3.evaluate(SandboxTestRunner.java:233)
+	at org.robolectric.internal.SandboxTestRunner$5.lambda$evaluate$0(SandboxTestRunner.java:317)
+	at org.robolectric.internal.bytecode.Sandbox.lambda$runOnMainThread$0(Sandbox.java:101)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+</failure>
+  </testcase>
+  <testcase name="plaintext containing NUL characters is returned whole and the buffer is zeroed" classname="com.example.DecryptPlaintextBufferZeroingTest" time="0.352"/>
+  <testcase name="successful CK2 decrypt leaves the plaintext byte buffer zeroed" classname="com.example.DecryptPlaintextBufferZeroingTest" time="0.314"/>
+  <testcase name="successful CK1 decrypt leaves the plaintext byte buffer zeroed" classname="com.example.DecryptPlaintextBufferZeroingTest" time="0.283"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+]]></system-err>
+</testsuite>

@@ -1,0 +1,25 @@
+    java.lang.AssertionError at PlaygroundClipboardTest.kt:165
+
+PlaygroundClipboardTest > clipboard text is null when the field holds only plaintext or only a malformed envelope FAILED
+    java.lang.AssertionError at PlaygroundClipboardTest.kt:100
+
+PlaygroundClipboardTest > plaintext that merely looks like an envelope is never copied FAILED
+    java.lang.AssertionError at PlaygroundClipboardTest.kt:106
+
+8 tests completed, 5 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/vboxuser/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1m 45s
+32 actionable tasks: 5 executed, 27 up-to-date
+Configuration cache entry reused.
+EXIT=1

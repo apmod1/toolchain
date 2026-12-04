@@ -1,0 +1,12 @@
+fixed#1: tests=10 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+N2#1: tests=10 failing=2 ['a lock between a verified passphrase and activation makes ', 'a lock between a verified password and activation never re'] (compile_error=False) | restored=yes residue=none cached=False
+N2#2: tests=10 failing=2 ['a lock between a verified passphrase and activation makes ', 'a lock between a verified password and activation never re'] (compile_error=False) | restored=yes residue=none cached=False
+N2#3: tests=10 failing=2 ['a lock between a verified passphrase and activation makes ', 'a lock between a verified password and activation never re'] (compile_error=False) | restored=yes residue=none cached=False
+N2#4: tests=10 failing=2 ['a lock between a verified passphrase and activation makes ', 'a lock between a verified password and activation never re'] (compile_error=False) | restored=yes residue=none cached=False
+N2#5: tests=10 failing=2 ['a lock between a verified passphrase and activation makes ', 'a lock between a verified password and activation never re'] (compile_error=False) | restored=yes residue=none cached=False
+N2#6: tests=10 failing=2 ['a lock between a verified passphrase and activation makes ', 'a lock between a verified password and activation never re'] (compile_error=False) | restored=yes residue=none cached=False
+N2#7: tests=10 failing=2 ['a lock between a verified passphrase and activation makes ', 'a lock between a verified password and activation never re'] (compile_error=False) | restored=yes residue=none cached=False
+N2#8: tests=10 failing=2 ['a lock between a verified passphrase and activation makes ', 'a lock between a verified password and activation never re'] (compile_error=False) | restored=yes residue=none cached=False
+N2a#1: tests=10 failing=2 ['a lock between a verified passphrase and activation makes ', 'a lock between a verified password and activation never re'] (compile_error=False) | restored=yes residue=none cached=False
+N2b#1: tests=10 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+N4#1: tests=10 failing=6 ['lockVault zeroes the derived keys of an authentication tha', 'lockVault zeroes the key copies of an in-flight encrypt be', 'a lock between a verified passphrase and activation makes ', 'lockVault zeroes the key copy of an in-flight decrypt befo', 'a lock between a verified password and activation never re', 'a lock during verification, before the key comparison, fai'] (compile_error=False) | restored=yes residue=none cached=False

@@ -1,0 +1,2147 @@
+{
+ "head": "2a6f33882546ee53a353c803e748efd32d1f6d74",
+ "mutants": [
+  {
+   "mid": "m001",
+   "id": "f2:F2a",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m001/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "StalePromptKeyCommitTest",
+    "KeyOriginPlumbingTest"
+   ],
+   "repeats": 1,
+   "hash": "0b50796a17f7"
+  },
+  {
+   "mid": "m002",
+   "id": "f2:F2b",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m002/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "StalePromptKeyCommitTest",
+    "KeyOriginPlumbingTest"
+   ],
+   "repeats": 1,
+   "hash": "1aba5a7633e4"
+  },
+  {
+   "mid": "m003",
+   "id": "f2:F2c",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m003/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "StalePromptKeyCommitTest",
+    "KeyOriginPlumbingTest"
+   ],
+   "repeats": 1,
+   "hash": "c9aeebe059e9"
+  },
+  {
+   "mid": "m004",
+   "id": "f2:F2d",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m004/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "StalePromptKeyCommitTest",
+    "KeyOriginPlumbingTest"
+   ],
+   "repeats": 1,
+   "hash": "a0aabb06dd38"
+  },
+  {
+   "mid": "m005",
+   "id": "f2:F2e",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m005/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "StalePromptKeyCommitTest",
+    "KeyOriginPlumbingTest"
+   ],
+   "repeats": 1,
+   "hash": "7d5ae93e979b"
+  },
+  {
+   "mid": "m006",
+   "id": "f2:F2e2",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m006/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "StalePromptKeyCommitTest",
+    "KeyOriginPlumbingTest"
+   ],
+   "repeats": 1,
+   "hash": "b7c3af9be0f7"
+  },
+  {
+   "mid": "m007",
+   "id": "f2:F2e3",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m007/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "StalePromptKeyCommitTest",
+    "KeyOriginPlumbingTest"
+   ],
+   "repeats": 1,
+   "hash": "8aad498218a2"
+  },
+  {
+   "mid": "m008",
+   "id": "f2:F2f",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/ImeKeyboardUi.kt": "files/m008/app__src__main__java__com__example__ime__ImeKeyboardUi.kt"
+   },
+   "classes": [
+    "StalePromptKeyCommitTest",
+    "KeyOriginPlumbingTest"
+   ],
+   "repeats": 1,
+   "hash": "4831ee73e23f"
+  },
+  {
+   "mid": "m009",
+   "id": "f2:F2g",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/ImeKeyboardUi.kt": "files/m009/app__src__main__java__com__example__ime__ImeKeyboardUi.kt"
+   },
+   "classes": [
+    "StalePromptKeyCommitTest",
+    "KeyOriginPlumbingTest"
+   ],
+   "repeats": 1,
+   "hash": "2cc5edbe8526"
+  },
+  {
+   "mid": "m010",
+   "id": "f2:F2h",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m010/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "StalePromptKeyCommitTest",
+    "KeyOriginPlumbingTest"
+   ],
+   "repeats": 1,
+   "hash": "b149c090f92f"
+  },
+  {
+   "mid": "m011",
+   "id": "f3:F3a",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m011/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest",
+    "ClearAuthorizationRaceTest",
+    "InFlightInvalidationTest"
+   ],
+   "repeats": 1,
+   "hash": "e7ea2c3b2e51"
+  },
+  {
+   "mid": "m012",
+   "id": "f3:F3b",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m012/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest",
+    "ClearAuthorizationRaceTest",
+    "InFlightInvalidationTest"
+   ],
+   "repeats": 1,
+   "hash": "53f2914461e0"
+  },
+  {
+   "mid": "m013",
+   "id": "f3:F3c",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m013/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest",
+    "ClearAuthorizationRaceTest",
+    "InFlightInvalidationTest"
+   ],
+   "repeats": 1,
+   "hash": "9ae808a2bd0a"
+  },
+  {
+   "mid": "m014",
+   "id": "f3:F3d",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m014/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest",
+    "ClearAuthorizationRaceTest",
+    "InFlightInvalidationTest"
+   ],
+   "repeats": 1,
+   "hash": "a00e5de550ae"
+  },
+  {
+   "mid": "m015",
+   "id": "f3:F3d2",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m015/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest",
+    "ClearAuthorizationRaceTest",
+    "InFlightInvalidationTest"
+   ],
+   "repeats": 1,
+   "hash": "44cc3837777c"
+  },
+  {
+   "mid": "m016",
+   "id": "f3:F3e",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m016/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest",
+    "ClearAuthorizationRaceTest",
+    "InFlightInvalidationTest"
+   ],
+   "repeats": 1,
+   "hash": "9ef75ebbba9f"
+  },
+  {
+   "mid": "m017",
+   "id": "f3:F3f",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m017/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest",
+    "ClearAuthorizationRaceTest",
+    "InFlightInvalidationTest"
+   ],
+   "repeats": 1,
+   "hash": "142048097cd8"
+  },
+  {
+   "mid": "m018",
+   "id": "f3:F3f2",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m018/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest",
+    "ClearAuthorizationRaceTest",
+    "InFlightInvalidationTest"
+   ],
+   "repeats": 1,
+   "hash": "c00a85e0b7d3"
+  },
+  {
+   "mid": "m019",
+   "id": "f3:F3g",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m019/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest",
+    "ClearAuthorizationRaceTest",
+    "InFlightInvalidationTest"
+   ],
+   "repeats": 1,
+   "hash": "2dd7e51f9329"
+  },
+  {
+   "mid": "m020",
+   "id": "pt:P1",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/LibsodiumEngine.kt": "files/m020/app__src__main__java__com__example__crypto__LibsodiumEngine.kt"
+   },
+   "classes": [
+    "PerTokenForeignCounterTest",
+    "SecurityAuditRegressionTest",
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest"
+   ],
+   "repeats": 1,
+   "hash": "ad83353c9538"
+  },
+  {
+   "mid": "m021",
+   "id": "pt:P2",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/LibsodiumEngine.kt": "files/m021/app__src__main__java__com__example__crypto__LibsodiumEngine.kt"
+   },
+   "classes": [
+    "PerTokenForeignCounterTest",
+    "SecurityAuditRegressionTest",
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest"
+   ],
+   "repeats": 1,
+   "hash": "d4a77326d392"
+  },
+  {
+   "mid": "m022",
+   "id": "pt:P3",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/LibsodiumEngine.kt": "files/m022/app__src__main__java__com__example__crypto__LibsodiumEngine.kt"
+   },
+   "classes": [
+    "PerTokenForeignCounterTest",
+    "SecurityAuditRegressionTest",
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest"
+   ],
+   "repeats": 1,
+   "hash": "620fb7cac5c9"
+  },
+  {
+   "mid": "m023",
+   "id": "pt:P4",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m023/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "PerTokenForeignCounterTest",
+    "SecurityAuditRegressionTest",
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest"
+   ],
+   "repeats": 1,
+   "hash": "7745360549c3"
+  },
+  {
+   "mid": "m024",
+   "id": "pt:P5",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m024/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "PerTokenForeignCounterTest",
+    "SecurityAuditRegressionTest",
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest"
+   ],
+   "repeats": 1,
+   "hash": "3e2aaa9e3e6e"
+  },
+  {
+   "mid": "m025",
+   "id": "pt:P6",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m025/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "PerTokenForeignCounterTest",
+    "SecurityAuditRegressionTest",
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest"
+   ],
+   "repeats": 1,
+   "hash": "5a8c34692025"
+  },
+  {
+   "mid": "m026",
+   "id": "pt:P11",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m026/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "PerTokenForeignCounterTest",
+    "SecurityAuditRegressionTest",
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest"
+   ],
+   "repeats": 1,
+   "hash": "c499b496bac3"
+  },
+  {
+   "mid": "m027",
+   "id": "pt:P11b",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m027/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "PerTokenForeignCounterTest",
+    "SecurityAuditRegressionTest",
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest"
+   ],
+   "repeats": 1,
+   "hash": "28e2dfd6ca2e"
+  },
+  {
+   "mid": "m028",
+   "id": "pt:P20",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m028/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "PerTokenForeignCounterTest",
+    "SecurityAuditRegressionTest",
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest"
+   ],
+   "repeats": 1,
+   "hash": "b7032a146a82"
+  },
+  {
+   "mid": "m029",
+   "id": "pt:P17",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m029/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "PerTokenForeignCounterTest",
+    "SecurityAuditRegressionTest",
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest"
+   ],
+   "repeats": 1,
+   "hash": "e0c6558e9226"
+  },
+  {
+   "mid": "m030",
+   "id": "pt:P7",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m030/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "PerTokenForeignCounterTest",
+    "SecurityAuditRegressionTest",
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest"
+   ],
+   "repeats": 1,
+   "hash": "7da49f82cc0d"
+  },
+  {
+   "mid": "m031",
+   "id": "pt:P7b",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m031/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "PerTokenForeignCounterTest",
+    "SecurityAuditRegressionTest",
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest"
+   ],
+   "repeats": 1,
+   "hash": "116cc947dad3"
+  },
+  {
+   "mid": "m032",
+   "id": "pt:P7c",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m032/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "PerTokenForeignCounterTest",
+    "SecurityAuditRegressionTest",
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest"
+   ],
+   "repeats": 1,
+   "hash": "6bab75c720e8"
+  },
+  {
+   "mid": "m033",
+   "id": "pt:P8",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m033/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "PerTokenForeignCounterTest",
+    "SecurityAuditRegressionTest",
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest"
+   ],
+   "repeats": 1,
+   "hash": "d5ba2a729b6a"
+  },
+  {
+   "mid": "m034",
+   "id": "pt:P9",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m034/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "PerTokenForeignCounterTest",
+    "SecurityAuditRegressionTest",
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest"
+   ],
+   "repeats": 1,
+   "hash": "a50410fcd240"
+  },
+  {
+   "mid": "m035",
+   "id": "pt:P10",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m035/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "PerTokenForeignCounterTest",
+    "SecurityAuditRegressionTest",
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest"
+   ],
+   "repeats": 1,
+   "hash": "1b96f05ff3e0"
+  },
+  {
+   "mid": "m036",
+   "id": "pt:P12",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m036/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "PerTokenForeignCounterTest",
+    "SecurityAuditRegressionTest",
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest"
+   ],
+   "repeats": 1,
+   "hash": "c550da288725"
+  },
+  {
+   "mid": "m037",
+   "id": "pt:P13",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m037/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "PerTokenForeignCounterTest",
+    "SecurityAuditRegressionTest",
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest"
+   ],
+   "repeats": 1,
+   "hash": "94c221eb6b3b"
+  },
+  {
+   "mid": "m038",
+   "id": "pt:P14",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m038/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "PerTokenForeignCounterTest",
+    "SecurityAuditRegressionTest",
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest"
+   ],
+   "repeats": 1,
+   "hash": "118ab2b729e1"
+  },
+  {
+   "mid": "m039",
+   "id": "pt:P15",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m039/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "PerTokenForeignCounterTest",
+    "SecurityAuditRegressionTest",
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest"
+   ],
+   "repeats": 1,
+   "hash": "8fa6527d15a5"
+  },
+  {
+   "mid": "m040",
+   "id": "pt:P16",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m040/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "PerTokenForeignCounterTest",
+    "SecurityAuditRegressionTest",
+    "ForeignThrottleAcrossWipeTest",
+    "ClearVaultAtomicityTest"
+   ],
+   "repeats": 1,
+   "hash": "47e954f02c9f"
+  },
+  {
+   "mid": "m041",
+   "id": "p21:N1a",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m041/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "ResultPublicationWindowTest",
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "7c3c7407cc8c"
+  },
+  {
+   "mid": "m042",
+   "id": "p21:N1b",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m042/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "ResultPublicationWindowTest",
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "5dbb89faf945"
+  },
+  {
+   "mid": "m043",
+   "id": "p21:N1g",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m043/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "ResultPublicationWindowTest",
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "1f900abdc0f4"
+  },
+  {
+   "mid": "m044",
+   "id": "p21:N1bg",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m044/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "ResultPublicationWindowTest",
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "e5efe6b6ad57"
+  },
+  {
+   "mid": "m045",
+   "id": "p21:N1u",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m045/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "ResultPublicationWindowTest",
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "430f52bb6fa8"
+  },
+  {
+   "mid": "m046",
+   "id": "p21:N3",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m046/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "ResultPublicationWindowTest",
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "d325505ee337"
+  },
+  {
+   "mid": "m047",
+   "id": "p21:N2",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m047/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ResultPublicationWindowTest",
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "dead82585a2a"
+  },
+  {
+   "mid": "m048",
+   "id": "p21:N2a",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m048/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ResultPublicationWindowTest",
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "3fd9347cb424"
+  },
+  {
+   "mid": "m049",
+   "id": "p21:N2b",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m049/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ResultPublicationWindowTest",
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "890f646da0ac"
+  },
+  {
+   "mid": "m050",
+   "id": "p21:N4",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m050/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ResultPublicationWindowTest",
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "4c660f663d71"
+  },
+  {
+   "mid": "m051",
+   "id": "p21h:H1",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m051/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ProductionSourceHygieneTest"
+   ],
+   "repeats": 1,
+   "hash": "efde0ae88bf0"
+  },
+  {
+   "mid": "m052",
+   "id": "p21h:H2",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m052/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ProductionSourceHygieneTest"
+   ],
+   "repeats": 1,
+   "hash": "29975127c43c"
+  },
+  {
+   "mid": "m053",
+   "id": "p21h:H3",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m053/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ProductionSourceHygieneTest"
+   ],
+   "repeats": 1,
+   "hash": "05a594223149"
+  },
+  {
+   "mid": "m054",
+   "id": "p21h:H4",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ui/components/ZeroizableSecretField.kt": "files/m054/app__src__main__java__com__example__ui__components__ZeroizableSecretField.kt"
+   },
+   "classes": [
+    "ProductionSourceHygieneTest"
+   ],
+   "repeats": 1,
+   "hash": "ba12d1998977"
+  },
+  {
+   "mid": "m055",
+   "id": "p21h:H5",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m055/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ProductionSourceHygieneTest"
+   ],
+   "repeats": 1,
+   "hash": "54d4e300b57e"
+  },
+  {
+   "mid": "m056",
+   "id": "p22:Q1",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt": "files/m056/app__src__main__java__com__example__crypto__StrongBoxKeyStoreManager.kt"
+   },
+   "classes": [
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "09bf1aabdd4f"
+  },
+  {
+   "mid": "m057",
+   "id": "p22:Q2",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt": "files/m057/app__src__main__java__com__example__crypto__StrongBoxKeyStoreManager.kt"
+   },
+   "classes": [
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "632c808c5590"
+  },
+  {
+   "mid": "m058",
+   "id": "p22:Q3",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt": "files/m058/app__src__main__java__com__example__crypto__StrongBoxKeyStoreManager.kt"
+   },
+   "classes": [
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "0631f18b80e9"
+  },
+  {
+   "mid": "m059",
+   "id": "p23:T1",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt": "files/m059/app__src__main__java__com__example__crypto__StrongBoxKeyStoreManager.kt"
+   },
+   "classes": [
+    "KeyProtectionTruthfulnessTest"
+   ],
+   "repeats": 1,
+   "hash": "796e8ce050f0"
+  },
+  {
+   "mid": "m060",
+   "id": "p23:T1b",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt": "files/m060/app__src__main__java__com__example__crypto__StrongBoxKeyStoreManager.kt"
+   },
+   "classes": [
+    "KeyProtectionTruthfulnessTest"
+   ],
+   "repeats": 1,
+   "hash": "777a77c50cda"
+  },
+  {
+   "mid": "m061",
+   "id": "p23:T2",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt": "files/m061/app__src__main__java__com__example__crypto__StrongBoxKeyStoreManager.kt"
+   },
+   "classes": [
+    "KeyProtectionTruthfulnessTest"
+   ],
+   "repeats": 1,
+   "hash": "86152a21a4aa"
+  },
+  {
+   "mid": "m062",
+   "id": "p23:T3",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/CryptoModels.kt": "files/m062/app__src__main__java__com__example__crypto__CryptoModels.kt"
+   },
+   "classes": [
+    "KeyProtectionTruthfulnessTest"
+   ],
+   "repeats": 1,
+   "hash": "392e6f212ecc"
+  },
+  {
+   "mid": "m063",
+   "id": "p23:T3b",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/CryptoModels.kt": "files/m063/app__src__main__java__com__example__crypto__CryptoModels.kt"
+   },
+   "classes": [
+    "KeyProtectionTruthfulnessTest"
+   ],
+   "repeats": 1,
+   "hash": "427e513401c1"
+  },
+  {
+   "mid": "m064",
+   "id": "p23:T5",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/CryptoModels.kt": "files/m064/app__src__main__java__com__example__crypto__CryptoModels.kt"
+   },
+   "classes": [
+    "KeyProtectionTruthfulnessTest"
+   ],
+   "repeats": 1,
+   "hash": "16e4c6123060"
+  },
+  {
+   "mid": "m065",
+   "id": "p23:T4",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt": "files/m065/app__src__main__java__com__example__crypto__StrongBoxKeyStoreManager.kt"
+   },
+   "classes": [
+    "KeyProtectionTruthfulnessTest"
+   ],
+   "repeats": 1,
+   "hash": "54a12cbd2526"
+  },
+  {
+   "mid": "m066",
+   "id": "p23:T4b",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt": "files/m066/app__src__main__java__com__example__crypto__StrongBoxKeyStoreManager.kt"
+   },
+   "classes": [
+    "KeyProtectionTruthfulnessTest"
+   ],
+   "repeats": 1,
+   "hash": "831ec80ebfa5"
+  },
+  {
+   "mid": "m067",
+   "id": "p23c:Q1",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m067/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "VaultCreationKeyPolicyTest",
+    "KeyProtectionTruthfulnessTest",
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "f12e413bcf87"
+  },
+  {
+   "mid": "m068",
+   "id": "p23c:Q2",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m068/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "VaultCreationKeyPolicyTest",
+    "KeyProtectionTruthfulnessTest",
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "9240937427cd"
+  },
+  {
+   "mid": "m069",
+   "id": "p23c:Q3",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m069/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "VaultCreationKeyPolicyTest",
+    "KeyProtectionTruthfulnessTest",
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "53a11fc0e105"
+  },
+  {
+   "mid": "m070",
+   "id": "p23c:Q3b",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m070/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "VaultCreationKeyPolicyTest",
+    "KeyProtectionTruthfulnessTest",
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "80131f69fbc8"
+  },
+  {
+   "mid": "m071",
+   "id": "p23c:Q4a",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m071/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "VaultCreationKeyPolicyTest",
+    "KeyProtectionTruthfulnessTest",
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "f26109fe3c90"
+  },
+  {
+   "mid": "m072",
+   "id": "p23c:Q4b",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m072/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "VaultCreationKeyPolicyTest",
+    "KeyProtectionTruthfulnessTest",
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "a283374fe695"
+  },
+  {
+   "mid": "m073",
+   "id": "p23c:Q5",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m073/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "VaultCreationKeyPolicyTest",
+    "KeyProtectionTruthfulnessTest",
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "096412e6ddc9"
+  },
+  {
+   "mid": "m074",
+   "id": "p23c:Q5b",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m074/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "VaultCreationKeyPolicyTest",
+    "KeyProtectionTruthfulnessTest",
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "71aa4651b09d"
+  },
+  {
+   "mid": "m075",
+   "id": "p23c:Q6",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m075/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "VaultCreationKeyPolicyTest",
+    "KeyProtectionTruthfulnessTest",
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "1b822292fe73"
+  },
+  {
+   "mid": "m076",
+   "id": "p23c:Q6b",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m076/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "VaultCreationKeyPolicyTest",
+    "KeyProtectionTruthfulnessTest",
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "8696f48fda1f"
+  },
+  {
+   "mid": "m077",
+   "id": "p23c:Q7",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/CryptoModels.kt": "files/m077/app__src__main__java__com__example__crypto__CryptoModels.kt"
+   },
+   "classes": [
+    "VaultCreationKeyPolicyTest",
+    "KeyProtectionTruthfulnessTest",
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "7521124595b6"
+  },
+  {
+   "mid": "m078",
+   "id": "p23c:Q7b",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/CryptoModels.kt": "files/m078/app__src__main__java__com__example__crypto__CryptoModels.kt"
+   },
+   "classes": [
+    "VaultCreationKeyPolicyTest",
+    "KeyProtectionTruthfulnessTest",
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "6aa2ec977310"
+  },
+  {
+   "mid": "m079",
+   "id": "p23c:Q7c",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/CryptoModels.kt": "files/m079/app__src__main__java__com__example__crypto__CryptoModels.kt"
+   },
+   "classes": [
+    "VaultCreationKeyPolicyTest",
+    "KeyProtectionTruthfulnessTest",
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "1827cf8deb23"
+  },
+  {
+   "mid": "m080",
+   "id": "p23c:Q7d",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/CryptoModels.kt": "files/m080/app__src__main__java__com__example__crypto__CryptoModels.kt"
+   },
+   "classes": [
+    "VaultCreationKeyPolicyTest",
+    "KeyProtectionTruthfulnessTest",
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "7b8b88f90c13"
+  },
+  {
+   "mid": "m081",
+   "id": "p23c:Q8",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt": "files/m081/app__src__main__java__com__example__crypto__StrongBoxKeyStoreManager.kt"
+   },
+   "classes": [
+    "VaultCreationKeyPolicyTest",
+    "KeyProtectionTruthfulnessTest",
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "73d17913f775"
+  },
+  {
+   "mid": "m082",
+   "id": "p23c:Q8b",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt": "files/m082/app__src__main__java__com__example__crypto__StrongBoxKeyStoreManager.kt"
+   },
+   "classes": [
+    "VaultCreationKeyPolicyTest",
+    "KeyProtectionTruthfulnessTest",
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "fb1ee948fd00"
+  },
+  {
+   "mid": "m083",
+   "id": "p23c:Q9",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt": "files/m083/app__src__main__java__com__example__crypto__StrongBoxKeyStoreManager.kt"
+   },
+   "classes": [
+    "VaultCreationKeyPolicyTest",
+    "KeyProtectionTruthfulnessTest",
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "28fa2625c8d5"
+  },
+  {
+   "mid": "m084",
+   "id": "p25:R1",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m084/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "5c2fc76e616c"
+  },
+  {
+   "mid": "m085",
+   "id": "p25:R3",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m085/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "e253728f087c"
+  },
+  {
+   "mid": "m086",
+   "id": "p26:M1",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt": "files/m086/app__src__main__java__com__example__crypto__StrongBoxKeyStoreManager.kt"
+   },
+   "classes": [
+    "KeyProtectionTruthfulnessTest",
+    "VaultCreationKeyPolicyTest"
+   ],
+   "repeats": 1,
+   "hash": "9b57dd3d8d94"
+  },
+  {
+   "mid": "m087",
+   "id": "p26:M2",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt": "files/m087/app__src__main__java__com__example__crypto__StrongBoxKeyStoreManager.kt"
+   },
+   "classes": [
+    "KeyProtectionTruthfulnessTest",
+    "VaultCreationKeyPolicyTest"
+   ],
+   "repeats": 1,
+   "hash": "9d70b667a44d"
+  },
+  {
+   "mid": "m088",
+   "id": "p26:M3",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt": "files/m088/app__src__main__java__com__example__crypto__StrongBoxKeyStoreManager.kt"
+   },
+   "classes": [
+    "KeyProtectionTruthfulnessTest",
+    "VaultCreationKeyPolicyTest"
+   ],
+   "repeats": 1,
+   "hash": "ef746f2b1f49"
+  },
+  {
+   "mid": "m089",
+   "id": "p26:M4",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt": "files/m089/app__src__main__java__com__example__crypto__StrongBoxKeyStoreManager.kt"
+   },
+   "classes": [
+    "KeyProtectionTruthfulnessTest",
+    "VaultCreationKeyPolicyTest"
+   ],
+   "repeats": 1,
+   "hash": "cae691de96e6"
+  },
+  {
+   "mid": "m090",
+   "id": "p29:S1",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt": "files/m090/app__src__main__java__com__example__crypto__StrongBoxKeyStoreManager.kt"
+   },
+   "classes": [
+    "KeyProtectionTruthfulnessTest"
+   ],
+   "repeats": 1,
+   "hash": "0d78edc27938"
+  },
+  {
+   "mid": "m091",
+   "id": "p29:S2",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/CryptoModels.kt": "files/m091/app__src__main__java__com__example__crypto__CryptoModels.kt"
+   },
+   "classes": [
+    "KeyProtectionTruthfulnessTest"
+   ],
+   "repeats": 1,
+   "hash": "571a5c0a6eb7"
+  },
+  {
+   "mid": "m092",
+   "id": "f1:F1a",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m092/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "SessionMaterialLeaseRaceTest"
+   ],
+   "repeats": 4,
+   "hash": "c1f9749bb2ee"
+  },
+  {
+   "mid": "m093",
+   "id": "f1:F1a2",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m093/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "SessionMaterialLeaseRaceTest"
+   ],
+   "repeats": 2,
+   "hash": "4db453a20bfb"
+  },
+  {
+   "mid": "m094",
+   "id": "f1:F1b",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m094/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "SessionMaterialLeaseRaceTest"
+   ],
+   "repeats": 1,
+   "hash": "cfa3a19b3f49"
+  },
+  {
+   "mid": "m095",
+   "id": "f1:F1c",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m095/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "SessionMaterialLeaseRaceTest"
+   ],
+   "repeats": 1,
+   "hash": "fcf8cc01869e"
+  },
+  {
+   "mid": "m096",
+   "id": "f1:F1d",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m096/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "SessionMaterialLeaseRaceTest"
+   ],
+   "repeats": 1,
+   "hash": "259f21fd30c4"
+  },
+  {
+   "mid": "m097",
+   "id": "f1:F1e",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m097/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "SessionMaterialLeaseRaceTest"
+   ],
+   "repeats": 1,
+   "hash": "4e6bd0659732"
+  },
+  {
+   "mid": "m098",
+   "id": "f1:F1e2",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m098/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "SessionMaterialLeaseRaceTest"
+   ],
+   "repeats": 1,
+   "hash": "900c9297b4ce"
+  },
+  {
+   "mid": "m099",
+   "id": "r3:M1",
+   "also_known_as": [
+    "r4:M1"
+   ],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m099/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ClearVaultAtomicityTest"
+   ],
+   "repeats": 1,
+   "hash": "ad2fe455d439"
+  },
+  {
+   "mid": "m100",
+   "id": "r3:M2",
+   "also_known_as": [
+    "r4:M2"
+   ],
+   "files": {
+    "app/src/main/java/com/example/ui/screens/PlaygroundScreen.kt": "files/m100/app__src__main__java__com__example__ui__screens__PlaygroundScreen.kt"
+   },
+   "classes": [
+    "PlaygroundClipboardTest"
+   ],
+   "repeats": 1,
+   "hash": "5c74c1598b79"
+  },
+  {
+   "mid": "m101",
+   "id": "r3:M3",
+   "also_known_as": [
+    "r4:M3"
+   ],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m101/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "ProductionSourceHygieneTest"
+   ],
+   "repeats": 1,
+   "hash": "ed9291df9a33"
+  },
+  {
+   "mid": "m102",
+   "id": "r3:M4",
+   "also_known_as": [
+    "r4:M4"
+   ],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m102/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "InFlightInvalidationTest"
+   ],
+   "repeats": 1,
+   "hash": "1ad94fa4d33f"
+  },
+  {
+   "mid": "m103",
+   "id": "r3:M5",
+   "also_known_as": [
+    "r4:M5"
+   ],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m103/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "InFlightInvalidationTest"
+   ],
+   "repeats": 1,
+   "hash": "26053be3945b"
+  },
+  {
+   "mid": "m104",
+   "id": "r3:M6",
+   "also_known_as": [
+    "r4:M6"
+   ],
+   "files": {
+    "app/src/main/java/com/example/ime/CipherKeyImeService.kt": "files/m104/app__src__main__java__com__example__ime__CipherKeyImeService.kt"
+   },
+   "classes": [
+    "CipherKeyImeServiceTest"
+   ],
+   "repeats": 1,
+   "hash": "769f8cd1a3a4"
+  },
+  {
+   "mid": "m105",
+   "id": "r3:M7",
+   "also_known_as": [
+    "r4:M7"
+   ],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m105/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "InFlightInvalidationTest"
+   ],
+   "repeats": 1,
+   "hash": "0034b42264b3"
+  },
+  {
+   "mid": "m106",
+   "id": "r3:M8",
+   "also_known_as": [
+    "r4:M8"
+   ],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m106/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "InFlightInvalidationTest"
+   ],
+   "repeats": 1,
+   "hash": "c436a325c145"
+  },
+  {
+   "mid": "m107",
+   "id": "r3:M9",
+   "also_known_as": [
+    "r4:M9"
+   ],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m107/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "InFlightInvalidationTest"
+   ],
+   "repeats": 1,
+   "hash": "02dcf912143d"
+  },
+  {
+   "mid": "m108",
+   "id": "r4:M10",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m108/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "InFlightInvalidationTest"
+   ],
+   "repeats": 1,
+   "hash": "91f528d66f01"
+  },
+  {
+   "mid": "m109",
+   "id": "r4:N1",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m109/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "SecurityAuditRegressionTest"
+   ],
+   "repeats": 1,
+   "hash": "7d0605b1770b"
+  },
+  {
+   "mid": "m110",
+   "id": "r4:N2",
+   "also_known_as": [
+    "r5:N2"
+   ],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m110/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "ALL"
+   ],
+   "repeats": 1,
+   "hash": "22ef0dbf63b1"
+  },
+  {
+   "mid": "m111",
+   "id": "r4:N3",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/ImeKeyboardUi.kt": "files/m111/app__src__main__java__com__example__ime__ImeKeyboardUi.kt"
+   },
+   "classes": [
+    "CipherKeyImeServiceTest"
+   ],
+   "repeats": 1,
+   "hash": "9cd8a1d5779f"
+  },
+  {
+   "mid": "m112",
+   "id": "r4:N4",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m112/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "SecurityAuditRegressionTest",
+    "InFlightInvalidationTest",
+    "CipherKeyImeServiceTest"
+   ],
+   "repeats": 1,
+   "hash": "f259ea333166"
+  },
+  {
+   "mid": "m113",
+   "id": "r5:F1a",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt": "files/m113/app__src__main__java__com__example__crypto__StrongBoxKeyStoreManager.kt"
+   },
+   "classes": [
+    "SecurityAuditRegressionTest",
+    "ClearVaultAtomicityTest",
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "429bb4b1472a"
+  },
+  {
+   "mid": "m114",
+   "id": "r5:F1b",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt": "files/m114/app__src__main__java__com__example__crypto__StrongBoxKeyStoreManager.kt"
+   },
+   "classes": [
+    "SecurityAuditRegressionTest",
+    "ClearVaultAtomicityTest",
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "8a549a53d9af"
+  },
+  {
+   "mid": "m115",
+   "id": "r5:F5a",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m115/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "SecurityAuditRegressionTest",
+    "CipherKeyImeServiceTest"
+   ],
+   "repeats": 1,
+   "hash": "3527129f7aea"
+  },
+  {
+   "mid": "m116",
+   "id": "r5:F5b",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m116/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "SecurityAuditRegressionTest",
+    "CipherKeyImeServiceTest"
+   ],
+   "repeats": 1,
+   "hash": "83caa2d2d5cb"
+  },
+  {
+   "mid": "m117",
+   "id": "r5:F7a",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m117/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "SecurityAuditRegressionTest",
+    "UltraSecureDecryptionTest"
+   ],
+   "repeats": 1,
+   "hash": "6657839754a0"
+  },
+  {
+   "mid": "m118",
+   "id": "r5:F9b",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt": "files/m118/app__src__main__java__com__example__crypto__StrongBoxKeyStoreManager.kt"
+   },
+   "classes": [
+    "SecurityAuditRegressionTest",
+    "HardwareVaultSealerContractTest"
+   ],
+   "repeats": 1,
+   "hash": "733c4ca588de"
+  },
+  {
+   "mid": "m119",
+   "id": "r6:F8a",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m119/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "StalePromptKeyCommitTest",
+    "ClearAuthorizationRaceTest",
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 4,
+   "hash": "764ed46ca2e1"
+  },
+  {
+   "mid": "m120",
+   "id": "r6:F8b",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m120/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "StalePromptKeyCommitTest",
+    "ClearAuthorizationRaceTest",
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 3,
+   "hash": "996bbe544a35"
+  },
+  {
+   "mid": "m121",
+   "id": "r6:F10a",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m121/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "StalePromptKeyCommitTest",
+    "ClearAuthorizationRaceTest",
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 4,
+   "hash": "59c5e2f52468"
+  },
+  {
+   "mid": "m122",
+   "id": "r6:F10c",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m122/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "StalePromptKeyCommitTest",
+    "ClearAuthorizationRaceTest",
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 4,
+   "hash": "155d18714cfb"
+  },
+  {
+   "mid": "m123",
+   "id": "r6:F10e",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m123/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "StalePromptKeyCommitTest",
+    "ClearAuthorizationRaceTest",
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 2,
+   "hash": "1d66206558c0"
+  },
+  {
+   "mid": "m124",
+   "id": "h2:H2_no_activation_check",
+   "also_known_as": [
+    "refactor:H2_no_activation_check"
+   ],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m124/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "123434724e1e"
+  },
+  {
+   "mid": "m125",
+   "id": "h4:H4_msg_and_flag",
+   "also_known_as": [
+    "refactor:H4_lock_counted"
+   ],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m125/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "3cb6ada83225"
+  },
+  {
+   "mid": "m126",
+   "id": "h4:H4c_msg_only",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m126/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "b415f41718fd"
+  },
+  {
+   "mid": "m127",
+   "id": "h4:H4d_flag_only",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m127/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "49cf4ba55e45"
+  },
+  {
+   "mid": "m128",
+   "id": "refactor:H1_no_reset",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m128/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "1abe8f91523b"
+  },
+  {
+   "mid": "m129",
+   "id": "refactor:H3_no_finish_check",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m129/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "147b8861aeee"
+  },
+  {
+   "mid": "m130",
+   "id": "c2:M1_block_removed",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m130/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "cbea5482e58d"
+  },
+  {
+   "mid": "m131",
+   "id": "c2:M2_and_not_or",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m131/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "51283e0f9a5c"
+  },
+  {
+   "mid": "m132",
+   "id": "c2:M3_compare_inverted",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m132/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "7d915c6d4dbe"
+  },
+  {
+   "mid": "m133",
+   "id": "c2:M7_epoch_dropped",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m133/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "ce47e7f43e24"
+  },
+  {
+   "mid": "m134",
+   "id": "c2:M8_unconditional_activation",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/crypto/SecureVaultRepository.kt": "files/m134/app__src__main__java__com__example__crypto__SecureVaultRepository.kt"
+   },
+   "classes": [
+    "TemporaryLeaseScrubTest"
+   ],
+   "repeats": 1,
+   "hash": "2bc675140168"
+  },
+  {
+   "mid": "m135",
+   "id": "b5:mut1",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/EphemeralPeekController.kt": "files/m135/app__src__main__java__com__example__ime__EphemeralPeekController.kt"
+   },
+   "classes": [
+    "PromptCloseSequenceTest"
+   ],
+   "repeats": 1,
+   "hash": "cd32c8cc5305"
+  },
+  {
+   "mid": "m136",
+   "id": "b5:mut2",
+   "also_known_as": [],
+   "files": {
+    "app/src/main/java/com/example/ime/ImeKeyboardUi.kt": "files/m136/app__src__main__java__com__example__ime__ImeKeyboardUi.kt"
+   },
+   "classes": [
+    "PromptCloseSequenceTest"
+   ],
+   "repeats": 1,
+   "hash": "0ce72a45dba0"
+  }
+ ],
+ "stale": [
+  {
+   "id": "p23c:Q6c",
+   "driver": "p23c",
+   "key": "Q6c",
+   "reason": "pattern matches 0 times in HEAD SecureVaultRepository.kt"
+  },
+  {
+   "id": "p25:S1",
+   "driver": "p25",
+   "key": "S1",
+   "reason": "pattern matches 0 times in HEAD SecureVaultRepository.kt"
+  },
+  {
+   "id": "p25:V1",
+   "driver": "p25",
+   "key": "V1",
+   "reason": "pattern matches 0 times in HEAD SecureVaultRepository.kt"
+  },
+  {
+   "id": "p25:L1",
+   "driver": "p25",
+   "key": "L1",
+   "reason": "pattern matches 0 times in HEAD SecureVaultRepository.kt"
+  },
+  {
+   "id": "p25:S2",
+   "driver": "p25",
+   "key": "S2",
+   "reason": "pattern matches 0 times in HEAD SecureVaultRepository.kt"
+  },
+  {
+   "id": "p25:V2",
+   "driver": "p25",
+   "key": "V2",
+   "reason": "pattern matches 0 times in HEAD SecureVaultRepository.kt"
+  },
+  {
+   "id": "p25:L2",
+   "driver": "p25",
+   "key": "L2",
+   "reason": "pattern matches 0 times in HEAD SecureVaultRepository.kt"
+  },
+  {
+   "id": "p25:S3",
+   "driver": "p25",
+   "key": "S3",
+   "reason": "pattern matches 0 times in HEAD SecureVaultRepository.kt"
+  },
+  {
+   "id": "p25:V3",
+   "driver": "p25",
+   "key": "V3",
+   "reason": "pattern matches 0 times in HEAD SecureVaultRepository.kt"
+  },
+  {
+   "id": "p25:L3",
+   "driver": "p25",
+   "key": "L3",
+   "reason": "pattern matches 0 times in HEAD SecureVaultRepository.kt"
+  },
+  {
+   "id": "p27:W1",
+   "driver": "p27",
+   "key": "W1",
+   "reason": "pattern matches 0 times in HEAD SecureVaultRepository.kt"
+  },
+  {
+   "id": "p27:W2",
+   "driver": "p27",
+   "key": "W2",
+   "reason": "pattern matches 0 times in HEAD SecureVaultRepository.kt"
+  },
+  {
+   "id": "p28:W3",
+   "driver": "p28",
+   "key": "W3",
+   "reason": "pattern matches 0 times in HEAD SecureVaultRepository.kt"
+  },
+  {
+   "id": "p28:W1",
+   "driver": "p28",
+   "key": "W1",
+   "reason": "pattern matches 0 times in HEAD SecureVaultRepository.kt"
+  },
+  {
+   "id": "r5:F6a",
+   "driver": "r5",
+   "key": "F6a",
+   "reason": "driver failed: AssertionError: ('F6a', '} else if (!isPromptGateValidLocked(currentLockSeq, currentClearEpoch)) {', 0)"
+  },
+  {
+   "id": "r5:F6b",
+   "driver": "r5",
+   "key": "F6b",
+   "reason": "driver failed: AssertionError: ('F6b', 'if (!current.isPassphrasePromptActive) {', 0)"
+  },
+  {
+   "id": "r5:F6c",
+   "driver": "r5",
+   "key": "F6c",
+   "reason": "driver failed: AssertionError: ('F6c', '} else if (!isPromptGateValidLocked(currentLockSeq, currentClearEpoch)) {', 0)"
+  },
+  {
+   "id": "r5:F9a",
+   "driver": "r5",
+   "key": "F9a",
+   "reason": "driver failed: AssertionError: ('F9a', 'return if (level == HardwareBackingLevel.SOFTWARE) {', 0)"
+  },
+  {
+   "id": "r6:F6a",
+   "driver": "r6",
+   "key": "F6a",
+   "reason": "driver failed: AssertionError: ('F6a', '} else if (!isPromptGateValidLocked(currentLockSeq, currentClearEpoch)) {', 0)"
+  },
+  {
+   "id": "r6:F6d",
+   "driver": "r6",
+   "key": "F6d",
+   "reason": "driver failed: AssertionError: ('F6d', '        var limitReached = false\\n        val jobsToCancel = vaultRepos', 0)"
+  },
+  {
+   "id": "r6:F6e",
+   "driver": "r6",
+   "key": "F6e",
+   "reason": "driver failed: AssertionError: ('F6e', '        var limitReached = false\\n        val jobsToCancel = vaultRepos', 0)"
+  },
+  {
+   "id": "r6:F10b",
+   "driver": "r6",
+   "key": "F10b",
+   "reason": "driver failed: AssertionError: ('F10b', '        registerTemporaryByteLease(subkeyCopy)\\n', 0)"
+  },
+  {
+   "id": "r6:F10d",
+   "driver": "r6",
+   "key": "F10d",
+   "reason": "driver failed: AssertionError: ('F10d', '            unregisterAndWipeTemporaryByteLease(subkeyCopy)\\n', 0)"
+  },
+  {
+   "id": "c2:M4_returns_success_false",
+   "driver": "c2",
+   "key": "M4_returns_success_false",
+   "reason": "pattern no longer matches exactly once: '(\\'return Result.failure(\\\\n                                IllegalStateException(\"Vault session was explicitly locked bef'"
+  },
+  {
+   "id": "c2:M5_message_changed",
+   "driver": "c2",
+   "key": "M5_message_changed",
+   "reason": "pattern no longer matches exactly once: '(\\'return Result.failure(\\\\n                                IllegalStateException(\"Vault session was explicitly locked bef'"
+  },
+  {
+   "id": "c2:M6_records_failure",
+   "driver": "c2",
+   "key": "M6_records_failure",
+   "reason": "pattern no longer matches exactly once: '(\\'return Result.failure(\\\\n                                IllegalStateException(\"Vault session was explicitly locked bef'"
+  },
+  {
+   "id": "c2:U1_lock_overtaken_success_false",
+   "driver": "c2",
+   "key": "U1_lock_overtaken_success_false",
+   "reason": "pattern no longer matches exactly once: '(\\'AuthLockDecision.LOCK_OVERTAKEN -> return Result.failure(IllegalStateException(\"Vault session was explicitly locked be'"
+  },
+  {
+   "id": "clear:A",
+   "driver": "clear",
+   "key": "A",
+   "reason": "pattern matches 0 times in HEAD SecureVaultRepository.kt"
+  },
+  {
+   "id": "clear:B",
+   "driver": "clear",
+   "key": "B",
+   "reason": "pattern matches 0 times in HEAD SecureVaultRepository.kt"
+  },
+  {
+   "id": "clear:D",
+   "driver": "clear",
+   "key": "D",
+   "reason": "pattern matches 0 times in HEAD SecureVaultRepository.kt"
+  }
+ ]
+}

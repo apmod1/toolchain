@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.TemporaryLeaseScrubTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-11-20T17:20:32.757Z" hostname="Ubuntu" time="1.178">
+  <properties/>
+  <testcase name="lockVault zeroes the derived keys of an authentication that has not yet activated a session" classname="com.example.TemporaryLeaseScrubTest" time="0.332"/>
+  <testcase name="lockVault zeroes the key copies of an in-flight encrypt before it returns" classname="com.example.TemporaryLeaseScrubTest" time="0.242"/>
+  <testcase name="lockVault zeroes the key copy of an in-flight decrypt before it returns" classname="com.example.TemporaryLeaseScrubTest" time="0.25"/>
+  <testcase name="no key copy handed to the provider still holds key bytes once its operation has finished" classname="com.example.TemporaryLeaseScrubTest" time="0.347"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

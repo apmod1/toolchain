@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.VaultCreationKeyPolicyTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-11-23T16:31:05.014Z" hostname="Ubuntu" time="13.125">
+  <properties/>
+  <testcase name="the unverifiable refusal names the accepted levels and the possible causes and does not promise that a retry helps" classname="com.example.VaultCreationKeyPolicyTest" time="8.646"/>
+  <testcase name="the software refusal says what the KeyStore reported and the accepted levels, and does not claim what the device can do" classname="com.example.VaultCreationKeyPolicyTest" time="0.153"/>
+  <testcase name="a new vault is refused with its own message when the key level cannot be verified" classname="com.example.VaultCreationKeyPolicyTest" time="0.166"/>
+  <testcase name="rotating the password of an existing vault is never refused because of the key level" classname="com.example.VaultCreationKeyPolicyTest" time="1.107"/>
+  <testcase name="the policy is an allowlist - only a verified StrongBox or TEE level counts as hardware" classname="com.example.VaultCreationKeyPolicyTest" time="0.067"/>
+  <testcase name="an existing vault whose key reads as software still unlocks" classname="com.example.VaultCreationKeyPolicyTest" time="0.496"/>
+  <testcase name="the keys the new vault will use are checked too, not only the wrapping key" classname="com.example.VaultCreationKeyPolicyTest" time="0.383"/>
+  <testcase name="a new vault on keys that report a secure but unspecified level is refused, not accepted as a trusted environment" classname="com.example.VaultCreationKeyPolicyTest" time="0.106"/>
+  <testcase name="the wrapping key is checked on its own - a software wrapping key is refused even when the new vault's keys are hardware" classname="com.example.VaultCreationKeyPolicyTest" time="0.113"/>
+  <testcase name="the sealer reads the level of an existing rate-limit key and reports a missing or uninspectable one as unverifiable" classname="com.example.VaultCreationKeyPolicyTest" time="0.045"/>
+  <testcase name="a new vault is refused on a software-only keystore and nothing is left behind" classname="com.example.VaultCreationKeyPolicyTest" time="0.316"/>
+  <testcase name="the wrapping key is checked on its own - an unverifiable wrapping key is refused even when the new vault's keys are hardware" classname="com.example.VaultCreationKeyPolicyTest" time="0.113"/>
+  <testcase name="a new vault on a platform that cannot tell the security level is refused as unverifiable, not as software" classname="com.example.VaultCreationKeyPolicyTest" time="0.091"/>
+  <testcase name="a TEE-backed keystore is accepted" classname="com.example.VaultCreationKeyPolicyTest" time="0.325"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+]]></system-err>
+</testsuite>

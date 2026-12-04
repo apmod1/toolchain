@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.InFlightInvalidationTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-11-20T01:04:32.412Z" hostname="Ubuntu" time="13.846">
+  <properties/>
+  <testcase name="T14 - session expiry between a successful decrypt and publication publishes nothing and wipes the plaintext" classname="com.example.InFlightInvalidationTest" time="9.309"/>
+  <testcase name="T14 - an editor switch during an in-flight submit zeroes the passphrase and publishes nothing" classname="com.example.InFlightInvalidationTest" time="0.496"/>
+  <testcase name="T14 - service teardown during an in-flight submit zeroes the passphrase and publishes nothing" classname="com.example.InFlightInvalidationTest" time="0.485"/>
+  <testcase name="T14 - a selection change during an in-flight submit zeroes the passphrase and publishes nothing" classname="com.example.InFlightInvalidationTest" time="0.484"/>
+  <testcase name="T14 - an editor switch during an in-flight local decrypt publishes nothing" classname="com.example.InFlightInvalidationTest" time="0.373"/>
+  <testcase name="T05 - a stale-epoch milestone that arrives while clearVault is mid-wipe is rejected and the flags stay false" classname="com.example.InFlightInvalidationTest" time="0.291"/>
+  <testcase name="T14 - a selection change during an in-flight local decrypt publishes nothing" classname="com.example.InFlightInvalidationTest" time="0.354"/>
+  <testcase name="T14 - a session that is already expired when the request runs publishes nothing" classname="com.example.InFlightInvalidationTest" time="0.364"/>
+  <testcase name="T05 - a milestone write already in flight when clearVault starts is serialized before the wipe and cannot survive it" classname="com.example.InFlightInvalidationTest" time="0.25"/>
+  <testcase name="T14 control - an uninterrupted local decrypt does open the peek" classname="com.example.InFlightInvalidationTest" time="0.371"/>
+  <testcase name="T14 - service teardown during an in-flight local decrypt publishes nothing" classname="com.example.InFlightInvalidationTest" time="0.355"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+]]></system-err>
+</testsuite>

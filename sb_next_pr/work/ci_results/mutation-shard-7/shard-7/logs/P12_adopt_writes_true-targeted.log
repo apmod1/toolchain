@@ -1,0 +1,119 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.3.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Reusing configuration cache.
+> Task :app:preBuild UP-TO-DATE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:cleanTestDebugUnitTest
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:kspDebugKotlin SKIPPED
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:generateDebugRFile UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugUnitTestManifest UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:packageDebugUnitTestForUnitTest UP-TO-DATE
+> Task :app:generateDebugUnitTestConfig UP-TO-DATE
+> Task :app:compileDebugKotlin
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:kspDebugUnitTestKotlin SKIPPED
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:compileDebugUnitTestKotlin UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+AdoptionAfterFailedCommitTest > G1 - same process - the retry after a failed adoption commit commits the marker again FAILED
+    java.lang.AssertionError at AdoptionAfterFailedCommitTest.kt:82
+
+AdoptionAfterFailedCommitTest > G3 - same process - a key that sealed something is never discarded FAILED
+    java.lang.AssertionError at AdoptionAfterFailedCommitTest.kt:82
+
+AdoptionAfterFailedCommitTest > G1b - same process - a second manager's seal commits the marker after the first manager's adoption commit failed FAILED
+    java.lang.AssertionError at AdoptionAfterFailedCommitTest.kt:82
+
+AdoptionAfterFailedCommitTest > T-stale-flag 1 - same process - after a failed adoption commit, clearing the preferences and sealing under a key with no marker makes no commit FAILED
+    java.lang.AssertionError at AdoptionAfterFailedCommitTest.kt:82
+
+AdoptionAfterFailedCommitTest > G3 - after a restart - a key that sealed something is never discarded FAILED
+    java.lang.AssertionError at AdoptionAfterFailedCommitTest.kt:82
+
+AdoptionAfterFailedCommitTest > T-stale-flag 2 - same process - after a failed adoption commit, empty status preferences with the key kept make a seal by a new manager commit nothing FAILED
+    java.lang.AssertionError at AdoptionAfterFailedCommitTest.kt:82
+
+AdoptionAfterFailedCommitTest > G2 - after a restart - a failed adoption commit leaves the key unadopted and discardable FAILED
+    java.lang.AssertionError at AdoptionAfterFailedCommitTest.kt:82
+
+KeyInspectionConcurrencyTest > B3 - discard cannot run while seal has stored a new key and not yet recorded it FAILED
+    java.lang.AssertionError at KeyInspectionConcurrencyTest.kt:211
+
+KeyInspectionConcurrencyTest > B3 - discard cannot run between seal's key lookup and its adoption commit FAILED
+    java.lang.AssertionError at KeyInspectionConcurrencyTest.kt:185
+
+KeyInspectionGapTest > same process - later seals after a failed adoption and a successful retry make no commit FAILED
+    java.lang.AssertionError at KeyInspectionGapTest.kt:141
+
+KeyInspectionGapTest > same process - later seals after a successful adoption make no commit FAILED
+    java.lang.AssertionError at KeyInspectionGapTest.kt:124
+
+KeyInspectionGapTest > same process - discard keeps the key after a failed adoption followed by a successful retry seal FAILED
+    java.lang.AssertionError at KeyInspectionGapTest.kt:106
+
+ProtectionStatusCommitFailureTest > adoption - a failing commit makes seal throw with no blob, and the key stays unadopted until a retry succeeds - same process, stored marker FAILED
+    java.lang.AssertionError at ProtectionStatusCommitFailureTest.kt:186
+
+ProtectionStatusCommitFailureTest > adoption commits once, so a second seal makes no commit at all FAILED
+    java.lang.IllegalStateException at ProtectionStatusCommitFailureTest.kt:207
+
+StatusCommitFailureViewsTest > double failure then a successful seal - after a restart - the disk holds the status and the key adopted FAILED
+    java.lang.AssertionError at StatusCommitFailureViewsTest.kt:129
+
+UnadoptedWrappingKeyTest > pin - a key that has sealed something is never discarded and still unseals FAILED
+    java.lang.AssertionError at UnadoptedWrappingKeyTest.kt:103
+
+UnadoptedWrappingKeyTest > pin - an existing vault whose key later reads as software keeps its key and still unseals FAILED
+    java.lang.AssertionError at UnadoptedWrappingKeyTest.kt:146
+
+UnadoptedWrappingKeyTest > a generated wrapping key is marked unadopted until seal uses it, and seal adopts it FAILED
+    java.lang.AssertionError at UnadoptedWrappingKeyTest.kt:63
+
+UnadoptedWrappingKeyTest > seal adopts the key BEFORE it tries to encrypt, so a failed encryption leaves it adopted FAILED
+    java.lang.AssertionError at UnadoptedWrappingKeyTest.kt:162
+
+VaultCreationKeyPolicyTest > pin - a refusal at the new vault's keys keeps the wrapping key, which was verified FAILED
+    java.lang.AssertionError at VaultCreationKeyPolicyTest.kt:513
+
+198 tests completed, 20 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/CipherKey1/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 57s
+31 actionable tasks: 5 executed, 26 up-to-date
+Configuration cache entry reused.

@@ -1,0 +1,14 @@
+test: stop calling the status read a cache in test names and messages
+
+The manager no longer keeps cached copies of the protection status; it reads the
+preferences on every call. Two test names, two assertion messages and two comments
+that still spoke of a cache are reworded: "discarding also resets the cached
+protection claim" is now "after discarding, the protection claim of the removed key is
+gone", and "the same manager reports what the preferences hold, not what it cached,
+after a failed delete" now ends "not an earlier value, after a failed delete". No body
+or assertion changes.
+
+Authorship: Claude co-wrote this commit. The earlier commit aee61b5, already in the repository history, was co-written by OpenAI models (Sol and Astra).
+
+Co-Authored by Claude
+

@@ -1,0 +1,55 @@
+## ReadOnlyKeyInspectionTest
+`A1 - with no key the getters report UNKNOWN false null and change nothing, whatever stale metadata is stored`
+`A1 - with no key the getters over the real preferences leave stale metadata exactly as it was`
+`A2 - after deleteKeysExcept the same manager reports the absent defaults`
+`A2 - after discardUnadoptedWrappingKey the same manager reports the absent defaults`
+`A3 - a StrongBox key reports STRONGBOX, the stored binding and no warning`
+`A3 - a TEE key reports TRUSTED_ENVIRONMENT`
+`A3 - a software key reports SOFTWARE with a warning that carries the level note`
+`A3 - a key whose KeyInfo cannot be read reports UNVERIFIABLE with a warning that says so`
+`A3 - the stored boolean and the stored warning are reported as stored, not recomputed`
+`A3 - the level is read from the key on every call, so a level that changes is reported`
+`A3 - a key without stored metadata reads as not bound`
+`A4 - a planted legacy v1 key stays in place after every getter call when there is no current key`
+`A4 - a planted legacy v1 key stays in place after every getter call when the current key exists`
+`A5 - same process - metadata that survived a failed clear is not reported as the properties of a key that is gone`
+`A5 - after a restart - metadata that survived a failed clear is not reported as the properties of a key that is gone`
+`T-fallback - the warning of one manager for a key without stored metadata follows the lock screen state on every call`
+`T-twomanagers - two managers over one Context see each other's metadata writes through the getters immediately`
+## AdoptionAfterFailedCommitTest
+`G1 - same process - the retry after a failed adoption commit commits the marker again`
+`G1b - same process - a second manager's seal commits the marker after the first manager's adoption commit failed`
+`G2 - after a restart - a failed adoption commit leaves the key unadopted and discardable`
+`G3 - same process - a key that sealed something is never discarded`
+`G3 - after a restart - a key that sealed something is never discarded`
+`G5 - same process and after a restart - a failed clear in discard leaves memory cleared and the disk with the old marker`
+`T-stale-flag 1 - same process - after a failed adoption commit, clearing the preferences and sealing under a key with no marker makes no commit`
+`T-stale-flag 2 - same process - right after that, a new manager sealing under a key with no marker still makes no commit`
+## KeyInspectionConcurrencyTest
+`B1 - two managers preparing the key at the same time generate exactly one key and both see it`
+`B2 - getHardwareBackingLevel waits behind a key generation in flight and then reports the new key`
+`B2 - isUnlockedDeviceRequired waits behind a key generation in flight and then reports the new key`
+`B2 - getKeyProtectionWarning waits behind a key generation in flight`
+`B3 - discard cannot run between seal's key lookup and its adoption commit`
+`B3 - discard cannot run while seal has stored a new key and not yet recorded it`
+`B4 - a getter racing deleteKeysExcept returns the full key-present answer or the absent defaults, never a mix`
+`B5 - a getter does not wait while another thread is inside generation of a rate-limit key`
+`B5 - a getter with no wrapping key does not wait while another thread is inside generation of a rate-limit key`
+`B5 - a rate-limit operation does not wait behind a wrapping-key generation`
+`T-order - deleteKeysExcept started while a rate-limit key generation is parked never deadlocks`
+`T-order - deleteKeysExcept started while a wrapping-key generation is parked never deadlocks`
+`T-order - rate-limit and wrapping-key operations started while deleteKeysExcept is parked never deadlock`
+`T-order - repeated deleteKeysExcept against concurrent rate-limit and wrapping-key operations never deadlocks`
+## DiscardNeverForConfiguredVaultTest
+`G4 - unlock, failed unlock, rotation and configure on a configured vault never call discardUnadoptedWrappingKey`
+`G4 - a configured vault whose wrapping key later reads as software never calls discardUnadoptedWrappingKey`
+`G4 - a configured vault whose wrapping key later reads as unverifiable never calls discardUnadoptedWrappingKey`
+## RateLimitLastStepGuardTest
+`T-step4 - same process and after a restart - a rate-limit key made at the last step never records or touches the status preferences`
+`T-step4 - same process and after a restart - a rate-limit key whose last step is rejected fails without touching the status preferences`
+## StatusCommitFailureViewsTest
+`status commit fails and the key is removed - same process reads the claim from memory, after a restart nothing`
+`double failure - same process - the key is reported as present and the unadopted marker reads true`
+`double failure - after a restart - the key reads as having no stored metadata and discard keeps it`
+`double failure then a successful seal - after a restart - the disk holds the status and the key adopted`
+`double failure - same process - discard removes the key and clears the metadata`

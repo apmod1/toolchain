@@ -1,0 +1,189 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.3.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Reusing configuration cache.
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:cleanTestDebugUnitTest
+> Task :app:processDebugGoogleServices UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:kspDebugKotlin SKIPPED
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:generateDebugRFile UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:processDebugUnitTestManifest UP-TO-DATE
+
+> Task :app:processDebugResources
+Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:packageDebugUnitTestForUnitTest UP-TO-DATE
+> Task :app:generateDebugUnitTestConfig UP-TO-DATE
+> Task :app:compileDebugKotlin
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:kspDebugUnitTestKotlin SKIPPED
+> Task :app:compileDebugUnitTestKotlin UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+> Task :app:testDebugUnitTest
+
+ClearVaultAtomicityTest > B1 clear - an expired session is rejected and nothing is wiped or invalidated FAILED
+    java.lang.IllegalArgumentException at ClearVaultAtomicityTest.kt:215
+
+ClearVaultAtomicityTest > B1 clear - a successful wipe empties the anti-replay state, resets the local flow and carries the foreign one FAILED
+    java.lang.IllegalArgumentException at ClearVaultAtomicityTest.kt:238
+
+ClearVaultAtomicityTest > B1 clear - a DataStore write failure is a clean no-op and the correct password unlocks immediately FAILED
+    java.lang.IllegalArgumentException at ClearVaultAtomicityTest.kt:97
+
+ClearVaultAtomicityTest > B1 clear - a deleteKey failure throws, keeps anti-replay state, fails closed, and recovers by configuring a new vault FAILED
+    java.lang.IllegalArgumentException at ClearVaultAtomicityTest.kt:127
+
+ForeignThrottleAcrossWipeTest > F3 - free attempts that were already used are not given back by a wipe FAILED
+    java.lang.IllegalArgumentException at ForeignThrottleAcrossWipeTest.kt:162
+
+ForeignThrottleAcrossWipeTest > F3 - a DataStore failure during the wipe leaves nothing staged behind, checked right after the failure FAILED
+    java.lang.IllegalArgumentException at ForeignThrottleAcrossWipeTest.kt:250
+
+ForeignThrottleAcrossWipeTest > F3 - a key-deletion failure after the carry leaves the carried throttle durable and enforced after a restart FAILED
+    java.lang.IllegalArgumentException at ForeignThrottleAcrossWipeTest.kt:279
+
+ForeignThrottleAcrossWipeTest > F3 - failures recorded against a configured vault survive its authorized wipe, and local state does not FAILED
+    java.lang.IllegalArgumentException at ForeignThrottleAcrossWipeTest.kt:197
+
+ForeignThrottleAcrossWipeTest > F3 - a storage failure while staging the carried state leaves the vault intact, and a later wipe succeeds with one bucket and no spurious lockout FAILED
+    java.lang.IllegalArgumentException at ForeignThrottleAcrossWipeTest.kt:217
+
+SecurityAuditRegressionTest > Finding A5 and A6 - configuring a vault transfers foreign failures with a one-step predecessor link FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:1195
+
+SecurityAuditRegressionTest > Finding B1 - forceClearVaultForTest is absent from production and clearVault enforces session and cooldown gates FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:2079
+
+SecurityAuditRegressionTest > Section C Input 3 - unauthenticated schema downgrade with stripped rate-limit blobs fails closed FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:230
+
+SecurityAuditRegressionTest > Findings B1 and B6 - T03 T04 T05 T06 T10 clearVault serialization clearEpoch invalidation ViewModel error propagation and multi-threaded publish vs lock race FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:2588
+
+SecurityAuditRegressionTest > Finding A2 Input 4 - corrupting sealed_blob_b64 in DataStore fails closed on local CK2 decryptWithPassphrase instead of falling through FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:392
+
+SecurityAuditRegressionTest > Finding A6 - true commit with absent journal fails readback and gates authentication FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:1501
+
+SecurityAuditRegressionTest > Section C Input 4 and A5 - replaying earlier rate-limit snapshot AND anchor file across restart is caught by hardware key rotation FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:268
+
+SecurityAuditRegressionTest > Section C Input 5 - Unicode passphrase MonCoffreForteAccent2026 and U+ hex emoji decrypts cleanly in IME FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:422
+
+SecurityAuditRegressionTest > Finding A7 Input 7 - decryptSelection on foreign CK2 token immediately wipes open secretBuffer and closes peek panel FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:607
+
+SecurityAuditRegressionTest > Section C Input 2 - corrupted rate-limit blob persists fail-closed lockout that counts down and recovers FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:189
+
+SecurityAuditRegressionTest > Finding B2 - collector-scoped countdown flow updates simultaneous local and foreign lockouts in backgroundScope and cancels cleanly FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:2122
+
+SecurityAuditRegressionTest > Finding A6 Checklist 2 - uncertain SharedPreferences commit returning false after saving journal or anchor preserves nextKeyGen and rolls forward FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:1697
+
+SecurityAuditRegressionTest > Finding A4 - queued submitPassphrase secret copy is synchronously zeroed when cancelled before coroutine starts on paused dispatcher FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:1024
+
+SecurityAuditRegressionTest > ASCII 49093 boundary round-trips at exact MAX_TOKEN_CHARS 65536 and 49094 is rejected before encryption FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:783
+
+SecurityAuditRegressionTest > Finding A6 Checklist 4 and Refinement 3 - persistent disk failure blocks further in-process guesses and documents pre-KeyStore vs post-KeyStore process termination FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:1825
+
+SecurityAuditRegressionTest > Finding B4 - direct repository encryptText does not mark Step 4 complete, clearVault resets milestones, and stale clearEpoch writes are rejected FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:2279
+
+SecurityAuditRegressionTest > Finding A6 Checklist 1 - erasing BOTH DataStore and anchorPrefs while AndroidKeyStore retains keys fails closed instead of resetting counter FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:1631
+
+SecurityAuditRegressionTest > Finding A5 - no-vault device preserves foreign-token rate-limit state across process and DataStore recreation without false 15m lockout FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:1246
+
+SecurityAuditRegressionTest > Audit Findings 1 to 10 - KeyStore delete verification, in-flight auth vs lock, prompt gate, bootId reboot lockout, software backing warning, and temp lease scrub FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:2786
+
+SecurityAuditRegressionTest > Finding A8 - monotonic peek deadline enforces true elapsed time under delayed ticks, hold-to-reveal, and resume callbacks FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:1095
+
+SecurityAuditRegressionTest > Finding A4 Input 6 - verifyStoredPassword mismatch immediately locks active session and increments backoff FAILED
+    java.lang.AssertionError at SecurityAuditRegressionTest.kt:3181
+
+SecurityAuditRegressionTest > Finding A6 - local vault material erasure with a valid zero-failure anchor is fail closed exactly once FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:1448
+
+SecurityAuditRegressionTest > concurrent failed unlockVault and decryptWithPassphrase calls serialize atomically without lost failure increments FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:317
+
+SecurityAuditRegressionTest > Finding A3 - invalid decryptSelection requests cancel in-flight async decrypt and wipe active passphrase prompt before early return FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:933
+
+SecurityAuditRegressionTest > Section C Input 6 - unpaired UTF-16 high surrogate is rejected safely and wipes input CharArray FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:572
+
+SecurityAuditRegressionTest > Finding A1 Inputs 1 and 2 - configurePassword and clearVaultResult require unlocked session and cannot bypass lockout FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:346
+
+SecurityAuditRegressionTest > Finding B6 - intervening lockVault during suspended decryptSelection or submitPassphrase aborts result publication and wipes buffers FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:2463
+
+SecurityAuditRegressionTest > Finding A6 - replaying DataStore anchor and a formerly valid staged journal fails closed after KeyStore advances FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:1538
+
+SecurityAuditRegressionTest > multi-byte UTF-8 2-byte 3-byte and 4-byte supplementary boundaries round-trip at 49093 UTF-8 bytes and reject 49094+ bytes FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:838
+
+SecurityAuditRegressionTest > Finding A6 - installing a new vault after foreign dual-store deletion preserves KeyStore-discovered lockout FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:1473
+
+SecurityAuditRegressionTest > Finding A6 Checklist 3 and Refinement 4 - pre-journal crash or stripped journal with higher KeyStore key present fails closed to 15m lockout FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:1760
+
+SecurityAuditRegressionTest > Section C1 Input 1 and A2 - failed foreign-salt CK2 decryptWithPassphrase uses separate foreign rate-limit bucket and never locks local vault FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:117
+
+SecurityAuditRegressionTest > Finding A6 Checklist 5 and Refinement 2 - post-journal crashes roll forward across all phase boundaries and predecessor-mismatch journal grafting fails closed FAILED
+    java.lang.IllegalArgumentException at SecurityAuditRegressionTest.kt:1919
+
+67 tests completed, 42 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/vboxuser/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 5m 46s
+32 actionable tasks: 5 executed, 27 up-to-date
+Configuration cache entry reused.

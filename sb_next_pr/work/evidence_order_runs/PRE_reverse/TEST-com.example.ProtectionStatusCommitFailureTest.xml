@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.ProtectionStatusCommitFailureTest" tests="21" skipped="0" failures="0" errors="0" timestamp="2026-12-02T00:49:37.238Z" hostname="Ubuntu" time="1.173">
+  <properties/>
+  <testcase name="step 4 is final - its commit failure is thrown - no preferences view" classname="com.example.ProtectionStatusCommitFailureTest" time="0.034"/>
+  <testcase name="step 3 narrowness - an unrelated runtime failure of the step 3 spec is not swallowed into step 4" classname="com.example.ProtectionStatusCommitFailureTest" time="0.042"/>
+  <testcase name="step 2 - a commit that throws ProviderException is not read as a rejected spec - same process and stored preferences" classname="com.example.ProtectionStatusCommitFailureTest" time="0.032"/>
+  <testcase name="control - with commits working, step 3 makes an unbound StrongBox key and persists the downgrade" classname="com.example.ProtectionStatusCommitFailureTest" time="0.035"/>
+  <testcase name="adoption - a failing commit makes seal throw with no blob, and the key stays unadopted until a retry succeeds - same process, stored marker" classname="com.example.ProtectionStatusCommitFailureTest" time="0.043"/>
+  <testcase name="after a failed commit no key is left and a retry generates a fresh, recorded key - same process" classname="com.example.ProtectionStatusCommitFailureTest" time="0.04"/>
+  <testcase name="rate-limit keys never touch the metadata at step 1, so a failing commit does not affect them - the status preferences are never touched" classname="com.example.ProtectionStatusCommitFailureTest" time="0.04"/>
+  <testcase name="the status and the unadopted marker are written in one commit" classname="com.example.ProtectionStatusCommitFailureTest" time="0.04"/>
+  <testcase name="a failed commit leaves no unpersisted claim in memory - same process, manager state with stored preferences empty" classname="com.example.ProtectionStatusCommitFailureTest" time="0.059"/>
+  <testcase name="rate-limit keys never touch the metadata at step 3 - the status preferences are never touched" classname="com.example.ProtectionStatusCommitFailureTest" time="0.042"/>
+  <testcase name="a removal that fails does not mask the commit failure and leaves the key in the KeyStore unrecorded and without the unadopted marker - no preferences view" classname="com.example.ProtectionStatusCommitFailureTest" time="0.046"/>
+  <testcase name="step 1 - a commit that throws ProviderException is not read as a rejected spec - same process and stored preferences" classname="com.example.ProtectionStatusCommitFailureTest" time="0.04"/>
+  <testcase name="step 3 - a commit that returns false once aborts instead of silently replacing the StrongBox key - same process and stored preferences" classname="com.example.ProtectionStatusCommitFailureTest" time="0.039"/>
+  <testcase name="rate-limit keys never touch the metadata at step 2 - the status preferences are never touched" classname="com.example.ProtectionStatusCommitFailureTest" time="0.111"/>
+  <testcase name="step 3 - a commit that keeps returning false never leads to a second key - same process and stored preferences" classname="com.example.ProtectionStatusCommitFailureTest" time="0.108"/>
+  <testcase name="step 1 - a commit that keeps throwing ProviderException never leads to a second key - same process and stored preferences" classname="com.example.ProtectionStatusCommitFailureTest" time="0.112"/>
+  <testcase name="pin - sealing under a key without the marker makes no commit, so failing commits cannot stop it" classname="com.example.ProtectionStatusCommitFailureTest" time="0.125"/>
+  <testcase name="adoption commits once, so a second seal makes no commit at all" classname="com.example.ProtectionStatusCommitFailureTest" time="0.045"/>
+  <testcase name="step 1 - a commit that returns false once aborts and removes the unrecorded key - same process and stored preferences" classname="com.example.ProtectionStatusCommitFailureTest" time="0.043"/>
+  <testcase name="step 2 - a commit that returns false once aborts and removes the unrecorded key - same process and stored preferences" classname="com.example.ProtectionStatusCommitFailureTest" time="0.04"/>
+  <testcase name="step 3 - a commit that throws ProviderException is not read as a rejected spec - same process and stored preferences" classname="com.example.ProtectionStatusCommitFailureTest" time="0.041"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

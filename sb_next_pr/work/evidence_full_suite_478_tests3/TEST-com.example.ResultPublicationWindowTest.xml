@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.ResultPublicationWindowTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:06:33.760Z" hostname="Ubuntu" time="0.731">
+  <properties/>
+  <testcase name="control - with no lock the decrypt publishes a peek and the clock does read from the publication function" classname="com.example.ResultPublicationWindowTest" time="0.232"/>
+  <testcase name="a lock after the peek was published scrubs it and wipes the published buffer" classname="com.example.ResultPublicationWindowTest" time="0.248"/>
+  <testcase name="a lock that lands inside the publication gate, after the pre-check, is rejected and nothing is published" classname="com.example.ResultPublicationWindowTest" time="0.246"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

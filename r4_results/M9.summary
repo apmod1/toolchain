@@ -1,0 +1,2 @@
+InFlightInvalidationTest tests=11 failures=1 errors=0
+   CAUGHT BY: T05 - a stale-epoch milestone that arrives while clearVault is mid-wipe is rejected and the flags stay false :: java.lang.AssertionError: A milestone from before the clear must be rejected at once, not queued

@@ -1,0 +1,25 @@
+    java.lang.AssertionError at TemporaryLeaseScrubTest.kt:571
+
+TemporaryLeaseScrubTest > CK1 local - a lock after the provider decrypted discards the result and wipes its plaintext FAILED
+    java.lang.AssertionError at TemporaryLeaseScrubTest.kt:571
+
+TemporaryLeaseScrubTest > CK2 local - a lock before the provider decrypts aborts as a lock, not as a failed authentication FAILED
+    org.junit.ComparisonFailure at TemporaryLeaseScrubTest.kt:567
+
+31 tests completed, 4 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/vboxuser/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1m 55s
+32 actionable tasks: 5 executed, 27 up-to-date
+Configuration cache entry reused.
+EXIT=1

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.PerTokenForeignCounterTest" tests="21" skipped="0" failures="0" errors="0" timestamp="2026-11-23T06:53:27.733Z" hostname="Ubuntu" time="25.188">
+  <properties/>
+  <testcase name="OVERFLOW - the ninth token shares the overflow entry, and a success never clears the overflow entry" classname="com.example.PerTokenForeignCounterTest" time="11.479"/>
+  <testcase name="FORMAT - a legacy foreign blob with no failures block reads as all overflow, and a legacy local blob as none" classname="com.example.PerTokenForeignCounterTest" time="0.143"/>
+  <testcase name="ATTACK - two guesses on a target, a success on another token, then a third guess engages the cooldown" classname="com.example.PerTokenForeignCounterTest" time="0.81"/>
+  <testcase name="CONTROL - wrong guesses on a token, then its right passphrase, clear that token's failures" classname="com.example.PerTokenForeignCounterTest" time="0.76"/>
+  <testcase name="LOCKOUT - a success on a token whose failures engaged a cooldown leaves no lockout timing behind" classname="com.example.PerTokenForeignCounterTest" time="1.013"/>
+  <testcase name="ATTACK - the per-token counts survive a restart of the repository" classname="com.example.PerTokenForeignCounterTest" time="0.787"/>
+  <testcase name="FORMAT - a foreign state with per-token failures round-trips through the sealed payload" classname="com.example.PerTokenForeignCounterTest" time="0.062"/>
+  <testcase name="CARRY - a token's own failures survive an authorized wipe and are cleared by its own success" classname="com.example.PerTokenForeignCounterTest" time="0.952"/>
+  <testcase name="MIGRATION - a legacy foreign key whose records are gone is migrated fail closed and the migrated state is persisted" classname="com.example.PerTokenForeignCounterTest" time="0.446"/>
+  <testcase name="ATTACK - the per-token counts are carried by configuring a local vault" classname="com.example.PerTokenForeignCounterTest" time="0.921"/>
+  <testcase name="CONTROL - a typo on one spelling of a token and the right passphrase on another spelling clear its failures" classname="com.example.PerTokenForeignCounterTest" time="0.574"/>
+  <testcase name="FORMAT - sealing enforces the sum for a foreign bucket and forbids per-token failures on a local one" classname="com.example.PerTokenForeignCounterTest" time="0.073"/>
+  <testcase name="FORMAT - a present failures block is checked strictly, and every malformed form is rejected" classname="com.example.PerTokenForeignCounterTest" time="0.101"/>
+  <testcase name="TAMPER - a DataStore copy and an anchor copy that differ only in the failures map are not trusted" classname="com.example.PerTokenForeignCounterTest" time="0.526"/>
+  <testcase name="ATTACK - a success on one token clears that token's failures only, and the others stay counted" classname="com.example.PerTokenForeignCounterTest" time="0.609"/>
+  <testcase name="CARRY - a token's own failures survive configuring a local vault and are cleared by its own success" classname="com.example.PerTokenForeignCounterTest" time="0.865"/>
+  <testcase name="ATTACK - the per-token counts are carried by an authorized wipe" classname="com.example.PerTokenForeignCounterTest" time="1.118"/>
+  <testcase name="HEAL - a healed foreign bucket is persisted, so an attempt after the cooldown is processed and not refused" classname="com.example.PerTokenForeignCounterTest" time="0.824"/>
+  <testcase name="OVERFLOW - a repeat failure on a token that already has an entry still goes to its own entry when the map is full" classname="com.example.PerTokenForeignCounterTest" time="1.682"/>
+  <testcase name="ATTACK - the same attack with an own token that carries the target's exact salt" classname="com.example.PerTokenForeignCounterTest" time="0.74"/>
+  <testcase name="MIGRATION - control - with no legacy key nothing is migrated and there is no cooldown" classname="com.example.PerTokenForeignCounterTest" time="0.053"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+]]></system-err>
+</testsuite>

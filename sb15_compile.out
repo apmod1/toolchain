@@ -1,0 +1,26 @@
+S01_inspect_creates_key exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 38s
+S02_level_getter_prepares exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 22s
+S03_unlocked_getter_prepares exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 21s
+S04_warning_getter_prepares exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 22s
+S05_absent_reads_unverifiable exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 23s
+S06_inspect_deletes_legacy exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 17s
+S07_inspect_adopts exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 21s
+S08_inspect_discards_unadopted exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 17s
+S09_wipe_keeps_wrapping_key exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 17s
+S10_wipe_recreates_key exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 17s
+S11_no_absent_guard_in_status exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 30s
+S12_discard_ignores_marker exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 23s
+R01_status_prepares_key exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 17s
+R02_status_prepares_when_unconfigured exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 16s
+R03_configured_requires_key exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 18s
+R04_level_unknown_when_unconfigured exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 21s
+R05_wipe_skips_key_deletion exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 17s
+R06_wipe_prepares_key_after exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 18s
+R07_wipe_deletes_keys_first exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 17s
+R08_init_warms_key exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 19s
+R09_init_sweeps_keys_on_empty_store exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 19s
+R10_public_level_prepares exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 18s
+R11_creation_discards_checked_key exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 18s
+R12_status_drops_stale_key_when_unconfigured exit=0  log=/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build/compile-CipherKey1-sb-mut4.log | BUILD SUCCESSFUL in 1m 24s
+?? app/src/test/java/com/example/VaultStatusFlowKeyAbsenceTest.kt
+

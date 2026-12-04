@@ -1,0 +1,12 @@
+fixed#1: tests=9 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+N1a#1: tests=9 failing=1 ['a lock that lands inside the publication gate, after the p'] (compile_error=False) | restored=yes residue=none cached=False
+N1b#1: tests=9 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+N1g#1: tests=9 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+N1bg#1: tests=9 failing=1 ['a lock that lands inside the publication gate, after the p'] (compile_error=False) | restored=yes residue=none cached=False
+N1u#1: tests=9 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+N3#1: tests=9 failing=1 ['a lock after the peek was published scrubs it and wipes th'] (compile_error=False) | restored=yes residue=none cached=False
+N2#1: tests=9 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+N2a#1: tests=9 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+N2b#1: tests=9 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+N4#1: tests=9 failing=5 ['lockVault zeroes the derived keys of an authentication tha', 'a lock between a verified passphrase and activation keeps ', 'lockVault zeroes the key copies of an in-flight encrypt be', 'lockVault zeroes the key copy of an in-flight decrypt befo', 'a lock between a verified password and activation keeps th'] (compile_error=False) | restored=yes residue=none cached=False
+driver exit 0

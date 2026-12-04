@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.ZeroizableUtf8CodecDecoderFailureTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:07:54.126Z" hostname="Ubuntu" time="0.04">
+  <properties/>
+  <testcase name="the char buffer is wiped after a malformed input is rejected" classname="com.example.ZeroizableUtf8CodecDecoderFailureTest" time="0.027"/>
+  <testcase name="each rewrite replaces exactly one call site in the decode method" classname="com.example.ZeroizableUtf8CodecDecoderFailureTest" time="0.003"/>
+  <testcase name="the char buffer is wiped after a successful decode" classname="com.example.ZeroizableUtf8CodecDecoderFailureTest" time="0.004"/>
+  <testcase name="an Error while the decoder is created still wipes the input" classname="com.example.ZeroizableUtf8CodecDecoderFailureTest" time="0.002"/>
+  <testcase name="control - an unmodified isolated copy of the codec decodes and wipes like the real one" classname="com.example.ZeroizableUtf8CodecDecoderFailureTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

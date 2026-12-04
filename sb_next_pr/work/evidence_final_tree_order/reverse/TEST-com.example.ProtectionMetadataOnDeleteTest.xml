@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.ProtectionMetadataOnDeleteTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-02T01:40:34.198Z" hostname="Ubuntu" time="0.718">
+  <properties/>
+  <testcase name="the same manager keeps reporting a recorded downgrade warning after a failed delete" classname="com.example.ProtectionMetadataOnDeleteTest" time="0.067"/>
+  <testcase name="a recorded downgrade warning survives a failed delete of the wrapping key" classname="com.example.ProtectionMetadataOnDeleteTest" time="0.053"/>
+  <testcase name="a wrapping key that fails to delete keeps its metadata and a fresh manager still reports the binding" classname="com.example.ProtectionMetadataOnDeleteTest" time="0.048"/>
+  <testcase name="the same manager keeps reporting the binding after a failed delete of the wrapping key" classname="com.example.ProtectionMetadataOnDeleteTest" time="0.048"/>
+  <testcase name="a failure of only the final presence check is reported and the metadata is kept" classname="com.example.ProtectionMetadataOnDeleteTest" time="0.053"/>
+  <testcase name="when the KeyStore cannot say whether the wrapping key is gone the metadata is kept" classname="com.example.ProtectionMetadataOnDeleteTest" time="0.074"/>
+  <testcase name="control - only a rate-limit key fails to delete, the wrapping key is gone, so the metadata is cleared" classname="com.example.ProtectionMetadataOnDeleteTest" time="0.099"/>
+  <testcase name="control - a successful delete removes the wrapping key and clears the metadata" classname="com.example.ProtectionMetadataOnDeleteTest" time="0.077"/>
+  <testcase name="a wrapping key that silently stays keeps its metadata" classname="com.example.ProtectionMetadataOnDeleteTest" time="0.058"/>
+  <testcase name="the same manager reports what the preferences hold, not an earlier value, after a failed delete" classname="com.example.ProtectionMetadataOnDeleteTest" time="0.111"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

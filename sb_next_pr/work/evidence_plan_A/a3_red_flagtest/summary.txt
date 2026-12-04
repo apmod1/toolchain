@@ -1,0 +1,5 @@
+<testsuite name="com.example.PendingAdoptionFlagSurvivesProviderResetTest" tests="2" skipped="0" failures="1" errors="0" timestamp="2026-12-02T01:00:47.739Z" hostname="Ubuntu" time="10.108">
+  <testcase name="a failed adoption commit followed by tearDownKeyState leaves the next seal under a planted adopted key without a commit" classname="com.example.PendingAdoptionFlagSurvivesProviderResetTest" time="9.126">
+    <failure message="java.lang.AssertionError: commits on the new status preferences expected:&lt;0&gt; but was:&lt;1&gt;" type="java.lang.AssertionError">java.lang.AssertionError: commits on the new status preferences expected:&lt;0&gt; but was:&lt;1&gt;
+  <testcase name="a failed adoption commit followed by a fake KeyStore reset makes the next seal under a planted adopted key commit" classname="com.example.PendingAdoptionFlagSurvivesProviderResetTest" time="0.177"/>
+bad-log-hits: 0

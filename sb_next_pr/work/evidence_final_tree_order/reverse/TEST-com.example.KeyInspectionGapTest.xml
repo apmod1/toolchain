@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.KeyInspectionGapTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-02T01:40:47.137Z" hostname="Ubuntu" time="0.547">
+  <properties/>
+  <testcase name="rate-limit operation completes while deleteKeysExcept waits behind a parked wrapping-key generation" classname="com.example.KeyInspectionGapTest" time="0.082"/>
+  <testcase name="same process - discard keeps the key after a failed adoption when the status preferences were then cleared" classname="com.example.KeyInspectionGapTest" time="0.062"/>
+  <testcase name="with no key and unreadable status preferences the getters still report UNKNOWN, false and null" classname="com.example.KeyInspectionGapTest" time="0.041"/>
+  <testcase name="prepareWrappingKey returns UNVERIFIABLE when key generation fails, leaves no key, and the getters then read as absent" classname="com.example.KeyInspectionGapTest" time="0.092"/>
+  <testcase name="prepareWrappingKey returns UNVERIFIABLE when the new key's KeyInfo cannot be read, and the key exists" classname="com.example.KeyInspectionGapTest" time="0.055"/>
+  <testcase name="same process - later seals after a failed adoption and a successful retry make no commit" classname="com.example.KeyInspectionGapTest" time="0.057"/>
+  <testcase name="same process - later seals after a successful adoption make no commit" classname="com.example.KeyInspectionGapTest" time="0.048"/>
+  <testcase name="with a key present and unreadable status preferences the getters report UNVERIFIABLE, not bound and a could-not-be-verified warning" classname="com.example.KeyInspectionGapTest" time="0.044"/>
+  <testcase name="same process - discard keeps the key after a failed adoption followed by a successful retry seal" classname="com.example.KeyInspectionGapTest" time="0.045"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

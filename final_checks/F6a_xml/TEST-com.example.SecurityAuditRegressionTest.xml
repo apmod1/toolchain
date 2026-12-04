@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.SecurityAuditRegressionTest" tests="39" skipped="0" failures="0" errors="0" timestamp="2026-11-20T09:06:38.573Z" hostname="Ubuntu" time="24.75">
+  <properties/>
+  <testcase name="Finding A5 and A6 - configuring a vault transfers foreign failures with a one-step predecessor link" classname="com.example.SecurityAuditRegressionTest" time="0.427"/>
+  <testcase name="Finding B1 - forceClearVaultForTest is absent from production and clearVault enforces session and cooldown gates" classname="com.example.SecurityAuditRegressionTest" time="0.636"/>
+  <testcase name="Section C Input 3 - unauthenticated schema downgrade with stripped rate-limit blobs fails closed" classname="com.example.SecurityAuditRegressionTest" time="0.917"/>
+  <testcase name="Findings B1 and B6 - T03 T04 T05 T06 T10 clearVault serialization clearEpoch invalidation ViewModel error propagation and multi-threaded publish vs lock race" classname="com.example.SecurityAuditRegressionTest" time="2.854"/>
+  <testcase name="Finding A2 Input 4 - corrupting sealed_blob_b64 in DataStore fails closed on local CK2 decryptWithPassphrase instead of falling through" classname="com.example.SecurityAuditRegressionTest" time="0.24"/>
+  <testcase name="Finding A6 - true commit with absent journal fails readback and gates authentication" classname="com.example.SecurityAuditRegressionTest" time="0.428"/>
+  <testcase name="Section C Input 4 and A5 - replaying earlier rate-limit snapshot AND anchor file across restart is caught by hardware key rotation" classname="com.example.SecurityAuditRegressionTest" time="0.667"/>
+  <testcase name="Section C Input 5 - Unicode passphrase MonCoffreForteAccent2026 and U+ hex emoji decrypts cleanly in IME" classname="com.example.SecurityAuditRegressionTest" time="1.651"/>
+  <testcase name="Finding A7 Input 7 - decryptSelection on foreign CK2 token immediately wipes open secretBuffer and closes peek panel" classname="com.example.SecurityAuditRegressionTest" time="0.759"/>
+  <testcase name="Section C Input 2 - corrupted rate-limit blob persists fail-closed lockout that counts down and recovers" classname="com.example.SecurityAuditRegressionTest" time="0.374"/>
+  <testcase name="Finding B2 - collector-scoped countdown flow updates simultaneous local and foreign lockouts in backgroundScope and cancels cleanly" classname="com.example.SecurityAuditRegressionTest" time="0.983"/>
+  <testcase name="Finding A6 Checklist 2 - uncertain SharedPreferences commit returning false after saving journal or anchor preserves nextKeyGen and rolls forward" classname="com.example.SecurityAuditRegressionTest" time="0.413"/>
+  <testcase name="Compose UI - ZeroizableSecretField in VaultScreen wipes native EditText buffers on mismatched Save and when hiding Verify section" classname="com.example.SecurityAuditRegressionTest" time="1.501"/>
+  <testcase name="Finding A4 - queued submitPassphrase secret copy is synchronously zeroed when cancelled before coroutine starts on paused dispatcher" classname="com.example.SecurityAuditRegressionTest" time="0.442"/>
+  <testcase name="Finding A5 - installation ID is also marked in KeyStore before any failed foreign attempts" classname="com.example.SecurityAuditRegressionTest" time="0.15"/>
+  <testcase name="ASCII 49093 boundary round-trips at exact MAX_TOKEN_CHARS 65536 and 49094 is rejected before encryption" classname="com.example.SecurityAuditRegressionTest" time="0.338"/>
+  <testcase name="Finding A6 Checklist 4 and Refinement 3 - persistent disk failure blocks further in-process guesses and documents pre-KeyStore vs post-KeyStore process termination" classname="com.example.SecurityAuditRegressionTest" time="0.594"/>
+  <testcase name="Finding B4 and B5 Compose UI - Setup Wizard Step 4 reflects both milestones and CipherKeyImePanel resets symbolsMode symbolPage and accentsMode on prompt dismissal" classname="com.example.SecurityAuditRegressionTest" time="0.718"/>
+  <testcase name="Finding B4 - direct repository encryptText does not mark Step 4 complete, clearVault resets milestones, and stale clearEpoch writes are rejected" classname="com.example.SecurityAuditRegressionTest" time="0.574"/>
+  <testcase name="Finding A6 Checklist 1 - erasing BOTH DataStore and anchorPrefs while AndroidKeyStore retains keys fails closed instead of resetting counter" classname="com.example.SecurityAuditRegressionTest" time="0.97"/>
+  <testcase name="Finding A5 - no-vault device preserves foreign-token rate-limit state across process and DataStore recreation without false 15m lockout" classname="com.example.SecurityAuditRegressionTest" time="0.618"/>
+  <testcase name="Audit Findings 1 to 10 - KeyStore delete verification, in-flight auth vs lock, prompt gate, bootId reboot lockout, software backing warning, and temp lease scrub" classname="com.example.SecurityAuditRegressionTest" time="1.161"/>
+  <testcase name="Finding A8 - monotonic peek deadline enforces true elapsed time under delayed ticks, hold-to-reveal, and resume callbacks" classname="com.example.SecurityAuditRegressionTest" time="0.243"/>
+  <testcase name="Finding A6 Refinement 1 - explicit bucketId and keyGen prevent cross-bucket KeyStore alias collision at identical generation g5" classname="com.example.SecurityAuditRegressionTest" time="0.054"/>
+  <testcase name="Finding A4 Input 6 - verifyStoredPassword mismatch immediately locks active session and increments backoff" classname="com.example.SecurityAuditRegressionTest" time="0.383"/>
+  <testcase name="Finding A6 - local vault material erasure with a valid zero-failure anchor is fail closed exactly once" classname="com.example.SecurityAuditRegressionTest" time="0.229"/>
+  <testcase name="concurrent failed unlockVault and decryptWithPassphrase calls serialize atomically without lost failure increments" classname="com.example.SecurityAuditRegressionTest" time="0.487"/>
+  <testcase name="Finding A3 - invalid decryptSelection requests cancel in-flight async decrypt and wipe active passphrase prompt before early return" classname="com.example.SecurityAuditRegressionTest" time="0.308"/>
+  <testcase name="Finding A5 and Checklist 5 - multi-record legacy identity-hash foreign buckets migrate idempotently and recover from interrupted migration" classname="com.example.SecurityAuditRegressionTest" time="0.089"/>
+  <testcase name="Section C Input 6 - unpaired UTF-16 high surrogate is rejected safely and wipes input CharArray" classname="com.example.SecurityAuditRegressionTest" time="0.299"/>
+  <testcase name="Finding A1 Inputs 1 and 2 - configurePassword and clearVaultResult require unlocked session and cannot bypass lockout" classname="com.example.SecurityAuditRegressionTest" time="1.015"/>
+  <testcase name="Finding B6 - intervening lockVault during suspended decryptSelection or submitPassphrase aborts result publication and wipes buffers" classname="com.example.SecurityAuditRegressionTest" time="0.56"/>
+  <testcase name="Finding A6 - replaying DataStore anchor and a formerly valid staged journal fails closed after KeyStore advances" classname="com.example.SecurityAuditRegressionTest" time="0.406"/>
+  <testcase name="Finding B3 - HardwareVaultSealer rate-limit contract is strictly abstract and StrongBoxKeyStoreManager enforces key retirement and isolation" classname="com.example.SecurityAuditRegressionTest" time="0.086"/>
+  <testcase name="multi-byte UTF-8 2-byte 3-byte and 4-byte supplementary boundaries round-trip at 49093 UTF-8 bytes and reject 49094+ bytes" classname="com.example.SecurityAuditRegressionTest" time="0.512"/>
+  <testcase name="Finding A6 - installing a new vault after foreign dual-store deletion preserves KeyStore-discovered lockout" classname="com.example.SecurityAuditRegressionTest" time="0.752"/>
+  <testcase name="Finding A6 Checklist 3 and Refinement 4 - pre-journal crash or stripped journal with higher KeyStore key present fails closed to 15m lockout" classname="com.example.SecurityAuditRegressionTest" time="0.357"/>
+  <testcase name="Section C1 Input 1 and A2 - failed foreign-salt CK2 decryptWithPassphrase uses separate foreign rate-limit bucket and never locks local vault" classname="com.example.SecurityAuditRegressionTest" time="0.933"/>
+  <testcase name="Finding A6 Checklist 5 and Refinement 2 - post-journal crashes roll forward across all phase boundaries and predecessor-mismatch journal grafting fails closed" classname="com.example.SecurityAuditRegressionTest" time="0.585"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

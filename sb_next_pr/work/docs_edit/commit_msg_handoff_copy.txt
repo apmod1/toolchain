@@ -1,0 +1,12 @@
+docs: copy the session handoff of 2026-12-02 into the security review history
+
+A new subsection 12.12 holds the session handoff file of 2026-12-02 literally, one
+fenced block per section, with the source's sha256: the repository state, the steps
+to summarise the mutation artifacts, the tooling and evidence paths, the agent rules,
+the list of mistakes, the open items and the three dated updates. Until now these
+existed only in a file outside the repository, so the history did not record them.
+Nothing in the copy was changed or corrected. No code changes.
+
+Authorship: Claude co-wrote this commit. The earlier commit aee61b5, already in the repository history, was co-written by OpenAI models (Sol and Astra).
+
+Co-Authored by Claude

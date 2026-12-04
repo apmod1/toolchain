@@ -1,0 +1,5 @@
+H1_no_reset KILLED 1 ['a lock between a verified passphrase and activation makes th']
+H2_no_activation_check SURVIVED 0 []
+H3_no_finish_check KILLED 4 ['CK1 local - a lock before the provider decrypts aborts as a ', 'CK2 local - a lock after the provider decrypted discards the', 'CK1 local - a lock after the provider decrypted discards the']
+H4_lock_counted SURVIVED 0 []
+restored True

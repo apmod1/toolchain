@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.SecurityAuditRegressionTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-20T09:02:58.191Z" hostname="Ubuntu" time="4.933">
+  <properties/>
+  <testcase name="Findings B1 and B6 - T03 T04 T05 T06 T10 clearVault serialization clearEpoch invalidation ViewModel error propagation and multi-threaded publish vs lock race" classname="com.example.SecurityAuditRegressionTest" time="3.292"/>
+  <testcase name="Audit Findings 1 to 10 - KeyStore delete verification, in-flight auth vs lock, prompt gate, bootId reboot lockout, software backing warning, and temp lease scrub" classname="com.example.SecurityAuditRegressionTest" time="1.591"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

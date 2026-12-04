@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.ClearVaultAtomicityTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-22T05:37:48.853Z" hostname="Ubuntu" time="4.146">
+  <properties/>
+  <testcase name="B1 clear - an expired session is rejected and nothing is wiped or invalidated" classname="com.example.ClearVaultAtomicityTest" time="0.52"/>
+  <testcase name="B1 clear - a successful wipe empties the anti-replay state, resets the local flow and carries the foreign one" classname="com.example.ClearVaultAtomicityTest" time="0.644"/>
+  <testcase name="B1 clear - with no vault configured the wipe is rejected and foreign throttling and keys are untouched" classname="com.example.ClearVaultAtomicityTest" time="0.522"/>
+  <testcase name="B1 clear - a DataStore write failure is a clean no-op and the correct password unlocks immediately" classname="com.example.ClearVaultAtomicityTest" time="0.534"/>
+  <testcase name="B1 clear - a deleteKey failure throws, keeps anti-replay state, fails closed, and recovers by configuring a new vault" classname="com.example.ClearVaultAtomicityTest" time="1.177"/>
+  <testcase name="B1 clear - configuring a vault on an unconfigured device does not reset foreign throttling either" classname="com.example.ClearVaultAtomicityTest" time="0.728"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

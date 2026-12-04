@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.InstallIdFormatTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-02T01:40:40.267Z" hostname="Ubuntu" time="0.244">
+  <properties/>
+  <testcase name="a 32 lowercase hex install id creates its marker and is idempotent" classname="com.example.InstallIdFormatTest" time="0.074"/>
+  <testcase name="an install id of any other shape is refused and creates nothing" classname="com.example.InstallIdFormatTest" time="0.062"/>
+  <testcase name="the empty install id is still a no-op" classname="com.example.InstallIdFormatTest" time="0.031"/>
+  <testcase name="the sweep still removes a marker of any shape" classname="com.example.InstallIdFormatTest" time="0.031"/>
+  <testcase name="deleting is not validated so a leftover marker of any shape can still be removed" classname="com.example.InstallIdFormatTest" time="0.029"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

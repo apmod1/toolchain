@@ -1,0 +1,87 @@
+
+Welcome to Gradle 9.3.1!
+
+Here are the highlights of this release:
+ - Test reporting improvements
+ - Error and warning improvements
+ - Build authoring improvements
+
+For more details see https://docs.gradle.org/9.3.1/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.3.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Calculating task graph as no cached configuration is available for tasks: cleanTestDebugUnitTest testDebugUnitTest --tests com.example.ReadOnlyKeyInspectionTest --tests com.example.KeyInspectionGapTest --tests com.example.KeyInspectionConcurrencyTest --tests com.example.KeyInspectionOneUnitTest --tests com.example.AdoptionAfterFailedCommitTest --tests com.example.StatusCommitFailureViewsTest --tests com.example.ProtectionStatusCommitFailureTest --tests com.example.ProtectionMetadataOnDeleteTest --tests com.example.LegacyKeyCleanupTest --tests com.example.KeyGenInvalidParamsFallbackTest --tests com.example.RateLimitLastStepGuardTest --tests com.example.DiscardNeverForConfiguredVaultTest --tests com.example.HardwareVaultSealerContractTest --tests com.example.KeyProtectionTruthfulnessTest --tests com.example.ExampleRobolectricTest --tests com.example.UnadoptedWrappingKeyTest --tests com.example.VaultCreationKeyPolicyTest --tests com.example.ForeignThrottleAcrossWipeTest --tests com.example.ClearVaultAtomicityTest --tests com.example.RateLimitAliasCollisionTest --tests com.example.InstallIdFormatTest
+> Task :app:preBuild UP-TO-DATE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:cleanTestDebugUnitTest UP-TO-DATE
+> Task :app:generateDebugBuildConfig
+> Task :app:generateDebugResources
+> Task :app:kspDebugKotlin SKIPPED
+> Task :app:packageDebugResources
+> Task :app:mapDebugSourceSetPaths
+> Task :app:processDebugNavigationResources
+> Task :app:javaPreCompileDebug
+> Task :app:checkDebugAarMetadata
+> Task :app:compileDebugNavigationResources
+> Task :app:extractDeepLinksDebug
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:parseDebugLocalResources
+> Task :app:mergeDebugResources
+> Task :app:mergeDebugAssets
+> Task :app:generateDebugRFile
+> Task :app:processDebugMainManifest
+> Task :app:processDebugUnitTestManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:processDebugResources
+> Task :app:packageDebugUnitTestForUnitTest
+> Task :app:generateDebugUnitTestConfig
+> Task :app:compileDebugKotlin
+> Task :app:processDebugJavaRes
+> Task :app:compileDebugJavaWithJavac
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:kspDebugUnitTestKotlin SKIPPED
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+
+> Task :app:testDebugUnitTest
+
+KeyInspectionGapTest > with a key present and unreadable status preferences the getters report UNVERIFIABLE, not bound and a could-not-be-verified warning FAILED
+    java.lang.AssertionError at KeyInspectionGapTest.kt:232
+
+KeyProtectionTruthfulnessTest > the key protection warning says so when the level could not be verified FAILED
+    java.lang.AssertionError at KeyProtectionTruthfulnessTest.kt:121
+
+KeyProtectionTruthfulnessTest > a secure but unspecified security level is not accepted as a trusted environment FAILED
+    java.lang.AssertionError at KeyProtectionTruthfulnessTest.kt:86
+
+KeyProtectionTruthfulnessTest > a platform that cannot tell the security level reads as unverifiable, not as software FAILED
+    java.lang.AssertionError at KeyProtectionTruthfulnessTest.kt:86
+
+KeyProtectionTruthfulnessTest > a security level value the sealer does not know reads as unverifiable FAILED
+    java.lang.AssertionError at KeyProtectionTruthfulnessTest.kt:86
+
+ReadOnlyKeyInspectionTest > A3 - a key whose KeyInfo cannot be read reports UNVERIFIABLE with a warning that says so FAILED
+    java.lang.AssertionError at ReadOnlyKeyInspectionTest.kt:239
+
+198 tests completed, 6 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/CipherKey1/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1m 12s
+31 actionable tasks: 30 executed, 1 up-to-date
+Configuration cache entry stored.

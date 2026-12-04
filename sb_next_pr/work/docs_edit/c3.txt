@@ -1,0 +1,12 @@
+docs: record mutant P13 as an accepted limit and the rename of the first B3 test
+
+The review gets a note in 9.5 (what P13 changes, why no test can reach the gap, the
+harm by reading, what is not verified, the rename), a note at item 6 of section 10,
+and dated notes in the rows of P13, M8 and D06. The history gets section 12.13 with
+the analysis, the points of an outside review with their labels, the decision and
+the prediction written before a run of P13 alone, with what each outcome means.
+Earlier text is unchanged. No code changes.
+
+Authorship: Claude co-wrote this commit. The earlier commit aee61b5, already in the repository history, was co-written by OpenAI models (Sol and Astra).
+
+Co-Authored by Claude

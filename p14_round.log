@@ -1,0 +1,5 @@
+fixed#1: tests=21 failing=0 [] (compile_error=False) | restored=yes residue=none cached=False
+P14#1: tests=21 failing=1 ['TAMPER - a DataStore copy and an anchor copy that differ o'] (compile_error=False) | restored=yes residue=none cached=False
+P16#1: tests=21 failing=1 ['MIGRATION - a legacy foreign key whose records are gone is'] (compile_error=False) | restored=yes residue=none cached=False
+P17#1: tests=21 failing=1 ['LOCKOUT - a success on a token whose failures engaged a co'] (compile_error=False) | restored=yes residue=none cached=False
+round exit 0

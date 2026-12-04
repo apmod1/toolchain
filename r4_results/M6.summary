@@ -1,0 +1,3 @@
+CipherKeyImeServiceTest tests=11 failures=2 errors=0
+   CAUGHT BY: B5 wiring - a lock arriving at the real service closes the real prompt and the real panel returns to QWERTY :: java.lang.AssertionError: The controller's counter must reach the service UI state with the closure expected:<1> but was
+   CAUGHT BY: B5 wiring - the host moving the selection closes the real prompt and the real panel returns to QWERTY :: java.lang.AssertionError: expected:<1> but was:<0>

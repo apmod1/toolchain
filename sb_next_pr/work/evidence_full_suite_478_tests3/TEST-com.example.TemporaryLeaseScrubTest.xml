@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.TemporaryLeaseScrubTest" tests="31" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:07:23.290Z" hostname="Ubuntu" time="15.59">
+  <properties/>
+  <testcase name="AUTH-LOCK decrypt CK2 - a lock with a WRONG password still counts the failure" classname="com.example.TemporaryLeaseScrubTest" time="0.418"/>
+  <testcase name="CK1 local - a lock before the provider decrypts aborts as a lock, not as a failed authentication" classname="com.example.TemporaryLeaseScrubTest" time="0.562"/>
+  <testcase name="AUTH-LOCK decrypt CK1 - a lock after the derived keys are registered does not count a correct password as a failure" classname="com.example.TemporaryLeaseScrubTest" time="0.72"/>
+  <testcase name="AUTH-LOCK unlock - a verified password with a mismatched unsealed key and no lock is still counted" classname="com.example.TemporaryLeaseScrubTest" time="0.445"/>
+  <testcase name="AUTH-LOCK decrypt CK1 - a verified password with a mismatched unsealed key and no lock is still counted" classname="com.example.TemporaryLeaseScrubTest" time="0.517"/>
+  <testcase name="AUTH-LOCK decrypt CK2 - a lock before the unseal does not count a correct password as a failure" classname="com.example.TemporaryLeaseScrubTest" time="0.507"/>
+  <testcase name="AUTH-LOCK diagnostic - a session that expires while the diagnostic is parked fails closed with the lock message and counts nothing" classname="com.example.TemporaryLeaseScrubTest" time="0.582"/>
+  <testcase name="AUTH-LOCK decrypt CK2 - a lock after the derived keys are registered does not count a correct password as a failure" classname="com.example.TemporaryLeaseScrubTest" time="0.604"/>
+  <testcase name="AUTH-LOCK diagnostic - without any lock a matching password still returns success true and does not unlock" classname="com.example.TemporaryLeaseScrubTest" time="0.458"/>
+  <testcase name="AUTH-LOCK diagnostic - a lock before the key comparison fails with the lock message and counts nothing" classname="com.example.TemporaryLeaseScrubTest" time="0.565"/>
+  <testcase name="lockVault zeroes the key copies of an in-flight encrypt before it returns" classname="com.example.TemporaryLeaseScrubTest" time="0.247"/>
+  <testcase name="with no lock a local CK2 decrypt still returns the plaintext through the post-decrypt check" classname="com.example.TemporaryLeaseScrubTest" time="0.323"/>
+  <testcase name="CK2 local - a lock after the provider decrypted discards the result and wipes its plaintext" classname="com.example.TemporaryLeaseScrubTest" time="0.512"/>
+  <testcase name="AUTH-LOCK unlock - a lock after the derived keys are registered does not count a correct password as a failure" classname="com.example.TemporaryLeaseScrubTest" time="0.609"/>
+  <testcase name="AUTH-LOCK unlock - a lock with a WRONG password still counts the failure" classname="com.example.TemporaryLeaseScrubTest" time="0.387"/>
+  <testcase name="CK1 local - a lock after the provider decrypted discards the result and wipes its plaintext" classname="com.example.TemporaryLeaseScrubTest" time="0.636"/>
+  <testcase name="a lock between a verified passphrase and activation makes the decrypt abort without counting a failed authentication" classname="com.example.TemporaryLeaseScrubTest" time="0.433"/>
+  <testcase name="MainViewModel - a lock that overtakes unlockVault shows the lock message, not incorrect master password" classname="com.example.TemporaryLeaseScrubTest" time="0.455"/>
+  <testcase name="AUTH-LOCK diagnostic - a lock during the rate-limit reset on an unlocked vault fails with the lock message" classname="com.example.TemporaryLeaseScrubTest" time="0.605"/>
+  <testcase name="AUTH-LOCK unlock - a lock before the unseal does not count a correct password as a failure" classname="com.example.TemporaryLeaseScrubTest" time="0.649"/>
+  <testcase name="lockVault zeroes the key copy of an in-flight decrypt before it returns" classname="com.example.TemporaryLeaseScrubTest" time="0.302"/>
+  <testcase name="with no lock a local CK1 decrypt still returns the plaintext through the post-decrypt check" classname="com.example.TemporaryLeaseScrubTest" time="0.496"/>
+  <testcase name="MainViewModel - a lock that overtakes unlockVault before the key comparison shows the lock message, not incorrect master password" classname="com.example.TemporaryLeaseScrubTest" time="0.378"/>
+  <testcase name="AUTH-LOCK decrypt CK2 - a verified password with a mismatched unsealed key and no lock is still counted" classname="com.example.TemporaryLeaseScrubTest" time="0.477"/>
+  <testcase name="CK2 local - a lock before the provider decrypts aborts as a lock, not as a failed authentication" classname="com.example.TemporaryLeaseScrubTest" time="0.575"/>
+  <testcase name="AUTH-LOCK decrypt CK1 - a lock with a WRONG password still counts the failure" classname="com.example.TemporaryLeaseScrubTest" time="0.511"/>
+  <testcase name="a lock between a verified password and activation never reports a successful unlock" classname="com.example.TemporaryLeaseScrubTest" time="0.38"/>
+  <testcase name="no key copy handed to the provider still holds key bytes once its operation has finished" classname="com.example.TemporaryLeaseScrubTest" time="0.46"/>
+  <testcase name="AUTH-LOCK diagnostic - a lock during the rate-limit reset on an already locked vault fails with the lock message" classname="com.example.TemporaryLeaseScrubTest" time="0.605"/>
+  <testcase name="a lock during verification, before the key comparison, fails the decrypt closed and zeroes the derived keys" classname="com.example.TemporaryLeaseScrubTest" time="0.466"/>
+  <testcase name="AUTH-LOCK decrypt CK1 - a lock before the unseal does not count a correct password as a failure" classname="com.example.TemporaryLeaseScrubTest" time="0.688"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

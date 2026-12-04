@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.KeyFailureReportingTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-02T00:29:25.024Z" hostname="Ubuntu" time="0.509">
+  <properties/>
+  <testcase name="retireOlderRateLimitKeys reports a failed delete of an older generation and still removes the other older ones" classname="com.example.KeyFailureReportingTest" time="0.062"/>
+  <testcase name="discardUnadoptedWrappingKey throws when a lying preferences double reports a successful clear that left entries behind" classname="com.example.KeyFailureReportingTest" time="0.091"/>
+  <testcase name="a failed clear of the status preferences makes deleteKeysExcept throw, and the clear is a commit not an apply" classname="com.example.KeyFailureReportingTest" time="0.093"/>
+  <testcase name="a failed clear of the status preferences makes discardUnadoptedWrappingKey throw, and the clear is a commit not an apply" classname="com.example.KeyFailureReportingTest" time="0.064"/>
+  <testcase name="deleteKeysExcept throws when a lying preferences double reports a successful clear that left entries behind" classname="com.example.KeyFailureReportingTest" time="0.123"/>
+  <testcase name="deleteRateLimitBucketKeys with a failing first delete still deletes the other key and reports the failure" classname="com.example.KeyFailureReportingTest" time="0.062"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

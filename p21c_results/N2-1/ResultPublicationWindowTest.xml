@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.ResultPublicationWindowTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-23T01:55:48.345Z" hostname="Ubuntu" time="10.636">
+  <properties/>
+  <testcase name="control - with no lock the decrypt publishes a peek and the clock does read from the publication function" classname="com.example.ResultPublicationWindowTest" time="9.298"/>
+  <testcase name="a lock after the peek was published scrubs it and wipes the published buffer" classname="com.example.ResultPublicationWindowTest" time="0.403"/>
+  <testcase name="a lock that lands inside the publication gate, after the pre-check, is rejected and nothing is published" classname="com.example.ResultPublicationWindowTest" time="0.335"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+]]></system-err>
+</testsuite>

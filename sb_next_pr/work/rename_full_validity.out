@@ -1,0 +1,13 @@
+== log markers
+1
+4:> Task :app:preBuild UP-TO-DATE
+5:> Task :app:generateDebugAssets UP-TO-DATE
+6:> Task :app:preDebugUnitTestBuild UP-TO-DATE
+7:> Task :app:preDebugBuild UP-TO-DATE
+8:> Task :app:javaPreCompileDebug UP-TO-DATE
+9:> Task :app:generateDebugResources UP-TO-DATE
+== script flags
+11:./gradlew -I $M/redirect-build.init.gradle :app:testDebugUnitTest "$@" --no-build-cache --no-daemon --console=plain > $M/build-$N.log 2>&1
+== stale XML
+xml 55 older than alone-run console: 0
+44:> Task :app:testDebugUnitTest

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.ExampleRobolectricTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:05:40.268Z" hostname="Ubuntu" time="0.769">
+  <properties/>
+  <testcase name="StrongBoxKeyStoreManager prioritizes unlockedDeviceRequired and surfaces downgrades" classname="com.example.ExampleRobolectricTest" time="0.169"/>
+  <testcase name="real LibsodiumEngine and StrongBoxKeyStoreManager enforce 12 char password, hardware seal, and session lock" classname="com.example.ExampleRobolectricTest" time="0.551"/>
+  <testcase name="read app name from context" classname="com.example.ExampleRobolectricTest" time="0.031"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

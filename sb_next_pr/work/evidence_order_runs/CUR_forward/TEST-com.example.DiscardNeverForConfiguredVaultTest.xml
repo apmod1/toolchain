@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.DiscardNeverForConfiguredVaultTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-02T00:29:39.028Z" hostname="Ubuntu" time="4.139">
+  <properties/>
+  <testcase name="G4 - unlock, failed unlock, rotation and configure on a configured vault never call discardUnadoptedWrappingKey" classname="com.example.DiscardNeverForConfiguredVaultTest" time="1.684"/>
+  <testcase name="G4 - a configured vault whose wrapping key later reads as software never calls discardUnadoptedWrappingKey" classname="com.example.DiscardNeverForConfiguredVaultTest" time="1.064"/>
+  <testcase name="G4 - a configured vault whose wrapping key later reads as unverifiable never calls discardUnadoptedWrappingKey" classname="com.example.DiscardNeverForConfiguredVaultTest" time="1.366"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

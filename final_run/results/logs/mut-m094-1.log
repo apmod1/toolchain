@@ -1,0 +1,25 @@
+    java.lang.AssertionError at SessionMaterialLeaseRaceTest.kt:213
+
+SessionMaterialLeaseRaceTest > encrypt - a lock that lands before the provider uses the key must not publish a token sealed under the zeroed key FAILED
+    java.lang.AssertionError at SessionMaterialLeaseRaceTest.kt:190
+
+SessionMaterialLeaseRaceTest > stress - with real threads locking while others encrypt and decrypt, no token is sealed under a zeroed key and no live key is handed out while locked FAILED
+    java.lang.AssertionError at SessionMaterialLeaseRaceTest.kt:397
+
+7 tests completed, 3 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/vboxuser/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1m 46s
+32 actionable tasks: 5 executed, 27 up-to-date
+Configuration cache entry reused.
+EXIT=1

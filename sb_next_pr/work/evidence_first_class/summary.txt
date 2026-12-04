@@ -1,0 +1,14 @@
+KeyProtectionTruthfulnessTest tests="13" skipped="0" failures="0" errors="0"  bad=0
+KeyFailureReportingTest tests="6" skipped="0" failures="0" errors="0"  bad=0
+KeyInspectionConcurrencyTest tests="14" skipped="0" failures="0" errors="0"  bad=0
+KeyInspectionGapTest tests="9" skipped="0" failures="0" errors="0"  bad=0
+KeyInspectionOneUnitTest tests="6" skipped="0" failures="0" errors="0"  bad=0
+KeyLockScopeTest tests="12" skipped="0" failures="0" errors="0"  bad=0
+KeyOutputGapTest tests="7" skipped="0" failures="0" errors="0"  bad=0
+PendingAdoptionFlagSurvivesProviderResetTest tests="2" skipped="0" failures="0" errors="0"  bad=0
+ProtectionStatusCommitFailureTest tests="21" skipped="0" failures="0" errors="0"  bad=0
+RateLimitLastStepGuardTest tests="2" skipped="0" failures="0" errors="0"  bad=0
+ReadOnlyKeyInspectionTest tests="17" skipped="0" failures="0" errors="0"  bad=0
+StatusCommitFailureViewsTest tests="5" skipped="0" failures="0" errors="0"  bad=0
+VaultStatusFlowKeyAbsenceTest tests="7" skipped="0" failures="0" errors="0"  bad=0
+ALLDONE

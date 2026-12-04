@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.StatusCommitFailureViewsTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-02T00:40:25.868Z" hostname="Ubuntu" time="0.482">
+  <properties/>
+  <testcase name="double failure then a successful seal - after a restart - the disk holds the status and the key adopted" classname="com.example.StatusCommitFailureViewsTest" time="0.085"/>
+  <testcase name="double failure - same process - discard removes the key and clears the metadata" classname="com.example.StatusCommitFailureViewsTest" time="0.068"/>
+  <testcase name="status commit fails and the key is removed - same process reads the claim from memory, after a restart nothing" classname="com.example.StatusCommitFailureViewsTest" time="0.068"/>
+  <testcase name="double failure - after a restart - the key reads as having no stored metadata and discard keeps it" classname="com.example.StatusCommitFailureViewsTest" time="0.193"/>
+  <testcase name="double failure - same process - the key is reported as present and the unadopted marker reads true" classname="com.example.StatusCommitFailureViewsTest" time="0.054"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

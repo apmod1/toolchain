@@ -1,0 +1,6 @@
+The vault exposes publicUnlock-style behaviour through the public SecureVaultRepository API:
+clearVault() wipes the stored vault, and MIN_PASSWORD_LENGTH is 12.
+Internally, the repository calls performUnconditionalClearLocked before it returns, which is
+the step that removes the anchor. The persisted key vault_blob_schema records the schema version,
+and the KeyStore alias cipherkey_strongbox_wrap_v2 holds the wrapping key.
+See SecureVaultRepository.kt:1578 for details, around line 1578 of SecureVaultRepository.kt.

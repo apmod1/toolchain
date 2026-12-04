@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.HardwareVaultSealerContractTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-20T18:01:01.461Z" hostname="Ubuntu" time="0.22">
+  <properties/>
+  <testcase name="B3 contract - real StrongBoxKeyStoreManager satisfies the sealer contract" classname="com.example.HardwareVaultSealerContractTest" time="0.077"/>
+  <testcase name="B3 contract - strict fake fails loudly on misuse instead of repairing it" classname="com.example.HardwareVaultSealerContractTest" time="0.067"/>
+  <testcase name="B3 contract - strict fake sealer satisfies the same contract" classname="com.example.HardwareVaultSealerContractTest" time="0.057"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

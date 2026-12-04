@@ -1,0 +1,7 @@
+### P08_pending_not_set_on_failure a failed adoption commit does not set the pending flag | build rc 0
+   ('a failed adoption commit followed by tearDownKeyState leaves the next ', 'pass')
+   ('a failed adoption commit followed by a fake KeyStore reset makes the n', 'FAIL: java.lang.AssertionError: commits on the new status preferences: 0')
+### X04_pending_kept_on_delete deleteKeysExcept does not reset the pending adoption flag when the wrapping key is gone | build rc 0
+   ('a failed adoption commit followed by tearDownKeyState leaves the next ', 'FAIL: java.lang.AssertionError: commits on the new status preferences expected:<0> but was:<1>')
+   ('a failed adoption commit followed by a fake KeyStore reset makes the n', 'pass')
+restored, hash ok

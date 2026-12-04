@@ -1,0 +1,25 @@
+    java.lang.AssertionError at VaultCreationKeyPolicyTest.kt:108
+
+VaultCreationKeyPolicyTest > the sealer reads the level of an existing rate-limit key and reports a missing or uninspectable one as unverifiable FAILED
+    java.lang.AssertionError at VaultCreationKeyPolicyTest.kt:389
+
+VaultCreationKeyPolicyTest > the unverifiable refusal at the new vault's keys is the same exact text and promises no retry FAILED
+    java.lang.AssertionError at VaultCreationKeyPolicyTest.kt:108
+
+36 tests completed, 3 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/vboxuser/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1m 42s
+32 actionable tasks: 5 executed, 27 up-to-date
+Configuration cache entry reused.
+EXIT=1

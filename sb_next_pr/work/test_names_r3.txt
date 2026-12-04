@@ -1,0 +1,462 @@
+## AdoptionAfterFailedCommitTest
+`G1 - same process - the retry after a failed adoption commit commits the marker again`
+`G1b - same process - a second manager's seal commits the marker after the first manager's adoption commit failed`
+`G2 - after a restart - a failed adoption commit leaves the key unadopted and discardable`
+`G3 - same process - a key that sealed something is never discarded`
+`G3 - after a restart - a key that sealed something is never discarded`
+`G5 - same process and after a restart - a failed clear in discard leaves memory cleared and the disk with the old marker`
+`T-stale-flag 1 - same process - after a failed adoption commit, clearing the preferences and sealing under a key with no marker makes no commit`
+`T-stale-flag 2 - same process - after a failed adoption commit, empty status preferences with the key kept make a seal by a new manager commit nothing`
+## CipherKeyImeServiceTest
+`Section C Input 7 and B1 - CipherKeyImeService cancels passphrase prompt on selection change, isolates host IC, and attaches ViewTree owners`
+`A7 - switching selection directly from Token A to Token B clears Token A stale metadata immediately`
+`B2 - CipherKeyImeService encrypts via ExtractedText fallback, handles Select All, and locks vault with foreign peek wipe`
+`CipherKeyImeService rejects 49094 ASCII and oversized UTF-8 before host write and round-trips 49093 ASCII at 65536 token limit`
+`A2 - async encryption cancels on selection or focus change and blocks stale overwrite on both getSelectedText and ExtractedText paths`
+`A7 - hostile InputConnection write refusal or silent edit drop displays error banner and never claims success`
+`A3 A4 A8 - CipherKeyImeService scrubs active peek and prompt on invalid decrypt requests, window hide, finishInput, and monotonic deadline resume`
+`B5 wiring - a lock arriving at the real service closes the real prompt and the real panel returns to QWERTY`
+`B5 wiring - the host moving the selection closes the real prompt and the real panel returns to QWERTY`
+## ClearAuthorizationRaceTest
+`control - with no lock the wipe that parked at the gate transition completes`
+`a lock that lands after the wipe reached its gate transition makes it fail closed and change nothing`
+## ClearVaultAtomicityTest
+`B1 clear - a DataStore write failure is a clean no-op and the correct password unlocks immediately`
+`B1 clear - a deleteKey failure throws, keeps anti-replay state, fails closed, and recovers by configuring a new vault`
+`B1 clear - with no vault configured the wipe is rejected and foreign throttling and keys are untouched`
+`B1 clear - an expired session is rejected and nothing is wiped or invalidated`
+`B1 clear - a successful wipe empties the anti-replay state, resets the local flow and carries the foreign one`
+`B1 clear - configuring a vault on an unconfigured device does not reset foreign throttling either`
+## DecryptCodecArgumentIdentityTest
+`CK2 success passes the very array libsodium wrote into to the codec`
+`CK1 success passes the very array libsodium wrote into to the codec`
+`malformed UTF-8 passes the very array libsodium wrote into to the codec`
+`a shorter reported length passes a different array that is wiped`
+`control - the codec interception ran exactly once and captured a non-empty argument`
+## DecryptPlaintextBufferZeroingTest
+`successful CK2 decrypt leaves the plaintext byte buffer zeroed`
+`successful CK1 decrypt leaves the plaintext byte buffer zeroed`
+`a large successful decrypt leaves the plaintext byte buffer zeroed`
+`plaintext containing NUL characters is returned whole and the buffer is zeroed`
+`malformed UTF-8 CK2 payload leaves the plaintext byte buffer zeroed`
+`malformed UTF-8 CK1 payload leaves the plaintext byte buffer zeroed`
+`an empty authenticated payload decrypts to empty text and nothing is left behind`
+`every decrypt uses its own buffer and every buffer is zeroed`
+`an exception after the tag verified leaves the plaintext byte buffer zeroed`
+`a plaintext length shorter than the buffer decodes only that prefix and the whole buffer is zeroed`
+## DiscardNeverForConfiguredVaultTest
+`G4 - unlock, failed unlock, rotation and configure on a configured vault never call discardUnadoptedWrappingKey`
+`G4 - a configured vault whose wrapping key later reads as software never calls discardUnadoptedWrappingKey`
+`G4 - a configured vault whose wrapping key later reads as unverifiable never calls discardUnadoptedWrappingKey`
+## ExampleRobolectricTest
+`read app name from context`
+`StrongBoxKeyStoreManager prioritizes unlockedDeviceRequired and surfaces downgrades`
+`real LibsodiumEngine and StrongBoxKeyStoreManager enforce 12 char password, hardware seal, and session lock`
+## FailingCommitPrefsCalibrationTest
+`the real preferences keep a failed edit in memory and the file unchanged, and the next good commit writes everything`
+`the MEMORY_FIRST double shows the same observations as the real preferences`
+## ForeignThrottleAcrossWipeTest
+`F3 - foreign lockout survives configuring a local vault and then wiping it`
+`F3 - repeating the create-and-wipe sequence never resets the foreign counter`
+`F3 - after the wipe the throttle keeps escalating from the carried counter, not from zero`
+`F3 - free attempts that were already used are not given back by a wipe`
+`F3 - the carried foreign state survives a restart of the repository`
+`F3 - failures recorded against a configured vault survive its authorized wipe, and local state does not`
+`F3 - a storage failure while staging the carried state leaves the vault intact, and a later wipe succeeds with one bucket and no spurious lockout`
+`F3 - a DataStore failure during the wipe leaves nothing staged behind, checked right after the failure`
+`F3 - a key-deletion failure after the carry leaves the carried throttle durable and enforced after a restart`
+## HardwareVaultSealerContractTest
+`B3 contract - real StrongBoxKeyStoreManager satisfies the sealer contract`
+`B3 contract - strict fake sealer satisfies the same contract`
+`B3 contract - strict fake fails loudly on misuse instead of repairing it`
+`P2_2 every sealer interface method is abstract except the two delegating overloads`
+`P2_2 the sealer DefaultImpls class declares nothing but the two delegating overloads`
+`P2_2 the sealer interface declares no deleteKey and deleteKeysExcept is abstract`
+## InFlightInvalidationTest
+`T05 - a milestone write already in flight when clearVault starts is serialized before the wipe and cannot survive it`
+`T05 - a stale-epoch milestone that arrives while clearVault is mid-wipe is rejected and the flags stay false`
+`T14 control - an uninterrupted local decrypt does open the peek`
+`T14 - a selection change during an in-flight local decrypt publishes nothing`
+`T14 - an editor switch during an in-flight local decrypt publishes nothing`
+`T14 - service teardown during an in-flight local decrypt publishes nothing`
+`T14 - a selection change during an in-flight submit zeroes the passphrase and publishes nothing`
+`T14 - an editor switch during an in-flight submit zeroes the passphrase and publishes nothing`
+`T14 - service teardown during an in-flight submit zeroes the passphrase and publishes nothing`
+`T14 - a session that is already expired when the request runs publishes nothing`
+`T14 - session expiry between a successful decrypt and publication publishes nothing and wipes the plaintext`
+## InstallIdFormatTest
+`a 32 lowercase hex install id creates its marker and is idempotent`
+`an install id of any other shape is refused and creates nothing`
+`the empty install id is still a no-op`
+`deleting is not validated so a leftover marker of any shape can still be removed`
+`the sweep still removes a marker of any shape`
+## KeyGenInvalidParamsFallbackTest
+`control - with nothing failing, step 1 makes a StrongBox key bound to the unlocked device`
+`control - StrongBoxUnavailableException still falls back to a bound TEE key`
+`step 1 - a StrongBox spec rejected with InvalidAlgorithmParameterException falls back to a bound TEE key`
+`step 2 - a bound TEE spec rejected with InvalidAlgorithmParameterException falls on to an unbound key and says so`
+`a binding rejected with InvalidAlgorithmParameterException everywhere ends in an unbound StrongBox key with a warning`
+`rate-limit keys use the same chain and also fall through`
+`the last step is final - when every spec is rejected the failure is thrown and nothing is created`
+`pin - an unrelated runtime failure at step 1 is not swallowed and creates no key`
+`pin - an unrelated runtime failure at step 2 is not swallowed and creates no key`
+## KeyInspectionConcurrencyTest
+`B1 - two managers preparing the key at the same time generate exactly one key and both see it`
+`B2 - getHardwareBackingLevel waits behind a key generation in flight and then reports the new key`
+`B2 - isUnlockedDeviceRequired waits behind a key generation in flight and then reports the new key`
+`B2 - getKeyProtectionWarning waits behind a key generation in flight`
+`B3 - discard cannot run between seal's key lookup and its adoption commit`
+`B3 - discard cannot run while seal has stored a new key and not yet recorded it`
+`B4 - a getter racing deleteKeysExcept returns one of the two valid answers, present or absent`
+`B5 - a getter does not wait while another thread is inside generation of a rate-limit key`
+`B5 - a getter with no wrapping key does not wait while another thread is inside generation of a rate-limit key`
+`B5 - a rate-limit operation does not wait behind a wrapping-key generation`
+`T-order - deleteKeysExcept started while a rate-limit key generation is parked never deadlocks`
+`T-order - deleteKeysExcept started while a wrapping-key generation is parked never deadlocks`
+`T-order - rate-limit and wrapping-key operations started while deleteKeysExcept is parked never deadlock`
+`T-order - repeated deleteKeysExcept against concurrent rate-limit and wrapping-key operations never deadlocks`
+## KeyInspectionGapTest
+`same process - discard keeps the key after a failed adoption when the status preferences were then cleared`
+`same process - discard keeps the key after a failed adoption followed by a successful retry seal`
+`same process - later seals after a successful adoption make no commit`
+`same process - later seals after a failed adoption and a successful retry make no commit`
+`rate-limit operation completes while deleteKeysExcept waits behind a parked wrapping-key generation`
+`prepareWrappingKey returns UNVERIFIABLE when key generation fails, leaves no key, and the getters then read as absent`
+`prepareWrappingKey returns UNVERIFIABLE when the new key's KeyInfo cannot be read, and the key exists`
+`with a key present and unreadable status preferences the getters report UNVERIFIABLE, not bound and a could-not-be-verified warning`
+`with no key and unreadable status preferences the getters still report UNKNOWN, false and null`
+## KeyInspectionOneUnitTest
+`getHardwareBackingLevel - deleteKeysExcept waits while the getter is mid-read of the preferences`
+`isUnlockedDeviceRequired - deleteKeysExcept waits while the getter is mid-read of the preferences`
+`getKeyProtectionWarning - deleteKeysExcept waits while the getter is mid-read of the preferences`
+`getHardwareBackingLevel - deleteKeysExcept waits while the getter is mid-lookup of the KeyInfo`
+`isUnlockedDeviceRequired - deleteKeysExcept waits while the getter is mid-lookup of the KeyInfo`
+`getKeyProtectionWarning - deleteKeysExcept waits while the getter is mid-lookup of the KeyInfo`
+## KeyOriginPlumbingTest
+`follow-up F2 Compose - a key, Backspace and Enter carry the origin of the state that was rendered`
+## KeyProtectionTruthfulnessTest
+`an inspection that fails is reported as unverifiable, not as software`
+`a platform that cannot tell the security level reads as unverifiable, not as software`
+`a secure but unspecified security level is not accepted as a trusted environment`
+`a security level value the sealer does not know reads as unverifiable`
+`control - software, trusted environment and StrongBox each keep their own level`
+`the key protection warning says so when the level could not be verified`
+`control - a key reported as software is still reported as software`
+`the hardware key storage checklist is done only for a verified hardware level that is unlock-bound`
+`use time is report-only - an existing vault whose key cannot be inspected still authenticates`
+`a key that cannot be created is reported as unverifiable, not as software`
+`use time is report-only for the foreign throttle of a device with no vault`
+`the warning for a key reported as software says what the KeyStore reported, not what the device lacks`
+`the detail of the software level says what the KeyStore reported, not what the device lacks`
+## LegacyKeyCleanupTest
+`control - a legacy key that can be deleted is removed and the manager works`
+`a legacy delete that throws makes the manager fail and no current key is created`
+`a legacy delete that silently leaves the key behind makes the manager fail`
+`a failed legacy cleanup reads as UNVERIFIABLE, not as the level of a key that was created anyway`
+## PerTokenForeignCounterTest
+`ATTACK - two guesses on a target, a success on another token, then a third guess engages the cooldown`
+`ATTACK - the same attack with an own token that carries the target's exact salt`
+`ATTACK - a success on one token clears that token's failures only, and the others stay counted`
+`ATTACK - the per-token counts survive a restart of the repository`
+`ATTACK - the per-token counts are carried by configuring a local vault`
+`ATTACK - the per-token counts are carried by an authorized wipe`
+`CONTROL - wrong guesses on a token, then its right passphrase, clear that token's failures`
+`CONTROL - a typo on one spelling of a token and the right passphrase on another spelling clear its failures`
+`OVERFLOW - the ninth token shares the overflow entry, and a success never clears the overflow entry`
+`OVERFLOW - a repeat failure on a token that already has an entry still goes to its own entry when the map is full`
+`CARRY - a token's own failures survive configuring a local vault and are cleared by its own success`
+`CARRY - a token's own failures survive an authorized wipe and are cleared by its own success`
+`HEAL - a healed foreign bucket is persisted, so an attempt after the cooldown is processed and not refused`
+`TAMPER - a DataStore copy and an anchor copy that differ only in the failures map are not trusted`
+`MIGRATION - a legacy foreign key whose records are gone is migrated fail closed and the migrated state is persisted`
+`MIGRATION - control - with no legacy key nothing is migrated and there is no cooldown`
+`LOCKOUT - a success on a token whose failures engaged a cooldown leaves no lockout timing behind`
+`FORMAT - a foreign state with per-token failures round-trips through the sealed payload`
+`FORMAT - a legacy foreign blob with no failures block reads as all overflow, and a legacy local blob as none`
+`FORMAT - a present failures block is checked strictly, and every malformed form is rejected`
+`FORMAT - sealing enforces the sum for a foreign bucket and forbids per-token failures on a local one`
+## PlaygroundClipboardTest
+`clipboard text is null when the field holds only plaintext or only a malformed envelope`
+`plaintext that merely looks like an envelope is never copied`
+`the default validator accepts nothing so an unwired caller copies nothing`
+`clipboard text keeps only the envelopes and drops the plaintext around them`
+`Playground copy button puts only the ciphertext on the clipboard`
+`Playground copy button copies nothing for look-alike plaintext even though it has the envelope shape`
+`Playground copy button fails closed when no validator is wired in`
+`Playground copy button is disabled and copies nothing when the field has no ciphertext`
+## ProductionSourceHygieneTest
+`T25 - no force-clear or unauthenticated wipe bypass exists in production sources`
+`T25 - no repository-owned lockout ticker or stationary-clock escape branch exists in production sources`
+`T25 and S8 - no production identifier is a test-only entry point or test-only state`
+`P2_1 - no production identifier is named as a test hook`
+`P2_1 - no production mutable function-typed property outside the one allowed callback`
+`S9 - production sources contain no logging or stack-trace printing that could carry secrets`
+## PromptCloseSequenceTest
+`B5 controller - opening a prompt and typing never advance the close sequence`
+`B5 controller - Cancel advances the close sequence exactly once`
+`B5 controller - a successful submit advances the close sequence exactly once`
+`B5 controller - an external lockVault advances the close sequence synchronously`
+`B5 controller - local session expiry advances the close sequence`
+`B5 controller - service teardown advances the close sequence`
+`B5 controller - a superseding request closes the old prompt and the counter survives the reopen`
+`B5 Compose - a bumped promptCloseSequence resets symbols accents and page even when the prompt stays active`
+`B5 Compose - opening a prompt or an unrelated status change does not reset the user's layout`
+## ProtectionMetadataOnDeleteTest
+`control - a successful delete removes the wrapping key and clears the metadata`
+`control - only a rate-limit key fails to delete, the wrapping key is gone, so the metadata is cleared`
+`a wrapping key that fails to delete keeps its metadata and a fresh manager still reports the binding`
+`the same manager keeps reporting the binding after a failed delete of the wrapping key`
+`the same manager keeps reporting a recorded downgrade warning after a failed delete`
+`the same manager reports what the preferences hold, not an earlier value, after a failed delete`
+`a wrapping key that silently stays keeps its metadata`
+`a recorded downgrade warning survives a failed delete of the wrapping key`
+`when the KeyStore cannot say whether the wrapping key is gone the metadata is kept`
+`a failure of only the final presence check is reported and the metadata is kept`
+## ProtectionStatusCommitFailureTest
+`control - with commits working, step 3 makes an unbound StrongBox key and persists the downgrade`
+`step 1 - a commit that returns false once aborts and removes the unrecorded key - same process and stored preferences`
+`step 2 - a commit that returns false once aborts and removes the unrecorded key - same process and stored preferences`
+`step 3 - a commit that returns false once aborts instead of silently replacing the StrongBox key - same process and stored preferences`
+`step 1 - a commit that throws ProviderException is not read as a rejected spec - same process and stored preferences`
+`step 2 - a commit that throws ProviderException is not read as a rejected spec - same process and stored preferences`
+`step 3 - a commit that throws ProviderException is not read as a rejected spec - same process and stored preferences`
+`step 3 - a commit that keeps returning false never leads to a second key - same process and stored preferences`
+`step 1 - a commit that keeps throwing ProviderException never leads to a second key - same process and stored preferences`
+`a failed commit leaves no unpersisted claim in memory - same process, manager state with stored preferences empty`
+`after a failed commit no key is left and a retry generates a fresh, recorded key - same process`
+`adoption - a failing commit makes seal throw with no blob, and the key stays unadopted until a retry succeeds - same process, stored marker`
+`the status and the unadopted marker are written in one commit`
+`adoption commits once, so a second seal makes no commit at all`
+`pin - sealing under a key without the marker makes no commit, so failing commits cannot stop it`
+`a removal that fails does not mask the commit failure and leaves the key in the KeyStore unrecorded and without the unadopted marker - no preferences view`
+`step 3 narrowness - an unrelated runtime failure of the step 3 spec is not swallowed into step 4`
+`step 4 is final - its commit failure is thrown - no preferences view`
+`rate-limit keys never touch the metadata at step 1, so a failing commit does not affect them - the status preferences are never touched`
+`rate-limit keys never touch the metadata at step 2 - the status preferences are never touched`
+`rate-limit keys never touch the metadata at step 3 - the status preferences are never touched`
+## RateLimitAliasCollisionTest
+`a bucket id ending in _g digits is refused at generation 0 and creates nothing`
+`a bucket id ending in _g digits is refused at every generation`
+`seal and unseal refuse such an id too and the shorter bucket is not touched`
+`read and cleanup paths never throw for such an id`
+`every id the repository produces, and ids that only look similar, are still accepted`
+`the empty bucket id is still the legacy key at generation 0`
+`a bucket id with a line break before _g digits is refused at generation 0 and at generation 2`
+`an alias whose bucket part holds a line break parses back to that bucket and generation`
+`retiring older generations removes a versioned key whose bucket id holds a line break`
+`deleting a bucket removes every generation of a bucket id that holds a line break`
+`the sweep keeps a preserved bucket whose id holds a line break and removes the rest`
+`ids with a line break that do not end in _g digits are still accepted at generation 0`
+## RateLimitLastStepGuardTest
+`T-step4 - same process and after a restart - a rate-limit key made at the last step never records or touches the status preferences`
+`T-step4 - same process and after a restart - a total generation failure writes nothing to the status preferences and surfaces the failure`
+## ReadOnlyKeyInspectionTest
+`A1 - with no key the getters report UNKNOWN false null and change nothing, whatever stale metadata is stored`
+`A1 - with no key the getters over the real preferences leave stale metadata exactly as it was`
+`A2 - after deleteKeysExcept the same manager reports the absent defaults`
+`A2 - after discardUnadoptedWrappingKey the same manager reports the absent defaults`
+`A3 - a StrongBox key reports STRONGBOX, the stored binding and no warning`
+`A3 - a TEE key reports TRUSTED_ENVIRONMENT`
+`A3 - a software key reports SOFTWARE with a warning that carries the level note`
+`A3 - a key whose KeyInfo cannot be read reports UNVERIFIABLE with a warning that says so`
+`A3 - the stored boolean and the stored warning are reported as stored, not recomputed`
+`A3 - the level is read from the key on every call, so a level that changes is reported`
+`A3 - a key without stored metadata reads as not bound`
+`A4 - a planted legacy v1 key stays in place after every getter call when there is no current key`
+`A4 - a planted legacy v1 key stays in place after every getter call when the current key exists`
+`A5 - same process - metadata that survived a failed clear is not reported as the properties of a key that is gone`
+`A5 - after a restart - metadata that survived a failed clear is not reported as the properties of a key that is gone`
+`T-fallback - the warning of one manager for a key without stored metadata follows the lock screen state on every call`
+`T-twomanagers - two managers over one Context see each other's metadata writes through the getters immediately`
+## ResultPublicationWindowTest
+`control - with no lock the decrypt publishes a peek and the clock does read from the publication function`
+`a lock that lands inside the publication gate, after the pre-check, is rejected and nothing is published`
+`a lock after the peek was published scrubs it and wipes the published buffer`
+## SealedBlobEqualityTest
+`two blobs with identical bytes in different arrays are equal and hash the same`
+`a blob equals itself`
+`a different iv or a different ciphertext makes blobs unequal`
+`the iv and the ciphertext are not interchangeable`
+`a blob is not equal to null or to another type and does not throw`
+`the hash depends on both arrays`
+`a blob is found in a hash set and a hash map by content`
+`toString shows only the lengths and not the bytes`
+`it is not a data class, so there is no copy that shares the arrays and no component functions`
+## SealedBlobIvLengthTest
+`control - a correct 12 byte IV round-trips through unseal and unsealRateLimit`
+`unseal refuses an IV that is not 12 bytes`
+`unsealRateLimit refuses an IV that is not 12 bytes`
+`the length check comes before the key lookup, so it wins even when no key exists`
+`with no key and a correct 12 byte IV the old key-not-found failure is unchanged`
+`a 12 byte IV that is merely wrong is still an authentication failure, not the length error`
+`the refusal message does not echo the IV`
+## SecurityAuditRegressionTest
+`Section C1 Input 1 and A2 - failed foreign-salt CK2 decryptWithPassphrase uses separate foreign rate-limit bucket and never locks local vault`
+`Section C Input 2 - corrupted rate-limit blob persists fail-closed lockout that counts down and recovers`
+`Section C Input 3 - unauthenticated schema downgrade with stripped rate-limit blobs fails closed`
+`Section C Input 4 and A5 - replaying earlier rate-limit snapshot AND anchor file across restart is caught by hardware key rotation`
+`concurrent failed unlockVault and decryptWithPassphrase calls serialize atomically without lost failure increments`
+`Finding A1 Inputs 1 and 2 - configurePassword and clearVaultResult require unlocked session and cannot bypass lockout`
+`Finding A2 Input 4 - corrupting sealed_blob_b64 in DataStore fails closed on local CK2 decryptWithPassphrase instead of falling through`
+`Section C Input 5 - Unicode passphrase MonCoffreForteAccent2026 and U+ hex emoji decrypts cleanly in IME`
+`Section C Input 6 - unpaired UTF-16 high surrogate is rejected safely and wipes input CharArray`
+`Finding A7 Input 7 - decryptSelection on foreign CK2 token immediately wipes open secretBuffer and closes peek panel`
+`Finding A4 Input 6 - verifyStoredPassword mismatch immediately locks active session and increments backoff`
+`Compose UI - ZeroizableSecretField in VaultScreen wipes native EditText buffers on mismatched Save and when hiding Verify section`
+`ASCII 49093 boundary round-trips at exact MAX_TOKEN_CHARS 65536 and 49094 is rejected before encryption`
+`multi-byte UTF-8 2-byte 3-byte and 4-byte supplementary boundaries round-trip at 49093 UTF-8 bytes and reject 49094+ bytes`
+`Finding A3 - invalid decryptSelection requests cancel in-flight async decrypt and wipe active passphrase prompt before early return`
+`Finding A4 - queued submitPassphrase secret copy is synchronously zeroed when cancelled before coroutine starts on paused dispatcher`
+`Finding A8 - monotonic peek deadline enforces true elapsed time under delayed ticks, hold-to-reveal, and resume callbacks`
+`Finding A5 - installation ID is also marked in KeyStore before any failed foreign attempts`
+`Finding A5 and A6 - configuring a vault transfers foreign failures with a one-step predecessor link`
+`Finding A5 - no-vault device preserves foreign-token rate-limit state across process and DataStore recreation without false 15m lockout`
+`Finding A5 and Checklist 5 - multi-record legacy identity-hash foreign buckets migrate idempotently and recover from interrupted migration`
+`Finding A6 - local vault material erasure with a valid zero-failure anchor is fail closed exactly once`
+`Finding A6 - installing a new vault after foreign dual-store deletion preserves KeyStore-discovered lockout`
+`Finding A6 - true commit with absent journal fails readback and gates authentication`
+`Finding A6 - replaying DataStore anchor and a formerly valid staged journal fails closed after KeyStore advances`
+`Finding A6 Refinement 1 - explicit bucketId and keyGen prevent cross-bucket KeyStore alias collision at identical generation g5`
+`Finding A6 Checklist 1 - erasing BOTH DataStore and anchorPrefs while AndroidKeyStore retains keys fails closed instead of resetting counter`
+`Finding A6 Checklist 2 - uncertain SharedPreferences commit returning false after saving journal or anchor preserves nextKeyGen and rolls forward`
+`Finding A6 Checklist 3 and Refinement 4 - pre-journal crash or stripped journal with higher KeyStore key present fails closed to 15m lockout`
+`Finding A6 Checklist 4 and Refinement 3 - persistent disk failure blocks further in-process guesses and documents pre-KeyStore vs post-KeyStore process termination`
+`Finding A6 Checklist 5 and Refinement 2 - post-journal crashes roll forward across all phase boundaries and predecessor-mismatch journal grafting fails closed`
+`Finding B1 - forceClearVaultForTest is absent from production and clearVault enforces session and cooldown gates`
+`Finding B2 - collector-scoped countdown flow updates simultaneous local and foreign lockouts in backgroundScope and cancels cleanly`
+`Finding B3 - HardwareVaultSealer rate-limit contract is strictly abstract and StrongBoxKeyStoreManager enforces key retirement and isolation`
+`Finding B4 - direct repository encryptText does not mark Step 4 complete, clearVault resets milestones, and stale clearEpoch writes are rejected`
+`Finding B4 and B5 Compose UI - Setup Wizard Step 4 reflects both milestones and CipherKeyImePanel resets symbolsMode symbolPage and accentsMode on prompt dismissal`
+`Finding B6 - intervening lockVault during suspended decryptSelection or submitPassphrase aborts result publication and wipes buffers`
+`Findings B1 and B6 - T03 T04 T05 T06 T10 clearVault serialization clearEpoch invalidation ViewModel error propagation and multi-threaded publish vs lock race`
+`Audit Findings 1 to 10 - KeyStore delete verification, in-flight auth vs lock, prompt gate, bootId reboot lockout, software backing warning, and temp lease scrub`
+## SensitiveStateGapTest
+`T11 - two rapid lockVault calls conflate in StateFlow yet a late observer still sees the later sequence and older requests stay dead`
+`T26 - plaintext and passphrases never reach DataStore, anchor prefs, clipboard, logs or app files while peeks are open`
+## SessionMaterialLeaseRaceTest
+`encrypt - a lock that lands before the provider uses the key must not publish a token sealed under the zeroed key`
+`encrypt - a lock that lands after the provider finished must not publish the token`
+`decrypt - a lock that lands after the provider produced plaintext must not publish it, and the plaintext must be wiped`
+`a cancelled encrypt leaves no key bytes behind and no registered lease`
+`a provider exception leaves no key bytes behind and no registered lease, for encrypt and for decrypt`
+`control - a lock that lands while the acquisition waits at the gate hands out no key copy`
+`stress - with real threads locking while others encrypt and decrypt, no token is sealed under a zeroed key and no live key is handed out while locked`
+## StalePromptKeyCommitTest
+`control - with a current prompt a key commit is appended to the passphrase`
+`stale prompt - a key that arrives after a lock the controller was never told about is dropped and nothing is appended`
+`stale prompt - a key commit waiting at the gate while a lock lands appends nothing`
+`follow-up F2 - a key waiting at the gate while the prompt closes is discarded and never reaches the host`
+`follow-up F2 - a Backspace waiting at the gate while the prompt closes is discarded and never reaches the host`
+`follow-up F2 - an Enter waiting at the gate while the prompt closes is discarded and never reaches the host`
+`follow-up F2 origin - input pressed while the prompt was showing, processed after a lock closed it, is discarded`
+`follow-up F2 origin - input from a prompt that was replaced by a newer prompt is discarded and does not touch the new one`
+`follow-up F2 origin - input from the current prompt reaches the secure buffer and never the host`
+`follow-up F2 origin - host-origin input reaches the host even when a prompt opened after it was pressed`
+`follow-up F2 origin - keyOriginOf follows the rendered state`
+`follow-up F2 control - with no prompt open a key, a Backspace and an Enter reach the host`
+## StatusCommitFailureViewsTest
+`status commit fails and the key is removed - same process reads the claim from memory, after a restart nothing`
+`double failure - same process - the key is reported as present and the unadopted marker reads true`
+`double failure - after a restart - the key reads as having no stored metadata and discard keeps it`
+`double failure then a successful seal - after a restart - the disk holds the status and the key adopted`
+`double failure - same process - discard removes the key and clears the metadata`
+## TemporaryLeaseScrubTest
+`lockVault zeroes the key copies of an in-flight encrypt before it returns`
+`lockVault zeroes the key copy of an in-flight decrypt before it returns`
+`a lock between a verified passphrase and activation makes the decrypt abort without counting a failed authentication`
+`a lock between a verified password and activation never reports a successful unlock`
+`a lock during verification, before the key comparison, fails the decrypt closed and zeroes the derived keys`
+`AUTH-LOCK unlock - a lock after the derived keys are registered does not count a correct password as a failure`
+`AUTH-LOCK decrypt CK2 - a lock after the derived keys are registered does not count a correct password as a failure`
+`AUTH-LOCK decrypt CK1 - a lock after the derived keys are registered does not count a correct password as a failure`
+`AUTH-LOCK decrypt CK2 - a lock before the unseal does not count a correct password as a failure`
+`AUTH-LOCK unlock - a lock before the unseal does not count a correct password as a failure`
+`AUTH-LOCK decrypt CK1 - a lock before the unseal does not count a correct password as a failure`
+`AUTH-LOCK unlock - a lock with a WRONG password still counts the failure`
+`AUTH-LOCK decrypt CK2 - a lock with a WRONG password still counts the failure`
+`AUTH-LOCK decrypt CK1 - a lock with a WRONG password still counts the failure`
+`AUTH-LOCK unlock - a verified password with a mismatched unsealed key and no lock is still counted`
+`AUTH-LOCK decrypt CK2 - a verified password with a mismatched unsealed key and no lock is still counted`
+`AUTH-LOCK decrypt CK1 - a verified password with a mismatched unsealed key and no lock is still counted`
+`CK2 local - a lock before the provider decrypts aborts as a lock, not as a failed authentication`
+`CK1 local - a lock before the provider decrypts aborts as a lock, not as a failed authentication`
+`CK2 local - a lock after the provider decrypted discards the result and wipes its plaintext`
+`CK1 local - a lock after the provider decrypted discards the result and wipes its plaintext`
+`with no lock a local CK2 decrypt still returns the plaintext through the post-decrypt check`
+`with no lock a local CK1 decrypt still returns the plaintext through the post-decrypt check`
+`MainViewModel - a lock that overtakes unlockVault shows the lock message, not incorrect master password`
+`MainViewModel - a lock that overtakes unlockVault before the key comparison shows the lock message, not incorrect master password`
+`AUTH-LOCK diagnostic - a lock before the key comparison fails with the lock message and counts nothing`
+`AUTH-LOCK diagnostic - a lock during the rate-limit reset on an unlocked vault fails with the lock message`
+`AUTH-LOCK diagnostic - a lock during the rate-limit reset on an already locked vault fails with the lock message`
+`AUTH-LOCK diagnostic - without any lock a matching password still returns success true and does not unlock`
+`AUTH-LOCK diagnostic - a session that expires while the diagnostic is parked fails closed with the lock message and counts nothing`
+`no key copy handed to the provider still holds key bytes once its operation has finished`
+## UltraSecureDecryptionTest
+`real LibsodiumEngine encrypts into CK2 with AAD-bound salt and rejects salt tampering`
+`real LibsodiumEngine supports cross-device CK2 decryption and preserves locked local vault`
+`real LibsodiumEngine supports legacy CK1 tokens and decryptWithPassphrase unlocks local session`
+`EphemeralPeekController handles CK1 unconfigured and locked states properly`
+`ZeroizableUtf8Codec decodes multi-byte UTF-8, wipes buffers, and ZeroizableChars hashCode never leaks or mutates`
+`ZeroizableUtf8Codec rejects malformed UTF-8 and still wipes input bytes`
+`Section C3 - corrupted same-salt CK2 token does NOT lock active unlocked session or trigger backoff`
+`Section C8 - valid CK2 token encrypting non-UTF-8 bytes wipes buffers and does NOT trigger auth lockout`
+`persisted exponential backoff uses monotonic clock, resists wall-clock jumps, clamps reboots, and detects DataStore tampering`
+`Section C2 - 135-char passphrase works across devices without silent 128-char truncation`
+`A5 and Section C4 C6 C7 - oversized, whitespace-wrapped, multi-token, padded and standard Base64 inputs behave consistently`
+`EphemeralPeekController isolates decrypted text, wipes at 15s and on all lifecycle triggers`
+`computeCharArrayLineRanges wraps multi-line CharArray without String allocation`
+`Compose UI - Hold-to-Reveal press-and-hold gesture unmasks and release re-masks EphemeralPeekPanelCard`
+`Compose UI - B2 ZeroStringCharArrayCanvas draws CharArray onto native Canvas without Compose semantics`
+`Compose UI - Section C1 InImePassphrasePromptBar types MyVaultPass2026 with percent and equals and decrypts real CK2 token`
+`Compose UI - B4 IME toolbar badge displays exact envelope version, byte size, and salt status`
+## UnadoptedWrappingKeyTest
+`a generated wrapping key is marked unadopted until seal uses it, and seal adopts it`
+`discarding removes an unadopted key and its metadata, and the next attempt generates a fresh key`
+`discarding a key whose removal fails throws and keeps the marker, so a later call tries again`
+`pin - a key that has sealed something is never discarded and still unseals`
+`pin - discarding with no key does nothing`
+`pin - a key without the marker cannot be proven unused and is never discarded`
+`pin - reading the level or the status never deletes a key, even an unadopted one that reads as software`
+`pin - an existing vault whose key later reads as software keeps its key and still unseals`
+`seal adopts the key BEFORE it tries to encrypt, so a failed encryption leaves it adopted`
+`after discarding, the protection claim of the removed key is gone`
+`a marker with no key is cleared without error`
+`pin - discarding twice is harmless`
+## VaultCreationKeyPolicyTest
+`a new vault is refused on a software-only keystore and nothing is left behind`
+`a new vault is refused with its own message when the key level cannot be verified`
+`the keys the new vault will use are checked too, not only the wrapping key`
+`the wrapping key is checked on its own - a software wrapping key is refused even when the new vault's keys are hardware`
+`the wrapping key is checked on its own - an unverifiable wrapping key is refused even when the new vault's keys are hardware`
+`a new vault on a platform that cannot tell the security level is refused as unverifiable, not as software`
+`a new vault on keys that report a secure but unspecified level is refused, not accepted as a trusted environment`
+`the software refusal says what the KeyStore reported and the accepted levels, and does not claim what the device can do`
+`an UNKNOWN wrapping-key level is refused as an internal error, creates nothing and is never called software-backed`
+`an UNKNOWN level for the new vault's keys is refused as an internal error and the prepared keys are deleted`
+`the unverifiable refusal at the wrapping key is the exact plain text and promises no retry`
+`the unverifiable refusal at the new vault's keys is the same exact text and promises no retry`
+`a TEE-backed keystore is accepted`
+`rotating the password of an existing vault is never refused because of the key level`
+`an existing vault whose key reads as software still unlocks`
+`the sealer reads the level of an existing rate-limit key and reports a missing or uninspectable one as unverifiable`
+`the policy is an allowlist - only a verified StrongBox or TEE level counts as hardware`
+`a new vault refused because the wrapping key reads as software removes that key`
+`a new vault refused because the wrapping key cannot be verified removes that key`
+`after a refusal the retry generates a fresh wrapping key instead of reusing the refused one`
+`a failing removal does not replace the refusal, and the next refusal removes the key`
+`pin - a verified wrapping key is adopted by the vault creation, not replaced`
+`pin - a refusal at the new vault's keys keeps the wrapping key, which was verified`
+`pin - rotating the password of an existing vault keeps its wrapping key`
+## ZeroizableUtf8CodecDecoderFailureTest
+`control - an unmodified isolated copy of the codec decodes and wipes like the real one`
+`each rewrite replaces exactly one call site in the decode method`
+`an Error while the decoder is created still wipes the input`
+`the char buffer is wiped after a successful decode`
+`the char buffer is wiped after a malformed input is rejected`
+## ZeroizableUtf8CodecWipeTest
+`every malformed shape is rejected and the input is wiped`
+`valid input is decoded exactly and the input is wiped`
+`NUL characters inside valid input are kept and the length is exact`
+`empty input gives empty text`
+`a large input is decoded and wiped`

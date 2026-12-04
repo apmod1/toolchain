@@ -1,0 +1,7 @@
+file restored: True
+('C0_control', 0, [], False, False, False, False)
+('E1_call_removed', 1, ['after a refusal the retry generates a fresh wrapping key instead of reusing the refused one', 'a new vault refused because the wrapping key cannot be verified removes that key', 'a failing removal does not replace the refusal, and the next refusal removes the key', 'a new vault refused because the wrapping key reads as software removes that key'], False, False, False, False)
+('E2_discard_before_the_level_check', 1, ['pin - a verified wrapping key is adopted by the vault creation, not replaced'], False, False, False, False)
+('E3_extra_call_at_the_second_refusal_point', 0, [], False, False, False, False)
+('E4_call_not_wrapped_in_runCatching', 1, ['a failing removal does not replace the refusal, and the next refusal removes the key'], False, False, False, False)
+DONE

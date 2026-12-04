@@ -1,0 +1,220 @@
+{
+ "log": "/home/vboxuser/toolchain/sep/role_hook.log",
+ "flag_log": "/home/vboxuser/toolchain/sep/role_flags.log",
+ "roles": {
+  "ck-test": {
+   "workspace": "/home/vboxuser/agent-ws/ck-test",
+   "archive_paths": [
+    "app/src/test",
+    "build.gradle.kts",
+    "settings.gradle.kts",
+    "gradle.properties",
+    "gradle",
+    "gradlew",
+    "gradlew.bat",
+    "app/build.gradle.kts",
+    "app/proguard-rules.pro"
+   ],
+   "tools": [
+    "Read",
+    "Write",
+    "Edit",
+    "Bash"
+   ],
+   "read_roots": [
+    "/home/vboxuser/agent-ws/ck-test"
+   ],
+   "write_roots": [
+    "/home/vboxuser/agent-ws/ck-test/app/src/test"
+   ],
+   "deny": [
+    "/home/vboxuser/agent-ws/ck-test/app/src/test/java/com/example/CipherKeyImeServiceTest.kt",
+    "/home/vboxuser/agent-ws/ck-test/app/src/test/java/com/example/ClearVaultAtomicityTest.kt",
+    "/home/vboxuser/agent-ws/ck-test/app/src/test/java/com/example/SessionMaterialLeaseRaceTest.kt"
+   ],
+   "deny_write": [
+    "/home/vboxuser/agent-ws/ck-test/app/src/test/java/com/example/RobolectricSecurityTestSupport.kt"
+   ],
+   "flag_reads": [
+    {
+     "path": "/home/vboxuser/agent-ws/ck-test/app/src/test/java/com/example/RobolectricSecurityTestSupport.kt",
+     "note": "RobolectricSecurityTestSupport.kt was read (the fake KeyStore and the test hooks; it contains reflection). The test agent should not write this file."
+    }
+   ],
+   "bash_forms": [
+    [
+     "/home/vboxuser/toolchain/sep/runner/ck_run.sh",
+     "ck-test",
+     "compile"
+    ],
+    [
+     "/home/vboxuser/toolchain/sep/runner/ck_run.sh",
+     "ck-test",
+     "test",
+     {
+      "re": "[A-Za-z0-9]{1,80}"
+     }
+    ],
+    [
+     "/home/vboxuser/toolchain/sep/runner/ck_run.sh",
+     "ck-test",
+     "test-all"
+    ],
+    [
+     "ls",
+     "-la",
+     {
+      "path_in": "read_roots"
+     }
+    ]
+   ]
+  },
+  "ck-code": {
+   "workspace": "/home/vboxuser/agent-ws/ck-code",
+   "archive_paths": [
+    "app/src/main",
+    "build.gradle.kts",
+    "settings.gradle.kts",
+    "gradle.properties",
+    "gradle",
+    "gradlew",
+    "gradlew.bat",
+    "app/build.gradle.kts",
+    "app/proguard-rules.pro"
+   ],
+   "tools": [
+    "Read",
+    "Write",
+    "Edit",
+    "Bash"
+   ],
+   "read_roots": [
+    "/home/vboxuser/agent-ws/ck-code"
+   ],
+   "write_roots": [
+    "/home/vboxuser/agent-ws/ck-code/app/src/main"
+   ],
+   "deny": [
+    "/home/vboxuser/agent-ws/ck-code/app/src/test"
+   ],
+   "bash_forms": [
+    [
+     "/home/vboxuser/toolchain/sep/runner/ck_run.sh",
+     "ck-code",
+     "compile"
+    ]
+   ]
+  },
+  "ck-spec": {
+   "workspace": "/home/vboxuser/agent-ws/ck-spec",
+   "archive_paths": [
+    "app/src/main",
+    "public/assets/aistudio/CipherKey_Security_Spec_B1-B6.md",
+    "build.gradle.kts",
+    "settings.gradle.kts",
+    "gradle.properties",
+    "gradle",
+    "gradlew",
+    "gradlew.bat",
+    "app/build.gradle.kts",
+    "app/proguard-rules.pro"
+   ],
+   "tools": [
+    "Read",
+    "Write",
+    "Edit"
+   ],
+   "read_roots": [
+    "/home/vboxuser/agent-ws/ck-spec"
+   ],
+   "write_roots": [
+    "/home/vboxuser/agent-ws/ck-spec/spec/SPEC_FOR_AGENTS.md"
+   ],
+   "deny": [
+    "/home/vboxuser/agent-ws/ck-spec/app/src/test"
+   ],
+   "bash_forms": []
+  },
+  "ck-mutant": {
+   "workspace": "/home/vboxuser/agent-ws/ck-mutant",
+   "archive_paths": [
+    "app/src/main",
+    "build.gradle.kts",
+    "settings.gradle.kts",
+    "gradle.properties",
+    "gradle",
+    "gradlew",
+    "gradlew.bat",
+    "app/build.gradle.kts",
+    "app/proguard-rules.pro"
+   ],
+   "tools": [
+    "Read",
+    "Write",
+    "Edit",
+    "Bash"
+   ],
+   "read_roots": [
+    "/home/vboxuser/agent-ws/ck-mutant"
+   ],
+   "write_roots": [
+    "/home/vboxuser/agent-ws/ck-mutant/mutants/MUTANTS.json"
+   ],
+   "deny": [
+    "/home/vboxuser/agent-ws/ck-mutant/app/src/test"
+   ],
+   "bash_forms": [
+    [
+     "/home/vboxuser/toolchain/sep/runner/ck_run.sh",
+     "ck-mutant",
+     "check"
+    ],
+    [
+     "/home/vboxuser/toolchain/sep/runner/ck_run.sh",
+     "ck-mutant",
+     "compile",
+     {
+      "re": "[A-Za-z0-9_]{1,60}"
+     }
+    ],
+    [
+     "ls",
+     "-la",
+     {
+      "path_in": "read_roots"
+     }
+    ]
+   ]
+  },
+  "ckvar-spec-bash": {
+   "workspace": "/home/vboxuser/agent-ws/ck-spec",
+   "archive_paths": [
+    "app/src/main",
+    "public/assets/aistudio/CipherKey_Security_Spec_B1-B6.md",
+    "build.gradle.kts",
+    "settings.gradle.kts",
+    "gradle.properties",
+    "gradle",
+    "gradlew",
+    "gradlew.bat",
+    "app/build.gradle.kts",
+    "app/proguard-rules.pro"
+   ],
+   "tools": [
+    "Read",
+    "Write",
+    "Edit"
+   ],
+   "read_roots": [
+    "/home/vboxuser/agent-ws/ck-spec"
+   ],
+   "write_roots": [
+    "/home/vboxuser/agent-ws/ck-spec/spec/SPEC_FOR_AGENTS.md"
+   ],
+   "deny": [
+    "/home/vboxuser/agent-ws/ck-spec/app/src/test"
+   ],
+   "bash_forms": []
+  }
+ }
+}

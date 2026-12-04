@@ -1,0 +1,13 @@
+CipherKeyImeServiceTest tests=11 failures=0 errors=0
+ClearVaultAtomicityTest tests=6 failures=0 errors=0
+ExampleRobolectricTest tests=3 failures=0 errors=0
+ExampleUnitTest tests=1 failures=0 errors=0
+HardwareVaultSealerContractTest tests=3 failures=0 errors=0
+InFlightInvalidationTest tests=11 failures=0 errors=0
+PlaygroundClipboardTest tests=8 failures=0 errors=0
+ProductionSourceHygieneTest tests=4 failures=0 errors=0
+PromptCloseSequenceTest tests=9 failures=0 errors=0
+SecurityAuditRegressionTest tests=39 failures=0 errors=0
+SensitiveStateGapTest tests=2 failures=0 errors=0
+UltraSecureDecryptionTest tests=17 failures=0 errors=0
+TOTAL tests=114 failed=0

@@ -1,0 +1,25 @@
+    org.junit.ComparisonFailure at TemporaryLeaseScrubTest.kt:488
+
+TemporaryLeaseScrubTest > AUTH-LOCK decrypt CK2 - a lock after the derived keys are registered does not count a correct password as a failure FAILED
+    org.junit.ComparisonFailure at TemporaryLeaseScrubTest.kt:488
+
+TemporaryLeaseScrubTest > AUTH-LOCK decrypt CK1 - a lock before the unseal does not count a correct password as a failure FAILED
+    org.junit.ComparisonFailure at TemporaryLeaseScrubTest.kt:488
+
+31 tests completed, 4 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/vboxuser/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1m 54s
+32 actionable tasks: 5 executed, 27 up-to-date
+Configuration cache entry reused.
+EXIT=1

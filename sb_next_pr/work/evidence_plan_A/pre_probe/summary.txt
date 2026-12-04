@@ -1,0 +1,3 @@
+<testsuite name="com.example.PendingAdoptionLeakProbeTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-02T00:37:31.015Z" hostname="Ubuntu" time="15.74">
+  <testcase name="a seal under a planted key with adopted status preferences makes no commit" classname="com.example.PendingAdoptionLeakProbeTest" time="14.34"/>
+bad-log-hits: 0

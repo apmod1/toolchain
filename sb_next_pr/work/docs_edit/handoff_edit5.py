@@ -1,0 +1,12 @@
+import os,hashlib
+P='/home/vboxuser/CipherKey1/HANDOFF.md'
+orig=open(P,'rb').read(); h0=hashlib.sha256(orig).hexdigest(); t=orig.decode('utf-8')
+anchor="local `ci/mutation-round3`, `-3b`, `-4`, `-4b` kept (the remote ci/ branches are the owner's to delete)."
+assert t.count(anchor)==1
+new=anchor+""" STATE 2026-12-03 (LATER; supersedes the pointers to `SESSION_HANDOFF_2026-12-02.md` in this block): the session handoff file is DELETED (with the owner's word) after its content was copied literally into `docs/SECURITY_REVIEW_HISTORY_B1-B6.md`, section 12.12, on `main` (branch `docs/session-handoff-copy`, commit `f7c1509`, merged by the owner; `origin/main` was `747ed8f` when checked; every non-blank line of the file was verified present verbatim; the sha256 of the source is recorded in the section). The history file is now the one place for what was done; read its section 12.11 and 12.12 first instead of this block. Correction of the wording above: the three commits after my push (`cf9ce43`, `3e6b2cb`, `6f8c908`) carry the author name Apurva Mody but their messages say 'Authorship: Antigravity (the assistant) co-wrote this commit' (co-author line 'Co-Authored by Antigravity/Hydrogen'), so they came from another AI session working for the owner, not from the owner typing them; their content (BLOCKED assertion in the second B3 test, test count 491/489 at `3e6b2cb`, the dated note in 12.11) is recorded in the history. P13 status: still OPEN (mutant `sb14:P13_adopt_after_lookup_gap` survived rounds 3 and 3b; it was not re-run after `cf9ce43`; a deterministic kill needs a production hook between the two critical sections or an explicit decision to keep it as a documented limit; see review sections 9.5, 10 and the A.2 row). Local: worktree `/home/vboxuser/CipherKey1-sb-docs` (branch `docs/session-handoff-copy`, merged) is deletable; `~/toolchain/gradle-home` was deleted on 2026-12-03 (set `GRADLE_USER_HOME` to the build disk before the next local build). Memory notes updated to point to the history instead of the deleted file."""
+t2=t.replace(anchor,new)
+assert hashlib.sha256(open(P,'rb').read()).hexdigest()==h0
+tmp=P+'.tmp'; open(tmp,'wb').write(t2.encode('utf-8')); os.replace(tmp,P)
+after=open(P,'rb').read().decode('utf-8')
+nw=lambda s:s[s.index('## NEWEST'):s.index('## RESUME HERE')]
+print('undo ok:',hashlib.sha256(after.replace(new,anchor).encode('utf-8')).hexdigest()==h0,'| NEWEST identical:',nw(after)==nw(t))

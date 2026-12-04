@@ -1,0 +1,4 @@
+117c117
+<                 val alive = workers.filter { it.thread.isAlive }
+---
+>                 val alive = workers.filter { !it.finished }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.LegacyKeyCleanupTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-02T00:40:31.949Z" hostname="Ubuntu" time="0.157">
+  <properties/>
+  <testcase name="a legacy delete that silently leaves the key behind makes the manager fail" classname="com.example.LegacyKeyCleanupTest" time="0.032"/>
+  <testcase name="control - a legacy key that can be deleted is removed and the manager works" classname="com.example.LegacyKeyCleanupTest" time="0.033"/>
+  <testcase name="a failed legacy cleanup reads as UNVERIFIABLE, not as the level of a key that was created anyway" classname="com.example.LegacyKeyCleanupTest" time="0.03"/>
+  <testcase name="a legacy delete that throws makes the manager fail and no current key is created" classname="com.example.LegacyKeyCleanupTest" time="0.052"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

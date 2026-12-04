@@ -1,0 +1,17 @@
+history chars 215714
+(header)                                                               lines   3 exact-lines 0/3 | sentences present 0/9 | hashes in section 0 found in history 0
+## 0. WHAT IS RUNNING RIGHT NOW (the owner said "the tests are still o lines   4 exact-lines 0/4 | sentences present 0/12 | hashes in section 1 found in history 1
+## 1. HOW TO SUMMARISE THE 4b ARTIFACTS (exact steps)                  lines   6 exact-lines 0/6 | sentences present 0/16 | hashes in section 0 found in history 0
+## 2. REPOSITORY STATE (verified at the end of the session)            lines  13 exact-lines 0/13 | sentences present 0/34 | hashes in section 21 found in history 14
+## 3. PR #31 FACTS                                                     lines   3 exact-lines 0/2 | sentences present 0/7 | hashes in section 3 found in history 3
+## 4. DOCS COMMIT: NOT DONE YET (blocked on 4b by the owner's/advisor' lines   2 exact-lines 0/2 | sentences present 0/15 | hashes in section 4 found in history 4
+## 5. ROUND 4 (the mutation round) RESULT, from the owner's artifacts  lines   7 exact-lines 0/7 | sentences present 2/21 | hashes in section 1 found in history 1
+## 6. THE KEY-ABSENCE TEST (done, pushed in e160d5a)                   lines   2 exact-lines 0/2 | sentences present 0/8 | hashes in section 2 found in history 2
+## 7. THE PLAN-COMPLETION WORK (the owner insisted "all NOT DONE items lines   7 exact-lines 0/7 | sentences present 0/23 | hashes in section 3 found in history 3
+## 8. TOOLING, SCRIPTS, EVIDENCE (all under /home/vboxuser)            lines   6 exact-lines 0/6 | sentences present 0/23 | hashes in section 4 found in history 1
+## 9. AGENT RULES THE OWNER SET (follow them)                          lines   9 exact-lines 0/9 | sentences present 0/24 | hashes in section 0 found in history 0
+## 10. OPEN ITEMS (in the order I would do them)                       lines   8 exact-lines 0/8 | sentences present 0/19 | hashes in section 3 found in history 2
+## 11. THINGS THAT WENT WRONG THIS SESSION (do not repeat)             lines   9 exact-lines 0/9 | sentences present 0/12 | hashes in section 2 found in history 2
+## UPDATE LATER 2026-12-02 (after round 4b; supersedes sections 0, 4 a lines   6 exact-lines 0/6 | sentences present 0/21 | hashes in section 11 found in history 10
+## FINAL UPDATE 2026-12-02 (supersedes everything above about unpushed lines   5 exact-lines 0/5 | sentences present 0/15 | hashes in section 11 found in history 9
+## UPDATE 2026-12-03 (newest)                                          lines   6 exact-lines 0/6 | sentences present 0/16 | hashes in section 7 found in history 2

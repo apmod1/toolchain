@@ -1,0 +1,25 @@
+    java.lang.AssertionError at SecurityAuditRegressionTest.kt:1332
+
+SecurityAuditRegressionTest > Finding A6 - installing a new vault after foreign dual-store deletion preserves KeyStore-discovered lockout FAILED
+    java.lang.AssertionError at SecurityAuditRegressionTest.kt:1473
+
+SecurityAuditRegressionTest > Section C1 Input 1 and A2 - failed foreign-salt CK2 decryptWithPassphrase uses separate foreign rate-limit bucket and never locks local vault FAILED
+    java.lang.AssertionError at SecurityAuditRegressionTest.kt:117
+
+75 tests completed, 38 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/vboxuser/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 2m 26s
+32 actionable tasks: 5 executed, 27 up-to-date
+Configuration cache entry reused.
+EXIT=1

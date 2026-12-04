@@ -1,0 +1,5 @@
+file hash restored: True
+('M1_original_runCatching', 1, [], False, False, False)
+('M2_verified_but_swallowed', 1, [], False, False, False)
+('M3_cleanup_removed', 1, [], False, False, False)
+DONE

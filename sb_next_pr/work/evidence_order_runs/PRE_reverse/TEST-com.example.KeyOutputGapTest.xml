@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.KeyOutputGapTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-02T00:49:32.717Z" hostname="Ubuntu" time="0.639">
+  <properties/>
+  <testcase name="R19 - deleteKeysExcept removes a rate-limit-prefixed alias that does not parse to a bucket" classname="com.example.KeyOutputGapTest" time="0.051"/>
+  <testcase name="G15 - a key lookup that throws for the wrapping alias reads as UNVERIFIABLE with a could-not-be-verified warning" classname="com.example.KeyOutputGapTest" time="0.09"/>
+  <testcase name="R22 - deleteKeysExcept removes the legacy v1 wrapping key" classname="com.example.KeyOutputGapTest" time="0.057"/>
+  <testcase name="G14 - a stored warning and a software level give both texts joined by a middle dot" classname="com.example.KeyOutputGapTest" time="0.053"/>
+  <testcase name="R21 - deleteKeysExcept removes the shared legacy rate-limit key" classname="com.example.KeyOutputGapTest" time="0.043"/>
+  <testcase name="R15 - with the legacy shared rate-limit key present listRateLimitBuckets lists no empty-named bucket" classname="com.example.KeyOutputGapTest" time="0.065"/>
+  <testcase name="G09 - the fallback warning for a key without stored metadata has the exact text with and without a secure lock screen" classname="com.example.KeyOutputGapTest" time="0.255"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

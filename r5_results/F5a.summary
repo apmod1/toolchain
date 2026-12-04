@@ -1,0 +1,4 @@
+CipherKeyImeServiceTest tests=11 failures=0 errors=0
+SecurityAuditRegressionTest tests=39 failures=1 errors=0
+   CAUGHT BY: Audit Findings 1 to 10 - KeyStore delete verification, in-flight auth vs lock, prompt gate, bootId reboot lock :: java.lang.AssertionError: Finding 5: DataStore failure during onPeekPanelDisplayed must report error
+TOTAL tests=50 failed=1

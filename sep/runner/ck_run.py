@@ -1,0 +1,300 @@
+#!/usr/bin/env python3
+"""The CipherKey runner: the only place where an agent's test or production changes meet the rest of the code. stdlib only.
+
+  ck_run.sh ck-test compile            compile production + the agent's tests (no test is run)
+  ck_run.sh ck-test test <ClassName>   run one test class (com.example.<ClassName>)
+  ck_run.sh ck-test test-all           run every test
+  ck_run.sh ck-code compile            compile production only (the scratch tree holds NO tests)
+  ck_run.sh ck-mutant check            validate mutants/MUTANTS.json (schema, every anchor occurs exactly once); no build
+  ck_run.sh ck-mutant compile <MutantId>   compile production with that one mutant applied (no tests in the tree)
+
+Per call: (1) classify the role's workspace like `sb_ws.py collect` does and keep only ACCEPTED changes; (2) build a private
+scratch tree on the build disk from `git archive` of the manifest revision (full tree; for ck-code without app/src/test) and
+overlay the accepted files; (3) run the Gradle scripts of ~/toolchain (sb_compile_tests.sh, sb_build.sh, sb_compile.sh; they
+serialize on one lock); (4) filter what the agent sees; (5) delete the scratch tree. Raw logs and results stay in
+~/toolchain/sep/runs/<id>/, which no role may read. NOTHING is written in any git checkout, worktree, ref or index, and nothing is
+mutated; the workspace is only read.
+What the agent sees (ck-test): compile diagnostics from test files only ("not accessible" instead of any private-member message),
+per test pass/fail with the assertion message and only stack frames from test files, counts. Never stdout/stderr, never a path,
+line or name from a non-test file. For ck-code: diagnostics of production files (the code agent works on them), nothing about tests."""
+import sys, os, re, json, subprocess, shutil, datetime, tempfile, glob, xml.etree.ElementTree as ET
+
+SEP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, SEP)
+import sb_ws                                            # classification and git helpers shared with the collector
+
+TOOLCHAIN = os.path.expanduser("~/toolchain")
+M = os.environ.get("CK_RUN_M", "/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build")
+RUNS = os.environ.get("CK_RUN_RUNS", SEP + "/runs")
+STUB = os.environ.get("CK_RUN_STUB")                    # OFFLINE TEST ONLY: replaces the Gradle scripts
+TIMEOUT = int(os.environ.get("CK_RUN_TIMEOUT", "1800"))
+MAX_LINES = 120
+MUTANT_ID_RE = re.compile(r"[A-Za-z0-9_]{1,60}")
+MUTANT_FILE = "mutants/MUTANTS.json"
+MUTANT_ROOT = "app/src/main/"
+MAX_EDITS = 50
+CLASS_RE = re.compile(r"[A-Za-z0-9]{1,80}")
+DIAG_RE = re.compile(r"^([ew]): (?:file://)?(/\S+?\.kt):(\d+):(\d+)\s+(.*)$")
+PRIVATE_RE = re.compile(r"(?i)cannot access '[^']*'.*|.*\bit is (private|protected|internal)\b.*|.*invisible member.*")
+
+
+def usage():
+    sys.stderr.write(__doc__.split("\n\n")[0] + "\n"); sys.exit(2)
+
+
+def parse(argv):
+    if len(argv) < 2: usage()
+    role, cmd = argv[0], argv[1]
+    if role == "ck-test" and cmd == "compile" and len(argv) == 2: return role, "compile", None
+    if role == "ck-test" and cmd == "test-all" and len(argv) == 2: return role, "test-all", None
+    if role == "ck-test" and cmd == "test" and len(argv) == 3 and CLASS_RE.fullmatch(argv[2]): return role, "test", argv[2]
+    if role == "ck-code" and cmd == "compile" and len(argv) == 2: return role, "compile", None
+    if role == "ck-mutant" and cmd == "check" and len(argv) == 2: return role, "check", None
+    if role == "ck-mutant" and cmd == "compile" and len(argv) == 3 and MUTANT_ID_RE.fullmatch(argv[2]): return role, "compile", argv[2]
+    usage()
+
+
+def prepare_tree(role, ws, rev, accepted, tmp):
+    scratch = tempfile.mkdtemp(prefix="ckrun-%s-" % role.replace("ck-", ""), dir=os.path.join(M, "ck-run")) if os.path.isdir(os.path.join(M, "ck-run")) else None
+    if scratch is None:
+        os.makedirs(os.path.join(M, "ck-run"), exist_ok=True); scratch = tempfile.mkdtemp(prefix="ckrun-%s-" % role.replace("ck-", ""), dir=os.path.join(M, "ck-run"))
+    top = [n for n in sb_ws.git("ls-tree", "--name-only", rev).decode().split("\n") if n]
+    sb_ws.archive_into(rev, top, scratch)               # the whole revision, no .git
+    if role in ("ck-code", "ck-mutant"): shutil.rmtree(os.path.join(scratch, "app/src/test"), ignore_errors=True)
+    for kind, rel, _ in accepted:
+        dst = os.path.join(scratch, rel); os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copyfile(os.path.join(ws, rel), dst)
+    return scratch
+
+
+def script_for(role, cmd, cls, scratch):
+    if role in ("ck-code", "ck-mutant"): return [TOOLCHAIN + "/sb_compile.sh", scratch]
+    if cmd == "compile": return [TOOLCHAIN + "/sb_compile_tests.sh", scratch]
+    if cmd == "test-all": return [TOOLCHAIN + "/sb_build.sh", scratch]
+    return [TOOLCHAIN + "/sb_build.sh", scratch, "--tests", "com.example." + cls]
+
+
+def run_build(role, cmd, cls, scratch, runid):
+    env = dict(os.environ, M=M)
+    if STUB:
+        p = subprocess.run([STUB, role, cmd, cls or "-", scratch, M], capture_output=True, text=True, env=env, timeout=TIMEOUT)
+        name = os.path.basename(scratch)
+        return p.returncode, os.path.join(M, "compile-%s.log" % name), os.path.join(M, "build-%s.log" % name), os.path.join(M, "results", name)
+    script = script_for(role, cmd, cls, scratch)
+    try:
+        p = subprocess.run(script, capture_output=True, text=True, env=env, timeout=TIMEOUT)
+        rc = p.returncode
+        m = re.search(r"exit=(\d+)", p.stdout); rc = int(m.group(1)) if m else rc
+    except subprocess.TimeoutExpired:
+        rc = 124
+    name = os.path.basename(scratch)
+    return rc, os.path.join(M, "compile-%s.log" % name), os.path.join(M, "build-%s.log" % name), os.path.join(M, "results", name)
+
+
+def mask(text):
+    return "member is not accessible" if PRIVATE_RE.fullmatch(text.strip()) or PRIVATE_RE.search(text) else text
+
+
+def filter_diagnostics(log, scratch, role):
+    """Returns (kept lines, number omitted). ck-test keeps test-file diagnostics only; ck-code keeps production diagnostics."""
+    kept, omitted = [], 0
+    if not os.path.exists(log): return kept, omitted
+    root = os.path.realpath(scratch)
+    for line in open(log, errors="replace"):
+        m = DIAG_RE.match(line.rstrip("\n"))
+        if not m: continue
+        lvl, path, ln, col, msg = m.groups()
+        rel = os.path.relpath(os.path.realpath(path), root) if os.path.realpath(path).startswith(root + os.sep) else None
+        is_test = rel is not None and rel.startswith("app/src/test/")
+        if rel is None or (role == "ck-test" and not is_test) or (role in ("ck-code", "ck-mutant") and is_test):
+            omitted += 1; continue
+        kept.append("%s %s:%s:%s %s" % ("error" if lvl == "e" else "warning", rel, ln, col, mask(msg) if role == "ck-test" else msg))
+    return kept, omitted
+
+
+def test_basenames(ws):
+    return {f for _, _, fs in os.walk(os.path.join(ws, "app/src/test")) for f in fs}
+
+
+def filter_results(resdir, ws):
+    names = test_basenames(ws); lines, run, failed, skipped, dropped = [], 0, 0, 0, 0
+    for f in sorted(glob.glob(os.path.join(resdir, "TEST-*.xml"))):
+        for tc in ET.parse(f).getroot().iter("testcase"):
+            run += 1
+            fl = tc.find("failure"); er = tc.find("error"); sk = tc.find("skipped"); bad = fl if fl is not None else er
+            if sk is not None: skipped += 1
+            if bad is None: continue
+            failed += 1
+            msg = (bad.get("message") or "").replace("\n", " ")[:400]
+            lines.append("FAIL %s > %s: %s" % (tc.get("classname", "").split(".")[-1], tc.get("name"), msg))
+            causes = 0
+            for l in (bad.text or "").splitlines():
+                s = l.strip()
+                if s.startswith("at "):
+                    m = re.match(r"at .*\(([^():]+\.(?:kt|java)):(\d+)\)", s)
+                    if m and m.group(1) in names: lines.append("    at %s:%s" % (m.group(1), m.group(2)))
+                    else: dropped += 1                  # a frame in any file the agent cannot see, or without file info
+                elif s.startswith("Caused by:") and causes < 3:
+                    causes += 1; lines.append("    " + s[:300])
+    return lines, run, failed, skipped, dropped
+
+
+def count_all(text, sub):
+    """Occurrences of sub in text, overlapping ones included (so an anchor 'aa' in 'aaa' counts 2, not 1)."""
+    n, i = 0, text.find(sub)
+    while i != -1:
+        n += 1; i = text.find(sub, i + 1)
+    return n
+
+
+def rev_file(rev, rel):
+    """(text, error) of a production file at the revision, read from git (never from the workspace)."""
+    if not rel.startswith(MUTANT_ROOT) or rel.startswith("/") or "\\" in rel or ".." in rel.split("/") or "\0" in rel:
+        return None, "file %r is not inside %s" % (rel, MUTANT_ROOT)
+    p = subprocess.run(["git", "--git-dir", sb_ws.GIT_DIR, "ls-tree", rev, "--", rel], capture_output=True)
+    line = p.stdout.decode("utf-8", "replace").strip()
+    if p.returncode != 0 or not line: return None, "file %s does not exist at the revision" % rel
+    mode, typ = line.split(None, 2)[:2]
+    if typ != "blob" or mode not in ("100644", "100755"): return None, "file %s is not a regular file" % rel
+    q = subprocess.run(["git", "--git-dir", sb_ws.GIT_DIR, "show", "%s:%s" % (rev, rel)], capture_output=True)
+    try: return q.stdout.decode("utf-8"), None
+    except UnicodeDecodeError: return None, "file %s is not UTF-8" % rel
+
+
+def mutant_problem(m, rev, cache):
+    """None when the mutant is well formed and every anchor is exact; else the reason. Edits apply in order."""
+    if not (isinstance(m.get("edits"), list) and m["edits"]): return "edits must be a non-empty list"
+    if len(m["edits"]) > MAX_EDITS: return "more than %d edits" % MAX_EDITS
+    cur = {}
+    for k, e in enumerate(m["edits"], 1):
+        if not (isinstance(e, dict) and set(e) == {"file", "old", "new"} and all(isinstance(e[x], str) for x in e)): return "edit %d: needs exactly the string keys file, old, new" % k
+        if e["old"] == "": return "edit %d: old is empty" % k
+        if e["old"] == e["new"]: return "edit %d: old and new are equal (no change)" % k
+        f = e["file"]
+        if f not in cache: cache[f] = rev_file(rev, f)
+        orig, err = cache[f]
+        if err: return "edit %d: %s" % (k, err)
+        n0 = count_all(orig, e["old"])
+        if n0 != 1: return "edit %d: old occurs %d times in %s at the revision (must be exactly 1)" % (k, n0, f)
+        text = cur.get(f, orig); n = count_all(text, e["old"])
+        if n != 1: return "edit %d: old occurs %d times in %s after the earlier edits of this mutant (must be exactly 1)" % (k, n, f)
+        cur[f] = text.replace(e["old"], e["new"], 1)
+    return None
+
+
+def check_mutants(ws, rev, acc):
+    """(list of (id or None, problem or None), fatal message or None) for the accepted mutants/MUTANTS.json."""
+    if MUTANT_FILE not in [a[1] for a in acc]:
+        return [], "no %s among the accepted changes (write it with the Write tool; nothing else is accepted)" % MUTANT_FILE
+    try: data = json.loads(open(os.path.join(ws, MUTANT_FILE), encoding="utf-8").read())
+    except ValueError as e: return [], "%s is not valid JSON: %s" % (MUTANT_FILE, str(e)[:200])
+    if not isinstance(data, list) or not data: return [], "%s must be a non-empty JSON list of mutants" % MUTANT_FILE
+    ids = [m.get("id") for m in data if isinstance(m, dict)]
+    cache, out = {}, []
+    for i, m in enumerate(data, 1):
+        name = m.get("id") if isinstance(m, dict) and isinstance(m.get("id"), str) else "#%d" % i
+        if not isinstance(m, dict): out.append((name, "mutant is not an object")); continue
+        if set(m) != {"id", "description", "expected_effect", "edits"}: out.append((name, "keys must be exactly id, description, expected_effect, edits")); continue
+        if not (isinstance(m["id"], str) and MUTANT_ID_RE.fullmatch(m["id"])): out.append((name, "id must match [A-Za-z0-9_]{1,60}")); continue
+        if not all(isinstance(m[x], str) and m[x].strip() for x in ("description", "expected_effect")): out.append((name, "description and expected_effect must be non-empty strings")); continue
+        if ids.count(m["id"]) > 1: out.append((name, "duplicate id (ids must be unique)")); continue
+        out.append((name, mutant_problem(m, rev, cache)))
+    return out, None
+
+
+def apply_mutant(m, scratch):
+    for e in m["edits"]:
+        p = os.path.join(scratch, e["file"]); text = open(p, encoding="utf-8").read()
+        if count_all(text, e["old"]) != 1: raise SystemExit("internal error: anchor not unique in the scratch tree")
+        open(p, "w", encoding="utf-8").write(text.replace(e["old"], e["new"], 1))
+
+
+def mutant_main(cmd, mid):
+    man, ws, base_tmp, base, acc, rej, dele = sb_ws.classify("ck-mutant")
+    scratch = None
+    try:
+        head = "RUNNER ck-mutant %s%s @ %s: %d rejected workspace change(s) ignored" % (cmd, " " + mid if mid else "", man["rev"][:12], len(rej))
+        results, fatal = check_mutants(ws, man["rev"], acc)
+        if fatal:
+            print(head + "\nCHECK FAILED: " + fatal); sys.exit(1)
+        if cmd == "check":
+            bad = [r for r in results if r[1]]
+            out = [head] + ["  %s: %s" % (n, "OK" if p is None else "FAILED: " + p) for n, p in results]
+            out.append("CHECK %s: %d mutant(s), %d OK, %d failed" % ("FAILED" if bad else "OK", len(results), len(results) - len(bad), len(bad)))
+            print("\n".join(out)); sys.exit(1 if bad else 0)
+        data = json.loads(open(os.path.join(ws, MUTANT_FILE), encoding="utf-8").read())
+        sel = [m for m in data if isinstance(m, dict) and m.get("id") == mid]
+        if not sel:
+            print(head + "\nCOMPILE REFUSED: no mutant with id %s in %s" % (mid, MUTANT_FILE)); sys.exit(1)
+        prob = [p for n, p in results if n == mid][0]
+        if prob:
+            print(head + "\nCOMPILE REFUSED: mutant %s is invalid: %s (run `check`)" % (mid, prob)); sys.exit(1)
+        runid = "ck-mutant-%s-%s" % (mid, datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
+        rundir = os.path.join(RUNS, runid); os.makedirs(rundir, exist_ok=True)
+        scratch = prepare_tree("ck-mutant", ws, man["rev"], [], base_tmp)          # the revision without app/src/test; the workspace is not overlaid
+        apply_mutant(sel[0], scratch)
+        rc, clog, blog, resdir = run_build("ck-mutant", "compile", mid, scratch, runid)
+        for src in (clog, blog):
+            if os.path.exists(src): shutil.copyfile(src, os.path.join(rundir, os.path.basename(src)))
+        diags, omitted = filter_diagnostics(clog, scratch, "ck-mutant")
+        text = open(clog, errors="replace").read() if os.path.exists(clog) else ""
+        ok = ("BUILD SUCCESSFUL" in text) and rc == 0
+        out = [head, "BUILD %s (exit %s)" % ("SUCCESSFUL" if ok else "FAILED", rc)] + ["  " + d for d in diags[:60]]
+        if omitted: out.append("  (%d diagnostic(s) in files you cannot see were omitted)" % omitted)
+        print("\n".join(out[:MAX_LINES + 40]))
+        json.dump({"run": runid, "role": "ck-mutant", "cmd": "compile", "mutant": mid, "rev": man["rev"], "exit": rc}, open(os.path.join(rundir, "record.json"), "w"), indent=1)
+        sys.exit(0 if ok else 1)
+    finally:
+        shutil.rmtree(base_tmp, ignore_errors=True)
+        if scratch:
+            name = os.path.basename(scratch)
+            for leftover in ("compile-%s.log" % name, "build-%s.log" % name):
+                try: os.remove(os.path.join(M, leftover))
+                except OSError: pass
+            shutil.rmtree(os.path.join(M, "results", name), ignore_errors=True)
+            shutil.rmtree(scratch, ignore_errors=True)
+
+
+def main():
+    role, cmd, cls = parse(sys.argv[1:])
+    if role == "ck-mutant": return mutant_main(cmd, cls)
+    man, ws, base_tmp, base, acc, rej, dele = sb_ws.classify(role)
+    runid = "%s-%s" % (role, datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
+    rundir = os.path.join(RUNS, runid); os.makedirs(rundir, exist_ok=True)
+    scratch = None
+    try:
+        scratch = prepare_tree(role, ws, man["rev"], acc, base_tmp)
+        rc, clog, blog, resdir = run_build(role, cmd, cls, scratch, runid)
+        for src in (clog, blog):
+            if os.path.exists(src): shutil.copyfile(src, os.path.join(rundir, os.path.basename(src)))
+        if os.path.isdir(resdir): shutil.copytree(resdir, os.path.join(rundir, "results"), dirs_exist_ok=True)
+        log = blog if os.path.exists(blog) and cmd != "compile" else clog
+        diags, omitted = filter_diagnostics(log if os.path.exists(log) else clog, scratch, role)
+        out = ["RUNNER %s %s%s @ %s: applied %d accepted change(s) to a fresh copy of the revision; %d rejected change(s) ignored; %d deletion(s) ignored" % (
+            role, cmd, " " + cls if cls else "", man["rev"][:12], len(acc), len(rej), len(dele))]
+        out += ["  rejected: %s (%s)" % (r, w) for _, r, w in rej]
+        text = open(log, errors="replace").read() if os.path.exists(log) else ""
+        ok = ("BUILD SUCCESSFUL" in text) and rc == 0
+        out.append("BUILD %s (exit %s)" % ("SUCCESSFUL" if ok else "FAILED", rc))
+        out += ["  " + d for d in diags[:60]]
+        if omitted: out.append("  (%d diagnostic(s) in files you cannot see were omitted)" % omitted)
+        if role == "ck-test" and cmd != "compile":
+            lines, run, failed, skipped, dropped = filter_results(os.path.join(rundir, "results"), ws)
+            out.append("TESTS: run %d, failed %d, skipped %d" % (run, failed, skipped))
+            out += ["  " + l for l in lines[:MAX_LINES]]
+            if dropped: out.append("  (%d stack frame(s) in files you cannot see were omitted)" % dropped)
+        print("\n".join(out[:MAX_LINES + 40]))
+        json.dump({"run": runid, "role": role, "cmd": cmd, "class": cls, "rev": man["rev"], "exit": rc, "accepted": [a[1] for a in acc], "rejected": rej}, open(os.path.join(rundir, "record.json"), "w"), indent=1)
+        sys.exit(0 if ok else 1)
+    finally:
+        shutil.rmtree(base_tmp, ignore_errors=True)
+        if scratch:
+            name = os.path.basename(scratch)            # the raw copies are in the run folder; remove the build disk leftovers
+            for leftover in ("compile-%s.log" % name, "build-%s.log" % name):
+                try: os.remove(os.path.join(M, leftover))
+                except OSError: pass
+            shutil.rmtree(os.path.join(M, "results", name), ignore_errors=True)
+            shutil.rmtree(scratch, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    main()

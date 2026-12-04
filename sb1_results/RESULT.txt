@@ -1,0 +1,6 @@
+file hash restored: True
+('C0_control_edited_unmutated', 1, [], False, False, False, True)
+('M1_original_runCatching', 1, ['a legacy delete that silently leaves the key behind makes the manager fail', 'a failed legacy cleanup reads as UNVERIFIABLE, not as the level of a key that was created anyway', 'a legacy delete that throws makes the manager fail and no current key is created'], False, False, False, False)
+('M2_verified_but_swallowed', 1, ['a legacy delete that silently leaves the key behind makes the manager fail', 'a failed legacy cleanup reads as UNVERIFIABLE, not as the level of a key that was created anyway', 'a legacy delete that throws makes the manager fail and no current key is created'], False, False, False, False)
+('M3_cleanup_removed', 1, ['a legacy delete that silently leaves the key behind makes the manager fail', 'control - a legacy key that can be deleted is removed and the manager works', 'a failed legacy cleanup reads as UNVERIFIABLE, not as the level of a key that was created anyway', 'a legacy delete that throws makes the manager fail and no current key is created'], False, False, False, False)
+DONE

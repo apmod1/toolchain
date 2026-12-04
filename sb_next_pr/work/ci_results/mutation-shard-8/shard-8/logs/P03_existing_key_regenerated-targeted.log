@@ -1,0 +1,110 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.3.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Calculating task graph as configuration cache cannot be reused because the file system entry '../../../.config/.android/cache' has been created.
+> Task :app:preBuild UP-TO-DATE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:cleanTestDebugUnitTest
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:kspDebugKotlin SKIPPED
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:generateDebugRFile UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugUnitTestManifest UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:packageDebugUnitTestForUnitTest UP-TO-DATE
+> Task :app:generateDebugUnitTestConfig UP-TO-DATE
+> Task :app:compileDebugKotlin
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:kspDebugUnitTestKotlin SKIPPED
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+AdoptionAfterFailedCommitTest > G1 - same process - the retry after a failed adoption commit commits the marker again FAILED
+    java.lang.AssertionError at AdoptionAfterFailedCommitTest.kt:82
+
+AdoptionAfterFailedCommitTest > G3 - same process - a key that sealed something is never discarded FAILED
+    java.lang.AssertionError at AdoptionAfterFailedCommitTest.kt:82
+
+AdoptionAfterFailedCommitTest > G1b - same process - a second manager's seal commits the marker after the first manager's adoption commit failed FAILED
+    java.lang.AssertionError at AdoptionAfterFailedCommitTest.kt:82
+
+AdoptionAfterFailedCommitTest > T-stale-flag 1 - same process - after a failed adoption commit, clearing the preferences and sealing under a key with no marker makes no commit FAILED
+    java.lang.AssertionError at AdoptionAfterFailedCommitTest.kt:82
+
+AdoptionAfterFailedCommitTest > G3 - after a restart - a key that sealed something is never discarded FAILED
+    java.lang.AssertionError at AdoptionAfterFailedCommitTest.kt:82
+
+AdoptionAfterFailedCommitTest > T-stale-flag 2 - same process - after a failed adoption commit, empty status preferences with the key kept make a seal by a new manager commit nothing FAILED
+    java.lang.AssertionError at AdoptionAfterFailedCommitTest.kt:82
+
+AdoptionAfterFailedCommitTest > G2 - after a restart - a failed adoption commit leaves the key unadopted and discardable FAILED
+    java.lang.AssertionError at AdoptionAfterFailedCommitTest.kt:82
+
+KeyInspectionConcurrencyTest > B1 - two managers preparing the key at the same time generate exactly one key and both see it FAILED
+    java.lang.AssertionError at KeyInspectionConcurrencyTest.kt:119
+
+KeyInspectionGapTest > same process - discard keeps the key after a failed adoption when the status preferences were then cleared FAILED
+    java.lang.AssertionError at KeyInspectionGapTest.kt:76
+
+KeyInspectionGapTest > same process - later seals after a failed adoption and a successful retry make no commit FAILED
+    java.lang.AssertionError at KeyInspectionGapTest.kt:76
+
+KeyInspectionGapTest > same process - later seals after a successful adoption make no commit FAILED
+    java.lang.AssertionError at KeyInspectionGapTest.kt:124
+
+KeyInspectionGapTest > same process - discard keeps the key after a failed adoption followed by a successful retry seal FAILED
+    java.lang.AssertionError at KeyInspectionGapTest.kt:76
+
+ProtectionStatusCommitFailureTest > pin - sealing under a key without the marker makes no commit, so failing commits cannot stop it FAILED
+    java.lang.IllegalStateException at ProtectionStatusCommitFailureTest.kt:219
+
+ProtectionStatusCommitFailureTest > adoption commits once, so a second seal makes no commit at all FAILED
+    java.lang.IllegalStateException at ProtectionStatusCommitFailureTest.kt:207
+
+UnadoptedWrappingKeyTest > seal adopts the key BEFORE it tries to encrypt, so a failed encryption leaves it adopted FAILED
+    java.lang.AssertionError at UnadoptedWrappingKeyTest.kt:158
+
+VaultCreationKeyPolicyTest > pin - rotating the password of an existing vault keeps its wrapping key FAILED
+    java.lang.AssertionError at VaultCreationKeyPolicyTest.kt:529
+
+VaultCreationKeyPolicyTest > pin - a verified wrapping key is adopted by the vault creation, not replaced FAILED
+    java.lang.AssertionError at VaultCreationKeyPolicyTest.kt:496
+
+198 tests completed, 17 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/CipherKey1/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1m 20s
+31 actionable tasks: 6 executed, 25 up-to-date
+Configuration cache entry stored.

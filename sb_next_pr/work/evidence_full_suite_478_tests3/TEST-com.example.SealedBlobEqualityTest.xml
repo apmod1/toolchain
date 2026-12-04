@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.SealedBlobEqualityTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:06:34.495Z" hostname="Ubuntu" time="0.008">
+  <properties/>
+  <testcase name="toString shows only the lengths and not the bytes" classname="com.example.SealedBlobEqualityTest" time="0.005"/>
+  <testcase name="a blob is found in a hash set and a hash map by content" classname="com.example.SealedBlobEqualityTest" time="0.0"/>
+  <testcase name="the hash depends on both arrays" classname="com.example.SealedBlobEqualityTest" time="0.0"/>
+  <testcase name="two blobs with identical bytes in different arrays are equal and hash the same" classname="com.example.SealedBlobEqualityTest" time="0.0"/>
+  <testcase name="a different iv or a different ciphertext makes blobs unequal" classname="com.example.SealedBlobEqualityTest" time="0.0"/>
+  <testcase name="a blob equals itself" classname="com.example.SealedBlobEqualityTest" time="0.001"/>
+  <testcase name="the iv and the ciphertext are not interchangeable" classname="com.example.SealedBlobEqualityTest" time="0.0"/>
+  <testcase name="it is not a data class, so there is no copy that shares the arrays and no component functions" classname="com.example.SealedBlobEqualityTest" time="0.0"/>
+  <testcase name="a blob is not equal to null or to another type and does not throw" classname="com.example.SealedBlobEqualityTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

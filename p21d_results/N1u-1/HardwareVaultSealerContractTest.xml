@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.HardwareVaultSealerContractTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-23T02:13:29.654Z" hostname="Ubuntu" time="0.345">
+  <properties/>
+  <testcase name="B3 contract - real StrongBoxKeyStoreManager satisfies the sealer contract" classname="com.example.HardwareVaultSealerContractTest" time="0.056"/>
+  <testcase name="B3 contract - strict fake fails loudly on misuse instead of repairing it" classname="com.example.HardwareVaultSealerContractTest" time="0.069"/>
+  <testcase name="B3 contract - strict fake sealer satisfies the same contract" classname="com.example.HardwareVaultSealerContractTest" time="0.054"/>
+  <testcase name="P2_2 the sealer interface declares no deleteKey and deleteKeysExcept is abstract" classname="com.example.HardwareVaultSealerContractTest" time="0.066"/>
+  <testcase name="P2_2 every sealer interface method is abstract except the two delegating overloads" classname="com.example.HardwareVaultSealerContractTest" time="0.041"/>
+  <testcase name="P2_2 the sealer DefaultImpls class declares nothing but the two delegating overloads" classname="com.example.HardwareVaultSealerContractTest" time="0.034"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

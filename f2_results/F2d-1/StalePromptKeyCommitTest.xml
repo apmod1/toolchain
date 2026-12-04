@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.StalePromptKeyCommitTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-11-22T04:30:12.730Z" hostname="Ubuntu" time="8.155">
+  <properties/>
+  <testcase name="stale prompt - a key commit waiting at the gate while a lock lands appends nothing" classname="com.example.StalePromptKeyCommitTest" time="1.138"/>
+  <testcase name="follow-up F2 control - with no prompt open a key, a Backspace and an Enter reach the host" classname="com.example.StalePromptKeyCommitTest" time="0.342"/>
+  <testcase name="follow-up F2 - an Enter waiting at the gate while the prompt closes is discarded and never reaches the host" classname="com.example.StalePromptKeyCommitTest" time="1.356"/>
+  <testcase name="follow-up F2 origin - keyOriginOf follows the rendered state" classname="com.example.StalePromptKeyCommitTest" time="0.047"/>
+  <testcase name="follow-up F2 origin - input pressed while the prompt was showing, processed after a lock closed it, is discarded" classname="com.example.StalePromptKeyCommitTest" time="0.451"/>
+  <testcase name="follow-up F2 origin - input from a prompt that was replaced by a newer prompt is discarded and does not touch the new one" classname="com.example.StalePromptKeyCommitTest" time="0.399"/>
+  <testcase name="follow-up F2 - a Backspace waiting at the gate while the prompt closes is discarded and never reaches the host" classname="com.example.StalePromptKeyCommitTest" time="1.298"/>
+  <testcase name="stale prompt - a key that arrives after a lock the controller was never told about is dropped and nothing is appended" classname="com.example.StalePromptKeyCommitTest" time="0.409"/>
+  <testcase name="control - with a current prompt a key commit is appended to the passphrase" classname="com.example.StalePromptKeyCommitTest" time="0.419"/>
+  <testcase name="follow-up F2 origin - host-origin input reaches the host even when a prompt opened after it was pressed" classname="com.example.StalePromptKeyCommitTest" time="0.611"/>
+  <testcase name="follow-up F2 - a key waiting at the gate while the prompt closes is discarded and never reaches the host" classname="com.example.StalePromptKeyCommitTest" time="1.251"/>
+  <testcase name="follow-up F2 origin - input from the current prompt reaches the secure buffer and never the host" classname="com.example.StalePromptKeyCommitTest" time="0.41"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+]]></system-err>
+</testsuite>

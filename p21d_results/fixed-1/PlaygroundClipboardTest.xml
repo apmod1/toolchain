@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.PlaygroundClipboardTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-11-23T02:03:05.982Z" hostname="Ubuntu" time="2.592">
+  <properties/>
+  <testcase name="clipboard text keeps only the envelopes and drops the plaintext around them" classname="com.example.PlaygroundClipboardTest" time="0.5"/>
+  <testcase name="Playground copy button fails closed when no validator is wired in" classname="com.example.PlaygroundClipboardTest" time="0.681"/>
+  <testcase name="Playground copy button puts only the ciphertext on the clipboard" classname="com.example.PlaygroundClipboardTest" time="0.354"/>
+  <testcase name="the default validator accepts nothing so an unwired caller copies nothing" classname="com.example.PlaygroundClipboardTest" time="0.291"/>
+  <testcase name="Playground copy button copies nothing for look-alike plaintext even though it has the envelope shape" classname="com.example.PlaygroundClipboardTest" time="0.185"/>
+  <testcase name="Playground copy button is disabled and copies nothing when the field has no ciphertext" classname="com.example.PlaygroundClipboardTest" time="0.122"/>
+  <testcase name="clipboard text is null when the field holds only plaintext or only a malformed envelope" classname="com.example.PlaygroundClipboardTest" time="0.081"/>
+  <testcase name="plaintext that merely looks like an envelope is never copied" classname="com.example.PlaygroundClipboardTest" time="0.368"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

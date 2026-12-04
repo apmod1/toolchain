@@ -1,0 +1,8 @@
+tests3 full suite (on disk now): files 50 tests 478 skipped 0 failures 0 errors 0
+  VaultStatusFlowKeyAbsenceTest tests: 7
+  PendingAdoptionFlagSurvivesProviderResetTest tests: 2
+first run (3-test class): n=24 {1: 11, 2: 7, 3: 3, 4: 3}
+rerun (7-test class): {'R03_configured_requires_key': 1, 'R04_level_unknown_when_unconfigured': 1, 'R10_public_level_prepares': 1}
+final tally: n=24 {1: 14, 2: 7, 3: 3} sum 24
+groups: 1=new class, 2=only other two classes, 3=only full suite, 4=survived full suite
+changed by rerun: {'R03_configured_requires_key': (4, 1), 'R04_level_unknown_when_unconfigured': (4, 1), 'R10_public_level_prepares': (4, 1)}

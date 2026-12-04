@@ -1,0 +1,3 @@
+ClearVaultAtomicityTest tests=6 failures=2 errors=0
+   CAUGHT BY: B1 clear - with no vault configured the wipe is rejected and foreign throttling and keys are untouched :: java.lang.AssertionError
+   CAUGHT BY: B1 clear - a deleteKey failure throws, keeps anti-replay state, fails closed, and recovers by configuring a ne :: java.lang.AssertionError

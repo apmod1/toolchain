@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.SessionMaterialLeaseRaceTest" tests="7" skipped="0" failures="1" errors="0" timestamp="2026-11-22T03:57:19.150Z" hostname="Ubuntu" time="17.466">
+  <properties/>
+  <testcase name="encrypt - a lock that lands after the provider finished must not publish the token" classname="com.example.SessionMaterialLeaseRaceTest" time="9.193"/>
+  <testcase name="control - a lock that lands while the acquisition waits at the gate hands out no key copy" classname="com.example.SessionMaterialLeaseRaceTest" time="0.466"/>
+  <testcase name="a provider exception leaves no key bytes behind and no registered lease, for encrypt and for decrypt" classname="com.example.SessionMaterialLeaseRaceTest" time="0.331"/>
+  <testcase name="a cancelled encrypt leaves no key bytes behind and no registered lease" classname="com.example.SessionMaterialLeaseRaceTest" time="0.29"/>
+  <testcase name="encrypt - a lock that lands before the provider uses the key must not publish a token sealed under the zeroed key" classname="com.example.SessionMaterialLeaseRaceTest" time="0.384"/>
+  <testcase name="decrypt - a lock that lands after the provider produced plaintext must not publish it, and the plaintext must be wiped" classname="com.example.SessionMaterialLeaseRaceTest" time="0.323"/>
+  <testcase name="stress - with real threads locking while others encrypt and decrypt, no token is sealed under a zeroed key and no live key is handed out while locked" classname="com.example.SessionMaterialLeaseRaceTest" time="5.856">
+    <failure message="java.lang.AssertionError: The provider was handed a live key after the vault had locked, so a key copy escaped the lock (rounds=30 successes=193 zeroKeyTokens=0 liveKeyWhileLocked=7) expected:&lt;0&gt; but was:&lt;7&gt;" type="java.lang.AssertionError">java.lang.AssertionError: The provider was handed a live key after the vault had locked, so a key copy escaped the lock (rounds=30 successes=193 zeroKeyTokens=0 liveKeyWhileLocked=7) expected:&lt;0&gt; but was:&lt;7&gt;
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at com.example.SessionMaterialLeaseRaceTest.stress - with real threads locking while others encrypt and decrypt, no token is sealed under a zeroed key and no live key is handed out while locked(SessionMaterialLeaseRaceTest.kt:398)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:26)
+	at org.junit.rules.ExternalResource$1.evaluate(ExternalResource.java:54)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.robolectric.RobolectricTestRunner$HelperTestRunner$1.evaluate(RobolectricTestRunner.java:524)
+	at org.robolectric.internal.SandboxTestRunner.executeInSandbox(SandboxTestRunner.java:494)
+	at org.robolectric.internal.SandboxTestRunner.access$900(SandboxTestRunner.java:67)
+	at org.robolectric.internal.SandboxTestRunner$7.evaluate(SandboxTestRunner.java:442)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.robolectric.internal.SandboxTestRunner.access$600(SandboxTestRunner.java:67)
+	at org.robolectric.internal.SandboxTestRunner$6.evaluate(SandboxTestRunner.java:333)
+	at org.robolectric.internal.SandboxTestRunner$3.evaluate(SandboxTestRunner.java:233)
+	at org.robolectric.internal.SandboxTestRunner$5.lambda$evaluate$0(SandboxTestRunner.java:317)
+	at org.robolectric.internal.bytecode.Sandbox.lambda$runOnMainThread$0(Sandbox.java:101)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+</failure>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+]]></system-err>
+</testsuite>

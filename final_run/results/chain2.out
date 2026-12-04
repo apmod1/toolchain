@@ -1,0 +1,15 @@
+mut m033 pt:P8 #1: KILLED tests=75 failing=1 161s
+mut m034 pt:P9 #1: KILLED tests=75 failing=38 146s
+mut m035 pt:P10 #1: KILLED tests=75 failing=1 162s
+QUEUE FINISHED
+full m042 p21:N1b #1: SURVIVED tests=257 failing=0 255s
+full m043 p21:N1g #1: SURVIVED tests=257 failing=0 317s
+full m045 p21:N1u #1: SURVIVED tests=257 failing=0 296s
+full m049 p21:N2b #1: SURVIVED tests=257 failing=0 281s
+full m074 p23c:Q5b #1: SURVIVED tests=257 failing=0 247s
+full m105 r3:M7 #1: SURVIVED tests=257 failing=0 276s
+full m106 r3:M8 #1: SURVIVED tests=257 failing=0 263s
+full m109 r4:N1 #1: KILLED tests=257 failing=2 263s
+full m133 c2:M7_epoch_dropped #1: SURVIVED tests=257 failing=0 254s
+QUEUE FINISHED
+CHAIN2_EXIT=0

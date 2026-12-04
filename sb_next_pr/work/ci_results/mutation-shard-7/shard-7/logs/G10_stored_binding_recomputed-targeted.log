@@ -1,0 +1,141 @@
+
+Welcome to Gradle 9.3.1!
+
+Here are the highlights of this release:
+ - Test reporting improvements
+ - Error and warning improvements
+ - Build authoring improvements
+
+For more details see https://docs.gradle.org/9.3.1/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.3.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Calculating task graph as no cached configuration is available for tasks: cleanTestDebugUnitTest testDebugUnitTest --tests com.example.ReadOnlyKeyInspectionTest --tests com.example.KeyInspectionGapTest --tests com.example.KeyInspectionConcurrencyTest --tests com.example.KeyInspectionOneUnitTest --tests com.example.AdoptionAfterFailedCommitTest --tests com.example.StatusCommitFailureViewsTest --tests com.example.ProtectionStatusCommitFailureTest --tests com.example.ProtectionMetadataOnDeleteTest --tests com.example.LegacyKeyCleanupTest --tests com.example.KeyGenInvalidParamsFallbackTest --tests com.example.RateLimitLastStepGuardTest --tests com.example.DiscardNeverForConfiguredVaultTest --tests com.example.HardwareVaultSealerContractTest --tests com.example.KeyProtectionTruthfulnessTest --tests com.example.ExampleRobolectricTest --tests com.example.UnadoptedWrappingKeyTest --tests com.example.VaultCreationKeyPolicyTest --tests com.example.ForeignThrottleAcrossWipeTest --tests com.example.ClearVaultAtomicityTest --tests com.example.RateLimitAliasCollisionTest --tests com.example.InstallIdFormatTest
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:cleanTestDebugUnitTest UP-TO-DATE
+> Task :app:generateDebugResources
+> Task :app:generateDebugBuildConfig
+> Task :app:kspDebugKotlin SKIPPED
+> Task :app:packageDebugResources
+> Task :app:mapDebugSourceSetPaths
+> Task :app:javaPreCompileDebug
+> Task :app:processDebugNavigationResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:checkDebugAarMetadata
+> Task :app:extractDeepLinksDebug
+> Task :app:compileDebugNavigationResources
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:mergeDebugAssets
+> Task :app:parseDebugLocalResources
+> Task :app:generateDebugRFile
+> Task :app:processDebugMainManifest
+> Task :app:processDebugUnitTestManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:mergeDebugResources
+> Task :app:processDebugResources
+> Task :app:packageDebugUnitTestForUnitTest
+> Task :app:generateDebugUnitTestConfig
+> Task :app:compileDebugKotlin
+> Task :app:processDebugJavaRes
+> Task :app:compileDebugJavaWithJavac
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:kspDebugUnitTestKotlin SKIPPED
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+
+> Task :app:testDebugUnitTest
+
+ExampleRobolectricTest > StrongBoxKeyStoreManager prioritizes unlockedDeviceRequired and surfaces downgrades FAILED
+    java.lang.AssertionError at ExampleRobolectricTest.kt:68
+
+ExampleRobolectricTest > real LibsodiumEngine and StrongBoxKeyStoreManager enforce 12 char password, hardware seal, and session lock FAILED
+    java.lang.AssertionError at ExampleRobolectricTest.kt:95
+
+KeyGenInvalidParamsFallbackTest > step 1 - a StrongBox spec rejected with InvalidAlgorithmParameterException falls back to a bound TEE key FAILED
+    java.lang.AssertionError at KeyGenInvalidParamsFallbackTest.kt:78
+
+KeyGenInvalidParamsFallbackTest > control - StrongBoxUnavailableException still falls back to a bound TEE key FAILED
+    java.lang.AssertionError at KeyGenInvalidParamsFallbackTest.kt:66
+
+KeyGenInvalidParamsFallbackTest > control - with nothing failing, step 1 makes a StrongBox key bound to the unlocked device FAILED
+    java.lang.AssertionError at KeyGenInvalidParamsFallbackTest.kt:54
+
+KeyInspectionConcurrencyTest > B2 - isUnlockedDeviceRequired waits behind a key generation in flight and then reports the new key FAILED
+    java.lang.AssertionError at KeyInspectionConcurrencyTest.kt:143
+
+KeyInspectionConcurrencyTest > B5 - a getter does not wait while another thread is inside generation of a rate-limit key FAILED
+    java.lang.AssertionError at KeyInspectionConcurrencyTest.kt:294
+
+KeyInspectionConcurrencyTest > B4 - a getter racing deleteKeysExcept returns one of the two valid answers, present or absent FAILED
+    java.lang.AssertionError at KeyInspectionConcurrencyTest.kt:239
+
+KeyInspectionOneUnitTest > isUnlockedDeviceRequired - deleteKeysExcept waits while the getter is mid-read of the preferences FAILED
+    java.lang.AssertionError at KeyInspectionOneUnitTest.kt:149
+
+KeyInspectionOneUnitTest > isUnlockedDeviceRequired - deleteKeysExcept waits while the getter is mid-lookup of the KeyInfo FAILED
+    java.lang.AssertionError at KeyInspectionOneUnitTest.kt:166
+
+ProtectionMetadataOnDeleteTest > a wrapping key that fails to delete keeps its metadata and a fresh manager still reports the binding FAILED
+    java.lang.AssertionError at ProtectionMetadataOnDeleteTest.kt:80
+
+ProtectionMetadataOnDeleteTest > the same manager keeps reporting the binding after a failed delete of the wrapping key FAILED
+    java.lang.AssertionError at ProtectionMetadataOnDeleteTest.kt:97
+
+ProtectionMetadataOnDeleteTest > a wrapping key that silently stays keeps its metadata FAILED
+    java.lang.AssertionError at ProtectionMetadataOnDeleteTest.kt:166
+
+ProtectionMetadataOnDeleteTest > the same manager reports what the preferences hold, not an earlier value, after a failed delete FAILED
+    java.lang.AssertionError at ProtectionMetadataOnDeleteTest.kt:139
+
+ProtectionStatusCommitFailureTest > after a failed commit no key is left and a retry generates a fresh, recorded key - same process FAILED
+    java.lang.AssertionError at ProtectionStatusCommitFailureTest.kt:171
+
+ReadOnlyKeyInspectionTest > A3 - a software key reports SOFTWARE with a warning that carries the level note FAILED
+    java.lang.AssertionError at ReadOnlyKeyInspectionTest.kt:224
+
+ReadOnlyKeyInspectionTest > A2 - after discardUnadoptedWrappingKey the same manager reports the absent defaults FAILED
+    java.lang.AssertionError at ReadOnlyKeyInspectionTest.kt:141
+
+ReadOnlyKeyInspectionTest > A2 - after deleteKeysExcept the same manager reports the absent defaults FAILED
+    java.lang.AssertionError at ReadOnlyKeyInspectionTest.kt:141
+
+ReadOnlyKeyInspectionTest > A3 - a key whose KeyInfo cannot be read reports UNVERIFIABLE with a warning that says so FAILED
+    java.lang.AssertionError at ReadOnlyKeyInspectionTest.kt:238
+
+ReadOnlyKeyInspectionTest > T-twomanagers - two managers over one Context see each other's metadata writes through the getters immediately FAILED
+    java.lang.AssertionError at ReadOnlyKeyInspectionTest.kt:426
+
+ReadOnlyKeyInspectionTest > A3 - a StrongBox key reports STRONGBOX, the stored binding and no warning FAILED
+    java.lang.AssertionError at ReadOnlyKeyInspectionTest.kt:198
+
+ReadOnlyKeyInspectionTest > A3 - a TEE key reports TRUSTED_ENVIRONMENT FAILED
+    java.lang.AssertionError at ReadOnlyKeyInspectionTest.kt:211
+
+StatusCommitFailureViewsTest > double failure - same process - the key is reported as present and the unadopted marker reads true FAILED
+    java.lang.AssertionError at StatusCommitFailureViewsTest.kt:98
+
+UnadoptedWrappingKeyTest > after discarding, the protection claim of the removed key is gone FAILED
+    java.lang.AssertionError at UnadoptedWrappingKeyTest.kt:168
+
+198 tests completed, 24 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/CipherKey1/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1m 41s
+31 actionable tasks: 30 executed, 1 up-to-date
+Configuration cache entry stored.

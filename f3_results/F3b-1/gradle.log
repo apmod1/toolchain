@@ -1,0 +1,94 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.3.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Reusing configuration cache.
+> Task :app:preBuild UP-TO-DATE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:cleanTestDebugUnitTest
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:processDebugGoogleServices UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:kspDebugKotlin SKIPPED
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:generateDebugRFile UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugUnitTestManifest UP-TO-DATE
+
+> Task :app:processDebugResources
+Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:packageDebugUnitTestForUnitTest UP-TO-DATE
+> Task :app:generateDebugUnitTestConfig UP-TO-DATE
+> Task :app:compileDebugKotlin
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:kspDebugUnitTestKotlin SKIPPED
+> Task :app:compileDebugUnitTestKotlin UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+ClearVaultAtomicityTest > B1 clear - a successful wipe empties the anti-replay state, resets the local flow and carries the foreign one FAILED
+    java.lang.AssertionError at ClearVaultAtomicityTest.kt:238
+
+ClearVaultAtomicityTest > B1 clear - configuring a vault on an unconfigured device does not reset foreign throttling either FAILED
+    java.lang.AssertionError at ClearVaultAtomicityTest.kt:259
+
+ForeignThrottleAcrossWipeTest > F3 - free attempts that were already used are not given back by a wipe FAILED
+    java.lang.AssertionError at ForeignThrottleAcrossWipeTest.kt:149
+
+ForeignThrottleAcrossWipeTest > F3 - after the wipe the throttle keeps escalating from the carried counter, not from zero FAILED
+    java.lang.AssertionError at ForeignThrottleAcrossWipeTest.kt:132
+
+ForeignThrottleAcrossWipeTest > F3 - foreign lockout survives configuring a local vault and then wiping it FAILED
+    java.lang.AssertionError at ForeignThrottleAcrossWipeTest.kt:102
+
+ForeignThrottleAcrossWipeTest > F3 - the carried foreign state survives a restart of the repository FAILED
+    java.lang.AssertionError at ForeignThrottleAcrossWipeTest.kt:164
+
+ForeignThrottleAcrossWipeTest > F3 - a key-deletion failure after the carry leaves the carried throttle durable and enforced after a restart FAILED
+    java.lang.AssertionError at ForeignThrottleAcrossWipeTest.kt:239
+
+ForeignThrottleAcrossWipeTest > F3 - failures recorded against a configured vault survive its authorized wipe, and local state does not FAILED
+    java.lang.AssertionError at ForeignThrottleAcrossWipeTest.kt:184
+
+ForeignThrottleAcrossWipeTest > F3 - a storage failure while staging the carried state leaves the vault intact, and a later wipe succeeds with one bucket and no spurious lockout FAILED
+    java.lang.AssertionError at ForeignThrottleAcrossWipeTest.kt:204
+
+ForeignThrottleAcrossWipeTest > F3 - repeating the create-and-wipe sequence never resets the foreign counter FAILED
+    java.lang.AssertionError at ForeignThrottleAcrossWipeTest.kt:118
+
+27 tests completed, 10 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/vboxuser/CipherKey1/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1m 55s
+32 actionable tasks: 5 executed, 27 up-to-date
+Configuration cache entry reused.
