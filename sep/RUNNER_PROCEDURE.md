@@ -1,4 +1,4 @@
-# The runner (built 2026-12-04, offline-tested; run against REAL Gradle on 2026-12-04 for ck-code compile, ck-test compile and ck-test test <Class>; NOT yet for ck-test test-all or ck-mutant). CipherKey only.
+# The runner (built 2026-12-04, offline-tested; run against REAL Gradle on 2026-12-04 for ck-code compile, ck-test compile, ck-test test <Class> and ck-test test-all; NOT yet for ck-mutant, and never with a FAILING test). CipherKey only.
 Files: runner/ck_run.sh (wrapper) -> runner/ck_run.py; test_ck_run.py (55/55 with a stub instead of Gradle; 4 of 4 meaningful mutations caught).
 
 Commands the agents may call (exact forms in roles.json bash_forms; the role name is part of the command, so a role cannot call another role's form):
@@ -26,3 +26,6 @@ ck-code compile OK (8m29s cold, first run downloads into the Gradle home on /med
 
 ## libsodium temp copies (2026-12-04)
 lazysodium's resource-loader extracts libsodium into java.io.tmpdir (3 x 5.3 MB per test run) and leaves it. `redirect-build.init.gradle` now sets java.io.tmpdir of the unit-test JVMs to `<build disk>/strongbox-build/tmp`; `sb_build.sh` creates it before and wipes it after each run (under the lock), so `/tmp` stays clean. Verified on DiscardNeverForConfiguredVaultTest: before 3 dirs in /tmp, after 0 in /tmp and 0 left on the build disk. Needs the init script on the build disk (repo root has the copy).
+
+## test-all on real Gradle (2026-12-04, rev 747ed8f)
+BUILD SUCCESSFUL in 7m13s, 491 tests in 55 classes, 0 failed, 0 skipped; the runner's counts equal the raw result XML. Build disk free before and after: 2.1 GB; /tmp and the build-disk tmp dir clean afterwards (peak usage during the run was not measured). All tests passed, so the filter's handling of real failures is still untested.
