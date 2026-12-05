@@ -18,4 +18,5 @@ sep/role_hook.log
 sep/role_flags.log
 sep/hook.log
 sep/runs/
+sep/collected/
 *.injected/

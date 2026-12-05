@@ -11,6 +11,7 @@ tracked_ignored = sh("git", "-C", TC, "ls-files", "-ci", "--exclude-standard").s
 case("no tracked file matches a .gitignore rule", "none", "none" if not tracked_ignored else "TRACKED: %r" % tracked_ignored[:6])
 for pat in ("sep/hook.log", "sep/role_flags.log", "sep/role_hook.log"):
     case("%s is ignored" % pat, "yes", "yes" if sh("git", "-C", TC, "check-ignore", "-q", pat).returncode == 0 else "no")
+case("collected agent output and review copies (sep/collected/) are ignored", "yes", "yes" if sh("git", "-C", TC, "check-ignore", "-q", "sep/collected/ck-spec-X/SPEC_FOR_AGENTS.md") .returncode == 0 else "no")
 case("run output (sep/runs/) is ignored", "yes", "yes" if sh("git", "-C", TC, "check-ignore", "-q", "sep/runs/x/record.json").returncode == 0 else "no")
 
 # the suites must not write into the repository: no mkdtemp(dir=<the test's own folder>)
