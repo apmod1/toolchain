@@ -88,7 +88,8 @@ Still open from the review (not yet fixed):
   (hidden, done), test JVM sandbox (Part B, in progress), digit-encoded output passing redaction, compile diagnostics
   without allow/deny redaction, spec injection path without a leak gate.
 
-Changed test expectations (for sign-off, review item 12):
+Changed test expectations (for sign-off, review item 12; the last two bullets are item E, 2026-12-05):
+- test_ck_run.py (item E): "test-file diagnostic is shown, private member masked" and "unresolved reference in a test file is shown as is" asserted the unredacted message. They now assert the location is shown and the message is withheld (fail closed, lists too small). Masking and pass-through with real lists are tested in `test_ck_diag.py`.
 - test_ck_run.py: "failing test name shown, message withheld (fail closed, lists too small)" (was: message verbatim).
 - test_ck_run.py: "cause message withheld too (fail closed)" (was: cause message kept).
 - test_sigsheet.py: constructor line now omits the private property store (was: listed it; the old expectation encoded the bug).
@@ -121,6 +122,8 @@ the repo, `sep/` or the owner's home folder.
   run's scratch tree. That affects run integrity, not the owner's builds.
 - `redirect-build.init.gradle` is group-writable by `ckbuild`, so one run's test code can change later runs. Fix:
   root-owned, mode 644.
+- Membership oracle (accepted, no new capability from item E): an agent can type a guessed name into a test and see whether the message
+  comes back as `‹internal›`. The test-result path already allowed this through assertion strings.
 - Digit-encoded output (review item D): accepted as a limitation under this threat model. It matters only if the test
   code deliberately exfiltrates data, which the separation does not prevent. Optional: flag agent test files that read
   files or use reflection, the way `flag_reads` already logs reads. A byte-run filter was rejected: real crypto failures
@@ -136,7 +139,7 @@ Letters are from the owner-facing review table. "Advisor #" is the advisor's num
 | B | Spec agent can read all of production | (second review) | **Closed.** Spec agent reads test files only. |
 | C | Test agent can read existing test files | (second review) | **Closed.** Hidden unless listed in the manifest's `modifying` list (`sb_ws build --modify`). |
 | D | Digit-encoded output passes redaction | (second review) | **Accepted limitation, not fixed.** Byte-run filter rejected by the advisor. The optional detection flag is not built. |
-| E | Compile diagnostics skip allow/deny redaction | 8 | **Open.** Only `mask()` runs on compile output. |
+| E | Compile diagnostics skip allow/deny redaction | 8 | **Closed in code 2026-12-05, awaiting owner sign-off and advisor review.** ck-test diagnostic messages now go through `mask()`, then `redact()` (names the agent typed itself are allowed, the deny list always wins), withhold above 3 redactions or on a leakcheck hit, cut to 400 chars only after redaction, and are withheld entirely when the lists cannot be built. ck-code and ck-mutant are unchanged on purpose: they work on the production source and see no tests, so the test agent's deny list does not apply. Tests: `test_ck_diag.py` (14) and 5 wiring cases in `test_ck_run.py` (including: the guard folder must not exist while the separated build runs); 11 of 12 mutations caught plus the ordering mutation. **Known gap:** the guard-to-cleaner wiring in `main` is not distinguishable offline, because the small runner fixture cannot build real lists (Advisor 5); mutation M10 (compile gets no cleaner) survives. Two older expectations changed with it, see below. |
 | F | Production frames reachable through test file names | 1 | **Closed.** Production file names never count as test frames. Test: `test_frames.py`. |
 | G | Spec injection path has no leak gate | (second review) | **Open.** `sb_ws` copies injected files without checking them. |
 | H | `--force` could delete uncollected agent work | 3 | **Closed.** Refuses unknown files unless `--discard-uncollected`. |

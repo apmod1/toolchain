@@ -6,7 +6,7 @@ Commands the agents may call (exact forms in roles.json bash_forms; the role nam
 Per call: classify the role's workspace like `sb_ws.py collect`; keep only ACCEPTED changes; build a private scratch tree on the build disk from `git archive`
 of the manifest revision (ck-code: without app/src/test); overlay the accepted files only (a tampered build file or reserved test file is NOT applied);
 run sb_compile_tests.sh / sb_build.sh / sb_compile.sh (one shared lock, Gradle home on the build disk); filter; delete the scratch tree and the build disk leftovers.
-Agent sees (ck-test): test-file compile diagnostics (private-member messages -> "member is not accessible"), per test pass/fail with the assertion message,
+Agent sees (ck-test): test-file compile diagnostics (private-member messages -> "member is not accessible"; every other message redacted with the same lists as test results, names the agent typed itself allowed, the deny list always wins, withheld when the lists cannot be built or more than 3 tokens are redacted; item E, 2026-12-05), per test pass/fail with the assertion message,
 frames from test files only, up to 3 "Caused by" lines (observable messages), counts, the list of rejected workspace changes. Never stdout/stderr, never a path,
 line or name of a non-test file; a count of what was omitted. Agent sees (ck-code): production diagnostics, nothing about tests.
 Raw logs and result XML: ~/toolchain/sep/runs/<role>-<UTC>/ (outside every role's roots). Writes in prod: none (no checkout, worktree, ref or index is touched;

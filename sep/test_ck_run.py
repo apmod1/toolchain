@@ -36,7 +36,7 @@ CFG = TMP + "/roles.json"; json.dump(roles(WS), open(CFG, "w"))
 # the stub: records the scratch tree, writes a fake log and fake result XML with leaks the filter must remove
 STUB = TMP + "/stub.py"
 STUB_SRC = r"""#!/usr/bin/env python3
-import sys, os, json
+import sys, os, json, glob
 role, cmd, cls, scratch, M = sys.argv[1:6]
 name = os.path.basename(scratch); rec = {"role": role, "cmd": cmd, "cls": cls}
 rec["files"] = sorted(os.path.relpath(os.path.join(a, f), scratch) for a, _, fs in os.walk(scratch) for f in fs)
@@ -44,6 +44,7 @@ tpath = os.path.join(scratch, "@TS@/T.kt")
 rec["T"] = open(tpath).read() if os.path.exists(tpath) else None
 mp = os.path.join(scratch, "@MS@/Mut.kt"); rec["Mut"] = open(mp).read() if os.path.exists(mp) else None
 rec["build"] = open(os.path.join(scratch, "app/build.gradle.kts")).read()
+rec["guard_dirs_during_build"] = sorted(glob.glob(os.path.join(M, "ckguard_*")))   # the redaction lists must not exist while the separated build runs
 json.dump(rec, open(os.environ["STUB_RECORD"], "w"))
 mode = os.environ.get("STUB_MODE", "fail")
 log = []
@@ -97,14 +98,18 @@ wfile(WS + "/ck-test", TS + "/T.kt", "// agent edit\nclass T\n"); wfile(WS + "/c
 open(WS + "/ck-test/app/build.gradle.kts", "a").write("// tamper\n"); open(WS + "/ck-test/" + TS + "/CipherKeyImeServiceTest.kt", "a").write("// tamper\n")
 p = run("ck-test", "test", "T"); rec = json.load(open(TMP + "/record.json")); out = p.stdout
 case("ck-test: build failed -> exit 1", "1", str(p.returncode))
+case("the redaction work folder (full forbidden list) does not exist while the separated build runs", "none", "none" if rec["guard_dirs_during_build"] == [] else "EXISTS: %r" % rec["guard_dirs_during_build"])
 case("scratch tree holds the production code", "yes", "yes" if MS + "/A.kt" in rec["files"] else "no")
 case("scratch tree has no .git", "yes", "yes" if not any(f.startswith(".git") for f in rec["files"]) else "no")
 case("the agent's accepted edit is in the scratch tree", "yes", "yes" if rec["T"] and "agent edit" in rec["T"] and TS + "/New.kt" in rec["files"] else "no")
 case("a tampered build file is NOT applied (scratch has the git version)", "yes", "yes" if "tamper" not in rec["build"] else "no")
 case("a tampered reserved test file is NOT applied", "yes", "yes" if "tamper" not in open(TMP + "/record.json").read() and TS + "/CipherKeyImeServiceTest.kt" in rec["files"] else "no")
 case("the output names the 2 rejected changes", "2", str(out.count("  rejected: ")))
-case("output: test-file diagnostic is shown, private member masked", "yes", "yes" if "app/src/test/java/com/example/T.kt:12:5 member is not accessible" in out else "no")
-case("output: unresolved reference in a test file is shown as is", "yes", "yes" if "Unresolved reference 'foo'" in out else "no")
+# Item E (spec change, for owner sign-off): test-file diagnostic MESSAGES are now redacted like test-result messages, and withheld when the
+# lists cannot be built (this fixture is too small to build them). Old expectations asserted the unredacted message ("member is not accessible" via
+# mask() only, and "Unresolved reference 'foo'" verbatim). The masking and pass-through behaviour with real lists is covered in test_ck_diag.py.
+case("output: test-file diagnostic location is shown, message withheld (fail closed, lists too small)", "yes", "yes" if "app/src/test/java/com/example/T.kt:12:5 message withheld (redaction lists unavailable)" in out and "secretField" not in out and "SecureVaultRepository'" not in out else "no")
+case("output: unresolved reference in a test file is withheld too (fail closed)", "yes", "yes" if "app/src/test/java/com/example/T.kt:20:1 message withheld (redaction lists unavailable)" in out and "Unresolved reference" not in out else "no")
 for leak in ("secretField", "SecureVaultRepository", "StrongBoxKeyStoreManager", "A.kt", "mentionsPrivateName", "SECRET-PRODUCTION-LOG-LINE", "777", ":401", "Assert.java", "scratch", "ckrun-"):
     case("output has no leak: %s" % leak, "absent", "absent" if leak not in out else "LEAKED")
 case("output says 1 diagnostic in files you cannot see was omitted", "yes", "yes" if "1 diagnostic(s) in files you cannot see were omitted" in out else "no")
@@ -121,7 +126,11 @@ case("the raw copy keeps the unfiltered XML (coordinator only)", "yes", "yes" if
 case("the workspace was not modified by the run", "yes", "yes" if tree_hash(WS + "/ck-test") != ws0 else "no (only our own edits)")
 p = run("ck-test", "test", "T", mode="pass"); case("passing run -> exit 0", "0", str(p.returncode))
 case("passing run reports SUCCESSFUL", "yes", "yes" if "BUILD SUCCESSFUL" in p.stdout else "no")
-p = run("ck-test", "compile"); case("compile: failure shows only test-file diagnostics, no test counts", "yes", "yes" if "TESTS:" not in p.stdout and "A.kt" not in p.stdout and "app/src/test/java/com/example/T.kt:12:5" in p.stdout else "no")
+p = run("ck-test", "compile"); rec = json.load(open(TMP + "/record.json")); case("compile: the redaction work folder does not exist while the separated build runs", "none", "none" if rec["guard_dirs_during_build"] == [] else "EXISTS")
+case("compile: failure shows only test-file diagnostics, no test counts", "yes", "yes" if "TESTS:" not in p.stdout and "A.kt" not in p.stdout and "app/src/test/java/com/example/T.kt:12:5" in p.stdout else "no")
+case("14 compile: with no redaction lists (small fixture) the test diagnostic text is withheld, its location is shown", "yes", "yes" if "app/src/test/java/com/example/T.kt:20:1 message withheld (redaction lists unavailable)" in p.stdout and "Unresolved reference" not in p.stdout and "secretField" not in p.stdout else "no")
+case("14 compile: the runner says the lists were unavailable", "yes", "yes" if "(redaction lists unavailable:" in p.stdout else "no")
+case("14 compile: no redaction work folder is left on the build disk", "none", "none" if not glob.glob(Mdir + "/ckguard_*") else "LEFT")
 p = run("ck-test", "test-all", mode="pass"); case("test-all works", "0", str(p.returncode))
 # --- ck-code
 wfile(WS + "/ck-code", MS + "/B.kt", "class B\n"); wfile(WS + "/ck-code", TS + "/Evil.kt", "class Evil\n")

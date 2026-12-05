@@ -14,7 +14,8 @@ overlay the accepted files; (3) run the Gradle scripts of ~/toolchain (sb_compil
 serialize on one lock); (4) filter what the agent sees; (5) delete the scratch tree. Raw logs and results stay in
 ~/toolchain/sep/runs/<id>/, which no role may read. NOTHING is written in any git checkout, worktree, ref or index, and nothing is
 mutated; the workspace is only read.
-What the agent sees (ck-test): compile diagnostics from test files only ("not accessible" instead of any private-member message),
+What the agent sees (ck-test): compile diagnostics from test files only (private-member messages masked, every other message redacted with the
+same lists as test results and withheld when the lists cannot be built),
 per test pass/fail with the assertion message and only stack frames from test files, counts. Never stdout/stderr, never a path,
 line or name from a non-test file. For ck-code: diagnostics of production files (the code agent works on them), nothing about tests."""
 import sys, os, re, json, subprocess, shutil, datetime, tempfile, glob, xml.etree.ElementTree as ET
@@ -111,8 +112,43 @@ def mask(text):
     return "member is not accessible" if PRIVATE_RE.fullmatch(text.strip()) or PRIVATE_RE.search(text) else text
 
 
-def filter_diagnostics(log, scratch, role):
-    """Returns (kept lines, number omitted). ck-test keeps test-file diagnostics only; ck-code keeps production diagnostics."""
+MAX_DIAG_SHOWN = 60                      # the agent sees at most this many diagnostics; later ones are never cleaned or shown
+
+
+def typed_tokens(ws):
+    """Identifiers that occur in the test files the agent can see (its own typing). A compile message may echo these back;
+    the deny list still wins over them."""
+    toks = set()
+    for dp, _, fs in os.walk(os.path.join(ws, "app/src/test")):
+        for f in fs:
+            if f.endswith((".kt", ".java")):
+                try: toks |= set(redact.IDENT.findall(open(os.path.join(dp, f), errors="replace").read()))
+                except OSError: pass
+    return toks
+
+
+def make_cleaner(guard, ws, ref):
+    """Returns clean(msg, n) for ck-test compile diagnostics, n = the 1-based number of the shown diagnostic. Same rules as the
+    test-result messages: mask the private-access wording, redact every non-public name the agent did not type itself, withhold
+    the message when too much was redacted or leakcheck still hits, and cut to length only AFTER redaction. guard is None when
+    the lists could not be built: then no message text is shown at all."""
+    typed = typed_tokens(ws) if guard is not None else set()
+    def clean(msg, n):
+        if guard is None: return "message withheld (redaction lists unavailable)"
+        allow, allow_fqn, deny, work = guard
+        masked = mask(msg)
+        if masked != msg: return masked
+        out, hits = redact.redact(msg, allow | typed, deny)
+        if hits > redact.MAX_REDACTIONS or (out and redact.leak_hit(out, work)):
+            return "message withheld (ref %s#%d)" % (ref, n)
+        return out[:400]
+    return clean
+
+
+def filter_diagnostics(log, scratch, role, clean=None):
+    """Returns (kept lines, number omitted). ck-test keeps test-file diagnostics only; ck-code keeps production diagnostics.
+    For ck-test every message goes through clean(); with no cleaner it is withheld (fail closed). ck-code and ck-mutant work
+    on the production source, so the test agent's deny list does not apply to them and their messages are unchanged."""
     kept, omitted = [], 0
     if not os.path.exists(log): return kept, omitted
     root = os.path.realpath(scratch)
@@ -124,7 +160,11 @@ def filter_diagnostics(log, scratch, role):
         is_test = rel is not None and rel.startswith("app/src/test/")
         if rel is None or (role == "ck-test" and not is_test) or (role in ("ck-code", "ck-mutant") and is_test):
             omitted += 1; continue
-        kept.append("%s %s:%s:%s %s" % ("error" if lvl == "e" else "warning", rel, ln, col, mask(msg) if role == "ck-test" else msg))
+        if role == "ck-test":
+            n = len(kept) + 1
+            if n > MAX_DIAG_SHOWN: msg = ""                                  # never shown (main prints the first MAX_DIAG_SHOWN)
+            else: msg = clean(msg, n) if clean is not None else "message withheld (redaction lists unavailable)"
+        kept.append("%s %s:%s:%s %s" % ("error" if lvl == "e" else "warning", rel, ln, col, msg))
     return kept, omitted
 
 
@@ -297,34 +337,34 @@ def main():
     assert re.fullmatch(r"[0-9a-f]{40}", man["rev"]), "revision is not a full commit SHA"   # the lists and the tree must share one exact revision
     runid = "%s-%s" % (role, datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
     rundir = os.path.join(RUNS, runid); os.makedirs(rundir, exist_ok=True)
-    scratch = None
+    scratch = None; work = None
     try:
         scratch = prepare_tree(role, ws, man["rev"], acc, base_tmp)
         rc, clog, blog, resdir = run_build(role, cmd, cls, scratch, runid)
         for src in (clog, blog):
             if os.path.exists(src): shutil.copyfile(src, os.path.join(rundir, os.path.basename(src)))
         if os.path.isdir(resdir): shutil.copytree(resdir, os.path.join(rundir, "results"), dirs_exist_ok=True)
+        guard, guard_note, cleaner = None, None, None
+        if role == "ck-test":
+            work = tempfile.mkdtemp(prefix="ckguard_", dir=M)     # on the build disk, never in /tmp; created only AFTER the ckrunner build has finished (it holds the full forbidden list); removed in the finally below
+            try:
+                guard = redact.build_lists(man["rev"], sb_ws.GIT_DIR, work) + (work,)
+            except Exception as e:                      # any failure, not only GuardError: fail closed, never crash with messages
+                guard = None; guard_note = "  (redaction lists unavailable: %s; messages withheld)" % type(e).__name__
+            cleaner = make_cleaner(guard, ws, runid)
         log = blog if os.path.exists(blog) and cmd != "compile" else clog
-        diags, omitted = filter_diagnostics(log if os.path.exists(log) else clog, scratch, role)
+        diags, omitted = filter_diagnostics(log if os.path.exists(log) else clog, scratch, role, cleaner)
         out = ["RUNNER %s %s%s @ %s: applied %d accepted change(s) to a fresh copy of the revision; %d rejected change(s) ignored; %d deletion(s) ignored" % (
             role, cmd, " " + cls if cls else "", man["rev"][:12], len(acc), len(rej), len(dele))]
         out += ["  rejected: %s (%s)" % (r, w) for _, r, w in rej]
         text = open(log, errors="replace").read() if os.path.exists(log) else ""
         ok = ("BUILD SUCCESSFUL" in text) and rc == 0
         out.append("BUILD %s (exit %s)" % ("SUCCESSFUL" if ok else "FAILED", rc))
-        out += ["  " + d for d in diags[:60]]
+        out += ["  " + d for d in diags[:MAX_DIAG_SHOWN]]
+        if guard_note: out.append(guard_note)
         if omitted: out.append("  (%d diagnostic(s) in files you cannot see were omitted)" % omitted)
         if role == "ck-test" and cmd != "compile":
-            work = tempfile.mkdtemp(prefix="ckguard_", dir=M)     # on the build disk, never in /tmp
-            try:
-                try:
-                    guard = redact.build_lists(man["rev"], sb_ws.GIT_DIR, work)
-                    guard = guard + (work,)
-                except Exception as e:                  # any failure, not only GuardError: fail closed, never crash with messages
-                    guard = None; out.append("  (redaction lists unavailable: %s; messages withheld)" % type(e).__name__)
-                lines, run, failed, skipped, dropped = filter_results(os.path.join(rundir, "results"), ws, guard, runid, production_basenames(man["rev"]))
-            finally:
-                shutil.rmtree(work, ignore_errors=True)
+            lines, run, failed, skipped, dropped = filter_results(os.path.join(rundir, "results"), ws, guard, runid, production_basenames(man["rev"]))
             out.append("TESTS: run %d, failed %d, skipped %d" % (run, failed, skipped))
             out += ["  " + l for l in lines[:MAX_LINES]]
             if dropped: out.append("  (%d stack frame(s) in files you cannot see were omitted)" % dropped)
@@ -333,6 +373,7 @@ def main():
         sys.exit(0 if ok else 1)
     finally:
         shutil.rmtree(base_tmp, ignore_errors=True)
+        if work: shutil.rmtree(work, ignore_errors=True)
         if scratch:
             name = os.path.basename(scratch)            # the raw copies are in the run folder; remove the build disk leftovers
             for leftover in ("compile-%s.log" % name, "build-%s.log" % name):
