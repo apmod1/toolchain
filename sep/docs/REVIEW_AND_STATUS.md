@@ -116,3 +116,36 @@ the repo, `sep/` or the owner's home folder.
   code deliberately exfiltrates data, which the separation does not prevent. Optional: flag agent test files that read
   files or use reflection, the way `flag_reads` already logs reads. A byte-run filter was rejected: real crypto failures
   print byte arrays, so it would withhold the output the agent needs.
+
+## Review item tracker (as of 2026-12-05)
+
+Letters are from the owner-facing review table. "Advisor #" is the advisor's numbered suggestion, where it has one.
+
+| Label | Item | Advisor # | Status |
+|---|---|---|---|
+| A | Test code runs unsandboxed as the owner; can change guard files | (second review) | **Partly closed.** Guard files are root-owned (Part A). Gradle test JVMs run as `ckrunner` (Part B). Still open: the shared Gradle home and the init script are writable by `ckbuild`, which `ckrunner` belongs to. Needs the sudo steps in the chat. |
+| B | Spec agent can read all of production | (second review) | **Closed.** Spec agent reads test files only. |
+| C | Test agent can read existing test files | (second review) | **Closed.** Hidden unless listed in the manifest's `modifying` list (`sb_ws build --modify`). |
+| D | Digit-encoded output passes redaction | (second review) | **Accepted limitation, not fixed.** Byte-run filter rejected by the advisor. The optional detection flag is not built. |
+| E | Compile diagnostics skip allow/deny redaction | 8 | **Open.** Only `mask()` runs on compile output. |
+| F | Production frames reachable through test file names | 1 | **Closed.** Production file names never count as test frames. Test: `test_frames.py`. |
+| G | Spec injection path has no leak gate | (second review) | **Open.** `sb_ws` copies injected files without checking them. |
+| H | `--force` could delete uncollected agent work | 3 | **Closed.** Refuses unknown files unless `--discard-uncollected`. |
+| I | Truncation before redaction leaks fragments | 9 | **Closed.** Redaction first, then truncation. Test added. |
+| J | Test names printed unredacted | 4 | **Closed.** The `[...]` suffix is redacted like a message. Test added. |
+| K | Hygiene (see list below) | 10 | **Partly closed.** Open items listed below. |
+| L | Repo visibility and tracked production copies | 2 | **Closed.** Repo is private. 43 production source copies untracked. |
+
+**K, the open hygiene items:**
+- Dormant `ckvar-spec-bash` role still in `roles.json`. Remove it.
+- Leak-check tests create temp folders inside the repo (`sep/leakcheck`), not under `/tmp`.
+- Build lock `/tmp/sb_build.lock` is in a world-writable folder.
+- Exit status is parsed from script stdout in `ck_run.py`.
+- Time-of-check versus time-of-use gap between workspace classification and copy (not reproduced).
+
+**Advisor suggestions not in the table above:**
+- **5 (runner test fixture too small):** the fixture can't build redaction lists, so the success path is never tested offline. Open. Enlarge the fixture to at least 20 public and 20 private names, and assert one redacted name and one kept public name.
+- **6 (generator tests):** done (`c82d8e1`).
+- **7 (storage gate):** done (`6b7d5da`).
+- **11 (durability):** open. Commit the agent definitions to the repo and update the memory notes.
+- **12 (changed tests):** open for sign-off. Three expectations changed: two in `test_ck_run.py` (fail-closed) and one in `test_sigsheet.py` (constructor). Sign-off is yours.
