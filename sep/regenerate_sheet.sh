@@ -28,8 +28,7 @@ python3 -I "$SEP/sb_ws.py" build ck-test --rev "$REV" --inject "$WORK/SIGNATURES
 chmod 444 "$HOME/agent-ws/ck-test/SIGNATURES.md"
 
 echo "5. storage check"
-# informational: verify_storage also reports unrelated marker-scan hits, so its exit status is not used here
-(cd /tmp && PYTHONDONTWRITEBYTECODE=1 python3 -I "$SEP/verify_storage.py" 2>&1 | sed -n 3,5p) || true
+PYTHONDONTWRITEBYTECODE=1 python3 -I "$SEP/verify_storage.py" || { echo "storage check FAILED (see above); nothing committed" >&2; exit 1; }
 
 echo "6. git status (nothing is committed by this script; commit the manifest yourself if it changed)"
 git -C "$SEP/.." status --short sep/manifests/ck-test.json
