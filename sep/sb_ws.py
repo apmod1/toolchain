@@ -19,7 +19,9 @@ collect: compares the workspace with a baseline rebuilt from git (not from the w
 CipherKey only: GIT_DIR and the protected checkouts below are fixed for this project."""
 import sys, os, json, hashlib, subprocess, tarfile, io, tempfile, shutil, datetime, difflib, argparse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/runner")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python3 -I (the production invocation) does not put the script folder on the path
 import redact
+import spec_gate
 
 SEP = os.path.dirname(os.path.abspath(__file__))
 ROLES = os.environ.get("SEP_ROLES", SEP + "/roles.json")
@@ -94,15 +96,29 @@ def archive_into(rev, pathspecs, dest):
     return existing
 
 
-def leak_hits(items, rev):
-    """items: [(name, text)]. Names whose text hits the forbidden list generated for rev. Raises if the list cannot be built or leakcheck
-    cannot run: callers must treat that as a refusal, never as 0 hits."""
+def gate(items, rev, spec_rel):
+    """items: [(name, rel, text)]. Returns ({name: [reasons]}, {name: spec_gate.Result}). The leak check runs on every item; the spec file (rel ==
+    spec_rel) also goes through spec_gate. Raises if the lists or the context cannot be built or leakcheck cannot run: callers must
+    treat that as a refusal, never as 'nothing found'."""
     work = tempfile.mkdtemp(prefix="sbws_leak_")   # mode 700
     try:
-        redact.build_lists(rev, GIT_DIR, work)
-        return [n for n, t in items if redact.leak_hit(t, work)]
+        lists = redact.build_lists(rev, GIT_DIR, work)
+        bad, results, ctx = {}, {}, None
+        for name, rel, text in items:
+            why = []
+            if redact.leak_hit(text, work): why.append("leak check hit")
+            if rel == spec_rel:
+                if ctx is None: ctx = spec_gate.build_context(rev, GIT_DIR, work, lists=lists)
+                results[name] = spec_gate.validate(text, ctx); why += ["spec gate: " + x for x in results[name].problems]
+            if why: bad[name] = why
+        return bad, results
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+
+def why_not(e):
+    """A refusal reason for an exception. The text of a GateError is safe to show (it names the policy file, never a forbidden token)."""
+    return type(e).__name__ + (": " + str(e) if isinstance(e, spec_gate.GateError) else "")
 
 
 def build(a):
@@ -124,14 +140,20 @@ def build(a):
     if items and a.role in LEAK_GATED_INJECT:   # before anything on disk changes; all items or none
         texts = []
         for src, rel, data in items:
-            try: texts.append((src, data.decode("utf-8")))
+            try: texts.append((src, rel, data.decode("utf-8")))
             except UnicodeDecodeError: die("refused: %s is not valid UTF-8 (a file injected into %s must be text)" % (src, a.role))
         try:
-            bad = leak_hits(texts, rev)
+            spec_rel = spec_gate.load_policy()["spec_rel"]
+            for src, rel, data in items:   # the owner reads the spec file before anything further happens; the hash they read must be quoted
+                if rel == spec_rel and a.spec_approved != sha(data):
+                    die("refused: %s is the spec file: the owner must read it first; re-run with --spec-approved <sha256 of the file the owner reviewed>" % src)
+            bad, _ = gate(texts, rev, spec_rel)
+        except SystemExit:
+            raise
         except Exception as e:
-            die("refused: the leak check could not run for %s (%s); nothing was changed" % (rev[:12], type(e).__name__))
+            die("refused: the leak check or spec gate could not run for %s (%s); nothing was changed" % (rev[:12], why_not(e)))
         if bad:
-            die("refused: leak check hit in injected file(s) %s; nothing was changed" % ", ".join(bad))
+            die("refused: injected file(s) failed the gate; nothing was changed: %s" % " / ".join("%s: %s" % (n, "; ".join(w)) for n, w in bad.items()))
     if os.path.isdir(dest) and os.listdir(dest):
         if not a.force:
             die("dest is not empty (use --force to empty it): %s" % dest)
@@ -256,14 +278,26 @@ def status(a):
 def collect(a):
     man, ws, tmp, base, acc, rej, dele = classify(a.role)
     try:
-        if a.role in LEAK_GATED_COLLECT and acc:   # fail closed: if the lists cannot be built, every accepted file is rejected
-            try: bad = set(leak_hits([(rel, open(os.path.join(ws, rel), encoding="utf-8").read()) for _, rel, _ in acc], man["rev"]))
-            except Exception: bad = {rel for _, rel, _ in acc}
-            rej = rej + [(k, rel, "leak check failed or could not run") for k, rel, _ in acc if rel in bad]; acc = [x for x in acc if x[1] not in bad]
+        results, spec_data = {}, {}
+        if a.role in LEAK_GATED_COLLECT and acc:   # fail closed: if the lists or the context cannot be built, every accepted file is rejected
+            try:
+                spec_rel = spec_gate.load_policy()["spec_rel"]
+                raw = {rel: open(os.path.join(ws, rel), "rb").read() for _, rel, _ in acc}
+                bad, results = gate([(rel, rel, raw[rel].decode("utf-8")) for rel in raw], man["rev"], spec_rel)
+                spec_data = {rel: raw[rel] for rel in raw if rel == spec_rel and rel not in bad}
+            except Exception as e:
+                bad = {rel: ["leak check or spec gate could not run (%s)" % why_not(e)] for _, rel, _ in acc}; results = {}
+            rej = rej + [(k, rel, "; ".join(bad[rel])) for k, rel, _ in acc if rel in bad]; acc = [x for x in acc if x[1] not in bad]
         out = os.path.join(COLLECTED, "%s-%s" % (a.role, datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None).strftime("%Y%m%dT%H%M%SZ")))
         os.makedirs(out, exist_ok=True)
         patch = make_patch(ws, tmp, base, acc)
         open(os.path.join(out, "patch.diff"), "w").write(patch)
+        review = []
+        for rel, data in spec_data.items():   # the owner reads this exact file before it is injected anywhere
+            h = sha(data); r = results[rel]; open(os.path.join(out, os.path.basename(rel)), "wb").write(data)
+            review = ["REVIEW REQUIRED: the owner must read %s (sha256 %s) before it is injected into the test workspace; inject only with --spec-approved %s" % (os.path.join(out, os.path.basename(rel)), h, h),
+                      "rules: %d (OBSERVED, i.e. supported only by the code: %d%s)" % (len(r.rules), len(r.observed), ": " + ", ".join(r.observed) if r.observed else "")]
+            open(os.path.join(out, "review.txt"), "w").write("\n".join(["REVIEW REQUIRED", "file: %s" % rel, "revision: %s" % man["rev"], "sha256: %s" % h] + review) + "\n")
         json.dump({"role": a.role, "rev": man["rev"], "accepted": [x[:2] for x in acc], "rejected": rej, "deleted": dele}, open(os.path.join(out, "accepted.json"), "w"), indent=1)
         lines = ["role %s, revision %s, workspace %s" % (a.role, man["rev"], ws), "accepted %d, rejected %d, deleted %d" % (len(acc), len(rej), len(dele))]
         lines += ["ACCEPT %s %s" % (k, rel) for k, rel, _ in acc] + ["REJECT %s %s (%s)" % (k, rel, why) for k, rel, why in rej] + ["DELETED %s (not in the patch)" % rel for rel in dele]
@@ -275,6 +309,7 @@ def collect(a):
                 p = subprocess.run(["git", "-C", wt, "apply", "--check", os.path.join(out, "patch.diff")], capture_output=True, text=True)
                 check = "git apply --check in %s: %s" % (wt, "OK" if p.returncode == 0 else "FAILED " + p.stderr.strip()[:300])
                 lines.append(check)
+        lines += review
         open(os.path.join(out, "report.txt"), "w").write("\n".join(lines) + "\n")
         print("\n".join(lines)); print("written to", out)
         sys.exit(1 if rej or (check and "FAILED" in check) else 0)
@@ -284,7 +319,7 @@ def collect(a):
 
 def main():
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest="cmd", required=True)
-    b = sub.add_parser("build"); b.add_argument("role"); b.add_argument("--rev", default="origin/main"); b.add_argument("--dest"); b.add_argument("--force", action="store_true"); b.add_argument("--discard-uncollected", action="store_true", help="with --force: also delete files the manifest does not know"); b.add_argument("--modify", action="append", default=[], help="existing test file (app/src/test/...) the agent may read and modify; repeatable"); b.add_argument("--inject", action="append")
+    b = sub.add_parser("build"); b.add_argument("role"); b.add_argument("--rev", default="origin/main"); b.add_argument("--dest"); b.add_argument("--force", action="store_true"); b.add_argument("--discard-uncollected", action="store_true", help="with --force: also delete files the manifest does not know"); b.add_argument("--modify", action="append", default=[], help="existing test file (app/src/test/...) the agent may read and modify; repeatable"); b.add_argument("--inject", action="append"); b.add_argument("--spec-approved", default=None, help="sha256 of the spec file the owner reviewed (required to inject spec/SPEC_FOR_AGENTS.md into ck-test)")
     s = sub.add_parser("status"); s.add_argument("role")
     c = sub.add_parser("collect"); c.add_argument("role"); c.add_argument("--check-against")
     a = ap.parse_args()

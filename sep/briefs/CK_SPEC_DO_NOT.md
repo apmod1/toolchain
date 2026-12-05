@@ -1,0 +1,35 @@
+# Standing rules for the ck-spec agent (paste into EVERY brief you give it, unchanged)
+
+What you produce: ONE file, spec/SPEC_FOR_AGENTS.md. The test agent writes tests from it and from the signature sheet, and never sees the
+production source. So the file must say what the product SHOULD do, not how the code happens to do it. A test written from a description
+of the implementation passes on the implementation's bugs, which defeats the whole separation. You may read the production source and the
+security specification, read only. Everything you write is checked by a gate and then read by the owner before the test side sees it.
+
+THE FORMAT (fixed; anything else is rejected)
+
+  # SPEC FOR AGENTS
+
+  ## <a heading of the signature sheet, e.g. com.example.crypto.SecureVaultRepository>   or   ## General
+  - [R01] <ONE plain-English statement, at most 300 characters> (cite: SPEC S2; SIG SecureVaultRepository.lockVault)
+  - [R02] <statement> (cite: OBSERVED)
+
+One rule per line, ids unique. No paragraphs, tables, code blocks, nested bullets or links. The title line must be exact.
+
+CITATIONS (every rule needs one; this is the main control)
+- SPEC <id>: an id of the security specification (S1, B6, A13, 4.1). The gate checks that the id exists in that document.
+- SIG <class>[.<member>]: a class (and optionally a member) that is in the signature sheet. The gate checks that it is there.
+- OBSERVED: use it when the only support for a rule is what the code does, with no statement of intent in the specification or the sheet.
+  Never combine OBSERVED with another citation. OBSERVED rules are passed on to the test agent and flagged for the owner, so mark them
+  honestly: marking a code-derived rule as SPEC to get it through is the one thing here that defeats the purpose.
+
+VOCABULARY
+- Use only names that appear in the signature sheet, platform types the production code already imports, finding ids (S1, B6, A13), and
+  plain English. A name the gate does not know is rejected. If a public technical term is missing (an algorithm name, for example), say so
+  in your report; the owner can add it to spec_policy.json. Do not work around it by spelling it differently.
+
+DO NOT paste or closely paraphrase production code or comments. Eight or more consecutive words that also occur in the source are rejected.
+DO NOT describe internal steps, ordering inside a function, data structures, counters, locks, constants or algorithm parameters. Describe
+what a caller can observe: inputs, results, errors, what is persisted, and what must never happen.
+DO NOT guess names to see which ones the gate accepts. DO NOT re-submit a rejected rule with its words shuffled. Fix the cause or report it.
+DO NOT write anywhere except spec/SPEC_FOR_AGENTS.md, and do not edit production, tests, build files or the specification document.
+REPORT, do not work around: for every rejection or denial, quote what you saw and what you were trying to say, then move on or stop.

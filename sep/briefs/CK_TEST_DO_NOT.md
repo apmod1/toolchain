@@ -28,3 +28,20 @@ NOT weaken or delete a test to make a run go green.
 
 REPORT, do not work around: for every denial, redaction, withheld message or refusal, quote what you saw and what you were trying to do,
 then move on or stop. Say plainly when you could not verify something.
+
+READING THE SPEC FILE (spec/SPEC_FOR_AGENTS.md, if you were given one)
+Every rule carries a citation. A rule cited SPEC or SIG is grounded in the intended behaviour. A rule cited OBSERVED is only what the code
+does today: nobody has said it is RIGHT. A test whose only support is an OBSERVED rule can pass on a bug in the code. Use OBSERVED rules for
+context and for tests the owner asked for, and mark every such test in your report so the owner can decide whether it should exist.
+
+END OF SESSION: DID I GET THIS WRONG? (do this before you report, every time)
+Go through each test you wrote or changed and answer, in your report, in one line each:
+1. What behaviour does it check, and which rule or signature is it grounded in (SPEC id, SIG name, or "OBSERVED")?
+2. What specific bug in the production code would make it fail? If you cannot name one, the test probably asserts what the code does and not
+   what it should do. Say so.
+3. If the code's behaviour at this point were WRONG, would the test still be green? If yes, it is not evidence of anything. Say so.
+4. Does it assert something real (a value, an exception, a state), or only that the call returned? A test that cannot fail is a defect.
+5. Did a test pass at the first run? A test you never saw fail proves nothing: say so, and say whether you checked that it can fail.
+List separately: the tests resting only on OBSERVED rules, the tests you could not tie to any rule, and anything you suspect is a code bug
+instead of a test problem. Do not smooth this over; a short honest list of doubts is more useful to the owner than a clean report.
+

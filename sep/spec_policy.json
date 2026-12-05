@@ -1,0 +1,12 @@
+{
+ "_comment": "Policy for the ck-spec output file. spec_document is the specification that rules may cite (SPEC <id>). If it is renamed, update it here AND in roles.json (ck-spec archive_paths); test_spec_gate.py checks that the two agree. If the path is missing at a revision, the single glob match is used; zero or several matches refuse (fail closed).",
+ "spec_document": "public/assets/aistudio/CipherKey_Security_Spec_B1-B6.md",
+ "spec_document_glob": "public/assets/aistudio/*Security_Spec*.md",
+ "spec_rel": "spec/SPEC_FOR_AGENTS.md",
+ "ngram": 8,
+ "max_file_bytes": 65536,
+ "max_rules": 300,
+ "max_statement_chars": 300,
+ "extra_vocabulary": [],
+ "_extra_vocabulary": "Public technical terms (algorithm and standard names such as Argon2) that the sheet and the platform imports do not cover. Owner-maintained. A name on the deny list is still refused."
+}
