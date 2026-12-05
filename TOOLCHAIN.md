@@ -23,12 +23,12 @@ the disk had been corrupting files, so local file hashes would not have been tru
 - `~/toolchain/android/{cmdline-tools/latest,platform-tools,build-tools/36.0.0,platforms/android-36.1,licenses}`
 - `GRADLE_USER_HOME` in `env.sh` is `/media/temp_storage/gradle-home-owner` (mode 700, owner only; never shared with
   `ckrunner`). The separated user's own Gradle home is `/media/temp_storage/strongbox-build/gradle-home`, set inside
-  `ck-run-gradle`. Both are on a separate disk (`/dev/sdb`, ext4, 8 GB or
-  more; the Gradle cache alone is about 1.6 GB) mounted at exactly `/media/temp_storage`. Layout: the mount point is
+  `ck-run-gradle`. Both are on a separate disk (`/dev/sdb`, ext4; 8 GB or
+  more is the target, the replacement disk is 5.9 GB, and the runner's Gradle cache alone is about 1.6 GB plus about 1.1 GB for the owner's) mounted at exactly `/media/temp_storage`. Layout: the mount point is
   `vboxuser:ckbuild` mode 755 (no group write: with group write, `ckrunner` could rename `gradle-home-owner` or `owner-build` and put its own in their place); `gradle-home` and `strongbox-build/{ck-run,ck-home,android-user,tmp,results,out}` are
   `ckbuild` group-writable with setgid; `strongbox-build` itself is `vboxuser:ckbuild` mode 3775 (setgid plus sticky, so `ckrunner` cannot delete or rename the root-owned `redirect-build.init.gradle` or anything else it does not own); the owner's own build outputs live in `/media/temp_storage/owner-build/{out,tmp,src}` (mode 700) and owner-run Gradle uses `~/toolchain/owner-build.init.gradle`, never `redirect-build.init.gradle`;
   `/media/temp_storage/cktools` is a symlink to `/opt/cktools` (the root-owned toolchain copy the `ck-run-gradle`
-  wrapper uses). The exact sudo steps are in `~/SESSION_HANDOFF_AGENT_BUILDING.md` section 2 and `sep/ckrunner/SETUP.md`.
+  wrapper uses). The exact sudo steps are in `~/SESSION_HANDOFF_AGENT_BUILDING.md` ("Rebuilding the build disk", section 7) and `sep/ckrunner/SETUP.md`.
   The runner's build area is `/media/temp_storage/strongbox-build`. On another machine, mount a disk there or edit
   those defaults (`env.sh`, `sb_*.sh`, `sep/runner/ck_run.py` via `CK_RUN_M`, `sep/verify_storage.py`). The Gradle
   cache is not backed up and is rebuilt on the first build.
