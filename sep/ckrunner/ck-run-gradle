@@ -31,7 +31,7 @@ export JAVA_HOME="$TOOLS/jdk" ANDROID_HOME="$TOOLS/android" GRADLE_USER_HOME="$B
 export PATH="$JAVA_HOME/bin:$TOOLS/gradle/gradle-9.3.1/bin:/usr/bin:/bin"
 export GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx2560m" TMPDIR="$BUILD/tmp"
 # ckrunner has no real home: give the Android plugin and Gradle writable directories on the build disk
-export HOME="$BUILD/ck-home" ANDROID_USER_HOME="$BUILD/android-user" ANDROID_SDK_HOME="$BUILD/android-user"
+export HOME="$BUILD/ck-home" ANDROID_USER_HOME="$BUILD/android-user"
 mkdir -p "$HOME" "$ANDROID_USER_HOME" 2>/dev/null || true
 cd "$SCRATCH"
 exec ./gradlew "${ARGS[@]}"
