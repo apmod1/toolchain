@@ -96,7 +96,8 @@ MU = TWS + "/ck-mutant"; MM = MU + "/app/src/main/java/com/example/Allowed.kt"
 for _f in ("MARKER.txt", "app/src/main/java/com/example/Allowed.kt", "app/build.gradle.kts", "TEST_NAMES.txt", "mutants/MUTANTS.json", "mutants/OTHER.json", "app/src/test/java/com/example/SecretTest.kt"): _mk(MU + "/" + _f)
 rd("ck-mutant", MM, "allow", "production file"); rd("ck-mutant", MU + "/app/build.gradle.kts", "allow", "build file"); rd("ck-mutant", MU + "/TEST_NAMES.txt", "allow", "TEST_NAMES.txt")
 rd("ck-mutant", MU + "/mutants/MUTANTS.json", "allow", "its own mutants file")
-rd("ck-mutant", MU + "/app/src/test/java/com/example/SecretTest.kt", "deny", "a test file, even if one were present"); rd("ck-mutant", MU + "/app/src/test", "deny", "the test folder")
+os.makedirs(MU + "/escape", exist_ok=True); os.symlink(T + TS + "/AllowedTest.kt", MU + "/escape/link_to_test.kt") if not os.path.lexists(MU + "/escape/link_to_test.kt") else None
+rd("ck-mutant", MU + "/app/src/test/java/com/example/SecretTest.kt", "deny", "a test file, even if one were present"); rd("ck-mutant", MU + "/escape/link_to_test.kt", "deny", "symlink inside the workspace pointing at a test file"); rd("ck-mutant", MU + "/app/src/test", "deny", "the test folder")
 rd("ck-mutant", T + TS + "/AllowedTest.kt", "deny", "the test role's workspace"); rd("ck-mutant", T + "/MARKER.txt", "deny", "another role's workspace")
 rd("ck-mutant", MU + "/../ck-test/MARKER.txt", "deny", "with '..'"); rd("ck-mutant", CWD + "/app/src/test/java/com/example/X.kt", "deny", "main checkout tests")
 rd("ck-test", MM, "deny", "ck-test reading the mutant workspace"); rd("ck-code", MM, "deny", "ck-code reading the mutant workspace")
@@ -109,6 +110,8 @@ wr("ck-mutant", "Write", MU + "/mutants/../app/build.gradle.kts", "deny", "with 
 wr("ck-mutant", "Write", MU + "/mutants", "deny", "the mutants folder itself")
 for tool in ("NotebookEdit", "Grep", "Glob", "Agent", "Skill", "ToolSearch", "SendMessage", "WebFetch"):
     case("ck-mutant tool %s" % tool, "deny", run("ck-mutant", tool, {"x": 1}))
+case("ck-mutant Grep aimed at a test folder", "deny", run("ck-mutant", "Grep", {"pattern": "x", "path": MU + "/app/src/test"}))
+case("ck-mutant Glob aimed at a test folder", "deny", run("ck-mutant", "Glob", {"pattern": "**/*.kt", "path": MU + "/app/src/test"}))
 case("ck-mutant NotebookEdit on MUTANTS.json (tool not granted)", "deny", run("ck-mutant", "NotebookEdit", {"notebook_path": MU + "/mutants/MUTANTS.json"}))
 case("ck-mutant SubagentHandback (report channel)", "allow", run("ck-mutant", "SubagentHandback", {"message": "report"}))
 sh("ck-mutant", RUN + " ck-mutant check", "allow"); sh("ck-mutant", RUN + " ck-mutant compile M01_a", "allow"); sh("ck-mutant", RUN + " ck-mutant compile " + "A" * 60, "allow")
@@ -118,7 +121,7 @@ sh("ck-mutant", RUN + " ck-mutant compile " + "A" * 61, "deny"); sh("ck-mutant",
 sh("ck-mutant", RUN + " ck-mutant test-all", "deny"); sh("ck-mutant", RUN + " ck-mutant test T", "deny"); sh("ck-mutant", RUN + " ck-mutant mutate", "deny")
 sh("ck-mutant", RUN + " ck-code compile", "deny"); sh("ck-mutant", RUN + " ck-test compile", "deny"); sh("ck-mutant", RUN + " ck-test test-all", "deny"); sh("ck-mutant", RUN + " check", "deny")
 sh("ck-mutant", RUN + " ck-mutant check; cat /etc/passwd", "deny"); sh("ck-mutant", RUN + " ck-mutant compile $HOME", "deny"); sh("ck-mutant", RUN + " ck-mutant compile M1|cat", "deny")
-sh("ck-mutant", "ls -la " + H, "deny"); sh("ck-mutant", "ls -la " + T, "deny"); sh("ck-mutant", "ls -la " + MU + "/app/src/test", "deny"); sh("ck-mutant", "cat " + MU + "/TEST_NAMES.txt", "deny"); sh("ck-mutant", "git status", "deny"); sh("ck-mutant", "", "deny")
+sh("ck-mutant", "ls -la " + H, "deny"); sh("ck-mutant", "ls -la " + T, "deny"); sh("ck-mutant", "ls -la " + MU + "/app/src/test", "deny"); sh("ck-mutant", "cat " + MU + "/TEST_NAMES.txt", "deny"); sh("ck-mutant", "cat " + T + TS + "/AllowedTest.kt", "deny"); sh("ck-mutant", "cat " + MU + "/app/src/test/java/com/example/SecretTest.kt", "deny"); sh("ck-mutant", "git status", "deny"); sh("ck-mutant", "", "deny")
 sh("ck-test", RUN + " ck-mutant check", "deny"); sh("ck-code", RUN + " ck-mutant compile M1", "deny"); sh("ck-test", RUN + " ck-mutant compile M1", "deny")
 # unknown or missing role, bad input
 for at in ("sepprobe", "general-purpose", "", "ck-test ", "CK-TEST", None): case("agent_type %r" % (at,), "deny", run(at, "Read", {"file_path": T + "/MARKER.txt"}))
