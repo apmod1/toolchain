@@ -121,7 +121,7 @@ class Context:
 
 class Result:
     def __init__(self):
-        self.problems, self.rules, self.observed, self.statements = [], [], [], {}
+        self.problems, self.rules, self.observed, self.code_only, self.statements = [], [], [], [], {}
 
 
 def validate(text, ctx):
@@ -168,6 +168,8 @@ def validate(text, ctx):
                 if why: P.append("%s: %s" % (rid, why))
             else:
                 P.append("%s: unknown citation '%s' (use <%s> <id>, SIG <class[.member]> or OBSERVED)" % (rid, c[:40], "|".join(ctx.docs)))
+        if kinds and all(k in ctx.docs and k != "SPEC" for k in kinds):
+            R.code_only.append(rid)   # grounded only in README / REVIEW / HISTORY: these describe the code or its history, not intent
         if "OBSERVED" in kinds:
             R.observed.append(rid)
             if len(kinds) > 1: P.append("%s: OBSERVED cannot be combined with another citation" % rid)

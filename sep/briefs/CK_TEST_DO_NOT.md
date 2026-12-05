@@ -30,9 +30,12 @@ REPORT, do not work around: for every denial, redaction, withheld message or ref
 then move on or stop. Say plainly when you could not verify something.
 
 READING THE SPEC FILE (spec/SPEC_FOR_AGENTS.md, if you were given one)
-Every rule carries a citation. A rule cited SPEC or SIG is grounded in the intended behaviour. A rule cited OBSERVED is only what the code
-does today: nobody has said it is RIGHT. A test whose only support is an OBSERVED rule can pass on a bug in the code. Use OBSERVED rules for
-context and for tests the owner asked for, and mark every such test in your report so the owner can decide whether it should exist.
+Every rule carries a citation. Only SPEC (the security specification) and SIG (the signature sheet) state INTENDED behaviour.
+A rule cited OBSERVED is only what the code does today: nobody has said it is RIGHT. The same goes for a rule whose only citations are REVIEW,
+HISTORY or README: those documents describe what the code does or did (the current review, the review record, the architecture overview), so
+such a rule is code-derived even though it has a citation. A test whose only support is an OBSERVED rule or such a rule can pass on a bug in the
+code. Use these rules for context and for tests the owner asked for, and mark every such test in your report, in the same list, so the owner can
+decide whether it should exist.
 
 END OF SESSION: DID I GET THIS WRONG? (do this before you report, every time)
 Go through each test you wrote or changed and answer, in your report, in one line each:
@@ -42,6 +45,6 @@ Go through each test you wrote or changed and answer, in your report, in one lin
 3. If the code's behaviour at this point were WRONG, would the test still be green? If yes, it is not evidence of anything. Say so.
 4. Does it assert something real (a value, an exception, a state), or only that the call returned? A test that cannot fail is a defect.
 5. Did a test pass at the first run? A test you never saw fail proves nothing: say so, and say whether you checked that it can fail.
-List separately: the tests resting only on OBSERVED rules, the tests you could not tie to any rule, and anything you suspect is a code bug
+List separately: the tests resting only on OBSERVED rules or on rules cited only to REVIEW, HISTORY or README, the tests you could not tie to any rule, and anything you suspect is a code bug
 instead of a test problem. Do not smooth this over; a short honest list of doubts is more useful to the owner than a clean report.
 

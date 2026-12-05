@@ -10,9 +10,12 @@ tests that pass on the code's bugs. The controls therefore aim at grounding, not
 ## Flow (owner review is mandatory)
 1. ck-spec writes spec/SPEC_FOR_AGENTS.md in its workspace (brief: briefs/CK_SPEC_DO_NOT.md, pasted unchanged).
 2. `sb_ws.py collect ck-spec` runs the gates (below). A rejected file gets a reason per problem and exit 1. An accepted file is copied to
-   collected/<run>/SPEC_FOR_AGENTS.md with review.txt (revision, sha256, rule count, the OBSERVED rules) and a REVIEW REQUIRED line.
+   collected/<run>/SPEC_FOR_AGENTS.md with review.txt (revision, sha256, rule count, the OBSERVED rules, the rules grounded only in README/REVIEW/HISTORY)
+   and a REVIEW REQUIRED line.
 3. THE OWNER READS THE FILE. Nothing goes further before that. (Claude's rule: show the file to the owner and wait; never inject on its own.)
-4. Only then: `sb_ws.py build ck-test --inject <file>=spec/SPEC_FOR_AGENTS.md --spec-approved <sha256 the owner reviewed>`. The hash must match
+4. Only then: `sb_ws.py build ck-test --rev <sha> --force --inject <file>=spec/SPEC_FOR_AGENTS.md --spec-approved <sha256 the owner reviewed> $(python3 sb_ws.py injected-args ck-test --except spec/SPEC_FOR_AGENTS.md)`.
+   The last part carries the injected signature sheet along: a `--force` build REFUSES to drop a previously injected file unless it is passed again or named
+   with `--drop-injected`. `regenerate_sheet.sh` does the same in the other direction (a new sheet, the approved spec carried forward with its hash). The hash must match
    the bytes read at inject time, so a file changed after review is refused. The gates run again at inject, and nothing on disk changes on a refusal.
    NOTE: the hash is a tamper check, not proof that anyone read the file. Collect prints it next to the command, so it can be copied. The real
    control is step 3: the file is shown to the owner, who says so, before anything is injected.

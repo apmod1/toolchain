@@ -124,6 +124,13 @@ for c, needle in (("README 99", "README 99"), ("REVIEW S1", "REVIEW S1"), ("HIST
     case("citation '%s' is refused (ids are scoped to their own document)" % c, "yes", "yes" if any(needle in p for p in cites(c)) else "no: %r" % cites(c))
 case("a configured document kind is read from the policy, not from code", "yes", "yes" if set(POLICY["documents"]) == {"SPEC", "README", "REVIEW", "HISTORY"} else "no: %r" % list(POLICY.get("documents", {})))
 
+# ---- rules grounded only in README / REVIEW / HISTORY describe the code or its history, not intent: the result lists them
+WK = v(swap("(cite: SPEC B1)", "(cite: README 2; REVIEW B1)"))
+case("rules citing only README/REVIEW/HISTORY are listed as code-derived", "yes", "yes" if WK.code_only == ["R03"] else "no: %r" % getattr(WK, "code_only", None))
+case("a rule with a SPEC or SIG citation is not listed (R01, R02) and neither is OBSERVED (it has its own list)", "yes", "yes" if "R01" not in WK.code_only and "R02" not in WK.code_only and "R04" not in WK.code_only else "no: %r" % WK.code_only)
+WK2 = v(swap("(cite: SPEC B1)", "(cite: README 2; SPEC S1)"))
+case("README plus SPEC is grounded (not listed)", "yes", "yes" if WK2.code_only == [] else "no: %r" % WK2.code_only)
+
 # ---- allow-list tokens (names the sheet, the platform imports or a finding id do not cover are refused)
 case("a name the sheet does not list is refused", "yes", bad(swap("Opening the vault returns one.", "Opening the vault calls unlistedHelperName and returns one."), "unlistedHelperName"))
 case("a platform type from the production imports is allowed", "yes", "yes" if not v(VALID).problems else "no")

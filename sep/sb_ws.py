@@ -162,6 +162,17 @@ def build(a):
             die("refused: the leak check or spec gate could not run for %s (%s); nothing was changed" % (rev[:12], why_not(e)))
         if bad:
             die("refused: injected file(s) failed the gate; nothing was changed: %s" % " / ".join("%s: %s" % (n, "; ".join(w)) for n, w in bad.items()))
+    mpath0 = os.path.join(MANIFESTS, a.role + ".json")
+    if a.force and os.path.exists(mpath0):   # --force must not silently drop a file injected earlier (the sheet, the approved spec)
+        prev = json.load(open(mpath0))
+        if os.path.realpath(prev.get("dest", "")) == dest:
+            prior, given, drop = set(prev.get("injected", {})), {rel for _, rel, _ in items}, set(a.drop_injected or [])
+            if drop - prior:
+                die("refused: --drop-injected names file(s) that were never injected into this workspace: %s" % ", ".join(sorted(drop - prior)))
+            lost = sorted(prior - given - drop)
+            if lost:
+                die("refused: --force would silently drop the injected file(s) %s; pass them again with --inject (`sb_ws.py injected-args %s` prints the arguments that carry them forward) or name them with --drop-injected"
+                    % (", ".join(lost), a.role))
     if os.path.isdir(dest) and os.listdir(dest):
         if not a.force:
             die("dest is not empty (use --force to empty it): %s" % dest)
@@ -283,6 +294,22 @@ def status(a):
     for rel in dele: print("  DELETED %s (never in the patch)" % rel)
 
 
+def injected_args(a):
+    """Prints, one token per line, the --inject (and --spec-approved) arguments that carry the injected files of the role's current workspace into the
+    next build: each file from the manifest's own copy, verified against the recorded hash. The spec file keeps the hash it was approved with."""
+    man = load_manifest(a.role); inj_dir = os.path.join(MANIFESTS, a.role + ".injected"); skip = set(a.except_ or [])
+    try: spec_rel = spec_gate.load_policy()["spec_rel"]
+    except spec_gate.GateError as e: die("refused: %s" % e)
+    out = []
+    for rel, h in sorted(man.get("injected", {}).items()):
+        if rel in skip: continue
+        cp = os.path.join(inj_dir, rel)
+        if not os.path.isfile(cp) or sha(open(cp, "rb").read()) != h: die("refused: the recorded copy of the injected file %s is missing or does not match the manifest" % rel)
+        out += ["--inject", "%s=%s" % (cp, rel)]
+        if rel == spec_rel: out += ["--spec-approved", h]
+    if out: print("\n".join(out))   # nothing to carry forward prints nothing (mapfile would turn a lone newline into an empty argument)
+
+
 def collect(a):
     man, ws, tmp, base, acc, rej, dele = classify(a.role)
     try:
@@ -305,6 +332,7 @@ def collect(a):
             h = sha(data); r = results[rel]; open(os.path.join(out, os.path.basename(rel)), "wb").write(data)
             review = ["REVIEW REQUIRED: the owner must read %s (sha256 %s) before it is injected into the test workspace; inject only with --spec-approved %s" % (os.path.join(out, os.path.basename(rel)), h, h),
                       "rules: %d (OBSERVED, i.e. supported only by the code: %d%s)" % (len(r.rules), len(r.observed), ": " + ", ".join(r.observed) if r.observed else "")]
+            if r.code_only: review.append("rules grounded only in README / REVIEW / HISTORY (they describe the code or its history, not intent): %s" % ", ".join(r.code_only))
             open(os.path.join(out, "review.txt"), "w").write("\n".join(["REVIEW REQUIRED", "file: %s" % rel, "revision: %s" % man["rev"], "sha256: %s" % h] + review) + "\n")
         json.dump({"role": a.role, "rev": man["rev"], "accepted": [x[:2] for x in acc], "rejected": rej, "deleted": dele}, open(os.path.join(out, "accepted.json"), "w"), indent=1)
         lines = ["role %s, revision %s, workspace %s" % (a.role, man["rev"], ws), "accepted %d, rejected %d, deleted %d" % (len(acc), len(rej), len(dele))]
@@ -327,11 +355,12 @@ def collect(a):
 
 def main():
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest="cmd", required=True)
-    b = sub.add_parser("build"); b.add_argument("role"); b.add_argument("--rev", default="origin/main"); b.add_argument("--dest"); b.add_argument("--force", action="store_true"); b.add_argument("--discard-uncollected", action="store_true", help="with --force: also delete files the manifest does not know"); b.add_argument("--modify", action="append", default=[], help="existing test file (app/src/test/...) the agent may read and modify; repeatable"); b.add_argument("--inject", action="append"); b.add_argument("--spec-approved", default=None, help="sha256 of the spec file the owner reviewed (required to inject spec/SPEC_FOR_AGENTS.md into ck-test)")
+    b = sub.add_parser("build"); b.add_argument("role"); b.add_argument("--rev", default="origin/main"); b.add_argument("--dest"); b.add_argument("--force", action="store_true"); b.add_argument("--discard-uncollected", action="store_true", help="with --force: also delete files the manifest does not know"); b.add_argument("--modify", action="append", default=[], help="existing test file (app/src/test/...) the agent may read and modify; repeatable"); b.add_argument("--inject", action="append"); b.add_argument("--drop-injected", action="append", default=[], help="REL of a previously injected file that this --force build deliberately drops"); b.add_argument("--spec-approved", default=None, help="sha256 of the spec file the owner reviewed (required to inject spec/SPEC_FOR_AGENTS.md into ck-test)")
+    ia = sub.add_parser("injected-args"); ia.add_argument("role"); ia.add_argument("--except", dest="except_", action="append", default=[])
     s = sub.add_parser("status"); s.add_argument("role")
     c = sub.add_parser("collect"); c.add_argument("role"); c.add_argument("--check-against")
     a = ap.parse_args()
-    {"build": build, "status": status, "collect": collect}[a.cmd](a)
+    {"build": build, "status": status, "collect": collect, "injected-args": injected_args}[a.cmd](a)
 
 
 if __name__ == "__main__":

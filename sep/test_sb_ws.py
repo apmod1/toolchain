@@ -453,4 +453,49 @@ NOREAD = mkrepo(GD + "/noread", BASE_NAMES, review_name=None); NOREAD = sh("git"
 p = sh(sys.executable, TOOL, "build", "ck-spec", "--rev", NOREAD, "--dest", GD + "/wnoread/ck-spec", env=genv(GD + "/noread", GD + "/mnoread"))
 case("C4: a configured document that is missing at the revision refuses the ck-spec build (fail closed)", "refused", "refused" if p.returncode != 0 and "REVIEW" in (p.stderr + p.stdout) and "spec_policy" in (p.stderr + p.stdout) else "ACCEPTED/no hint")
 
+
+# --- --force must not silently drop a previously injected file (the sheet or the approved spec), and the carry-forward helper
+import shlex
+MD = GD + "/mdrop"; DD = GD + "/wdrop/ck-test"; n1 = lin("n1.md", CLEAN)
+gtool(REPO, MD, "build", "ck-test", "--rev", REV, "--dest", DD, "--inject", clean_f + "=SIGNATURES.md")
+HD, MBD = tree(DD), open(MD + "/ck-test.json").read()
+p = gtool(REPO, MD, "build", "ck-test", "--rev", REV, "--dest", DD, "--force", "--inject", n1 + "=NOTES.md")
+case("D1: --force with a different inject REFUSES instead of silently dropping the injected sheet", "refused",
+     "refused" if p.returncode != 0 and "SIGNATURES.md" in (p.stderr + p.stdout) and "--drop-injected" in (p.stderr + p.stdout) else "ACCEPTED/no hint: " + (p.stderr + p.stdout)[-160:])
+case("D1: ... and touches nothing", "same", "same" if tree(DD) == HD and open(MD + "/ck-test.json").read() == MBD else "CHANGED")
+p = gtool(REPO, MD, "build", "ck-test", "--rev", REV, "--dest", DD, "--force", "--inject", n1 + "=NOTES.md", "--inject", clean_f + "=SIGNATURES.md")
+mm = json.load(open(MD + "/ck-test.json"))
+case("D2: one build carrying both injects keeps both, each with its manifest hash", "yes",
+     "yes" if p.returncode == 0 and has(DD, "NOTES.md") and has(DD, "SIGNATURES.md") and mm["injected"].get("NOTES.md") == sha_b(CLEAN.encode()) and mm["injected"].get("SIGNATURES.md") == sha_b(CLEAN.encode()) else "no: " + (p.stderr + p.stdout)[-160:])
+p = gtool(REPO, MD, "build", "ck-test", "--rev", REV, "--dest", DD, "--force", "--inject", n1 + "=NOTES.md", "--drop-injected", "SIGNATURES.md")
+case("D3: --drop-injected makes the drop explicit: the sheet is gone, the notes are there", "yes", "yes" if p.returncode == 0 and has(DD, "NOTES.md") and not has(DD, "SIGNATURES.md") else "no: " + (p.stderr + p.stdout)[-160:])
+HD, MBD = tree(DD), open(MD + "/ck-test.json").read()
+p = gtool(REPO, MD, "build", "ck-test", "--rev", REV, "--dest", DD, "--force", "--inject", n1 + "=NOTES.md", "--drop-injected", "TYPO.md")
+case("D3: --drop-injected naming a file that was never injected is refused (typo guard), nothing touched", "refused", "refused" if p.returncode != 0 and tree(DD) == HD and open(MD + "/ck-test.json").read() == MBD else "ACCEPTED/CHANGED")
+p = gtool(REPO, MD, "build", "ck-test", "--rev", REV, "--dest", GD + "/wdrop2/ck-test", "--force", "--inject", clean_f + "=OTHER.md")   # the old manifest injected NOTES.md: applied to this workspace the guard would wrongly refuse
+case("D4: a build into a DIFFERENT, empty workspace is not affected by the old manifest's injects", "accepted", "accepted" if p.returncode == 0 else "REFUSED")
+# injected-args: carries the current injects (and the approved spec hash) into the next build
+MA = GD + "/marg"; DA = GD + "/warg/ck-test"
+gtool(REPO, MA, "build", "ck-test", "--rev", REV, "--dest", DA, "--inject", clean_f + "=SIGNATURES.md", "--inject", spec_f + "=" + SPEC_REL, "--spec-approved", APPR)
+q = gtool(REPO, MA, "injected-args", "ck-test"); args = shlex.split(q.stdout)
+case("D5: injected-args lists every injected file from the manifest's own copy, and the approved spec hash", "yes",
+     "yes" if q.returncode == 0 and ("--inject" in args and MA + "/ck-test.injected/" + SPEC_REL + "=" + SPEC_REL in args and MA + "/ck-test.injected/SIGNATURES.md=SIGNATURES.md" in args and ("--spec-approved" in args and args[args.index("--spec-approved") + 1] == APPR)) else "no: rc=%s %r" % (q.returncode, q.stdout[:200]))
+q2 = gtool(REPO, MA, "injected-args", "ck-test", "--except", "SIGNATURES.md"); a2 = shlex.split(q2.stdout)
+case("D5: --except leaves out the file that is being replaced", "yes", "yes" if q2.returncode == 0 and not any("SIGNATURES.md" in x for x in a2) and any(SPEC_REL in x for x in a2) else "no: %r" % q2.stdout[:200])
+new_sheet = lin("new_sheet.md", "# CipherKey observable signature sheet\n\n## com.example.Vault\n")
+p = gtool(REPO, MA, "build", "ck-test", "--rev", REV, "--dest", DA, "--force", "--inject", new_sheet + "=SIGNATURES.md", *a2)
+case("D5: a new sheet plus the carried-forward approved spec: both present, the spec bytes unchanged", "yes",
+     "yes" if p.returncode == 0 and open(DA + "/SIGNATURES.md").read() == open(new_sheet).read() and open(DA + "/" + SPEC_REL).read() == VALID_SPEC else "no: " + (p.stderr + p.stdout)[-200:])
+cp_ = MA + "/ck-test.injected/" + SPEC_REL; orig_ = open(cp_).read(); open(cp_, "w").write(orig_ + "tampered\n")
+q4 = gtool(REPO, MA, "injected-args", "ck-test"); open(cp_, "w").write(orig_)
+case("D7: a carried copy that no longer matches the manifest hash is refused, not passed on", "refused", "refused" if q4.returncode != 0 and "does not match" in (q4.stderr + q4.stdout) and q4.stdout == "" else "ACCEPTED: rc=%s %r" % (q4.returncode, q4.stdout[:120]))
+q3 = gtool(REPO, MA, "injected-args", "ck-test", "--except", "SIGNATURES.md", "--except", SPEC_REL)
+case("D6: nothing to carry forward prints NOTHING (a lone newline would become an empty argument in the shell script)", "yes", "yes" if q3.returncode == 0 and q3.stdout == "" else "no: %r" % q3.stdout)
+# the review packet also lists rules grounded only in README / REVIEW / HISTORY (they describe the code or its history, not intent)
+p, rep, d = spec_collect(CITE_SPEC, "w1"); rv = open(d + "/review.txt").read() if d and os.path.exists(d + "/review.txt") else ""
+case("W1: review.txt lists the rules whose only citations are REVIEW / HISTORY / README (R04, R05), next to the OBSERVED rules", "yes",
+     "yes" if "R04" in rv and "R05" in rv and "REVIEW" in rv and "not intent" in rv and "R03" in rv else "no: %r" % rv[-400:])
+p, rep, d = spec_collect(VALID_SPEC, "w2"); rv = open(d + "/review.txt").read()
+case("W1: a spec with SPEC or SIG citations lists no such rules", "yes", "yes" if "grounded only in" not in rv else "no: %r" % rv[-300:])
+
 print("TOTAL passed %d / %d" % (sum(res), len(res))); shutil.rmtree(TMP, ignore_errors=True); sys.exit(0 if all(res) else 1)
