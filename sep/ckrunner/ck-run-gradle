@@ -14,7 +14,7 @@ while [ $# -gt 0 ]; do
   a="$1"; shift
   case "$a" in
     :app:testDebugUnitTest|:app:compileDebugUnitTestKotlin|:app:compileDebugKotlin) ok_task=1; ARGS+=("$a");;
-    --no-build-cache|--no-daemon|--console=plain) ARGS+=("$a");;
+    --no-build-cache|--no-daemon|--console=plain|--stacktrace) ARGS+=("$a");;
     --tests)
       p="${1:-}"; shift || true
       [[ "$p" =~ ^\*\.[A-Za-z0-9]{1,80}$ ]] || { echo "refused: bad --tests pattern" >&2; exit 2; }
