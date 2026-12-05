@@ -11,3 +11,9 @@ build/
 gradle-home/
 __pycache__/
 *.pyc
+
+# production source copies, logs and run output (never commit)
+/sep/leakcheck/src/
+sep/role_hook.log
+sep/runs/
+*.injected/

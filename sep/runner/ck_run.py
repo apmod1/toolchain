@@ -117,10 +117,16 @@ def test_basenames(ws):
     return {f for _, _, fs in os.walk(os.path.join(ws, "app/src/test")) for f in fs}
 
 
-def filter_results(resdir, ws, guard, ref):
+def production_basenames(rev):
+    """Basenames of every production source file at rev. A test file with one of these names must never make a frame look like a test frame."""
+    out = sb_ws.git("ls-tree", "-r", "--name-only", rev, "--", "app/src/main").decode("utf-8", "replace")
+    return {os.path.basename(p) for p in out.splitlines() if p}
+
+
+def filter_results(resdir, ws, guard, ref, prod_names):
     """guard = (allow, allow_fqn, deny, work) for the exact revision, or None when the lists could not be built: then no
     message or cause text is shown at all. Frames are kept only for test files (unchanged)."""
-    names = test_basenames(ws); lines, run, failed, skipped, dropped = [], 0, 0, 0, 0
+    names = test_basenames(ws) - prod_names; lines, run, failed, skipped, dropped = [], 0, 0, 0, 0
     for f in sorted(glob.glob(os.path.join(resdir, "TEST-*.xml"))):
         for tc in ET.parse(f).getroot().iter("testcase"):
             run += 1
@@ -297,7 +303,7 @@ def main():
                     guard = guard + (work,)
                 except Exception as e:                  # any failure, not only GuardError: fail closed, never crash with messages
                     guard = None; out.append("  (redaction lists unavailable: %s; messages withheld)" % type(e).__name__)
-                lines, run, failed, skipped, dropped = filter_results(os.path.join(rundir, "results"), ws, guard, runid)
+                lines, run, failed, skipped, dropped = filter_results(os.path.join(rundir, "results"), ws, guard, runid, production_basenames(man["rev"]))
             finally:
                 shutil.rmtree(work, ignore_errors=True)
             out.append("TESTS: run %d, failed %d, skipped %d" % (run, failed, skipped))
