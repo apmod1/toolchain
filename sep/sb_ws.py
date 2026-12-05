@@ -101,6 +101,17 @@ def build(a):
     if os.path.isdir(dest) and os.listdir(dest):
         if not a.force:
             die("dest is not empty (use --force to empty it): %s" % dest)
+        # --force must not destroy uncollected agent work: refuse if anything is in the workspace that the manifest does not know
+        known = set()
+        try:
+            prev = json.load(open(os.path.join(MANIFESTS, a.role + ".json")))
+            known = set(prev.get("files", {})) | set(prev.get("injected", {}))
+        except (OSError, ValueError):
+            pass
+        unknown = sorted(k for k in walk(dest) if k not in known)
+        if unknown and not a.discard_uncollected:
+            die("refused: %d file(s) in %s are not in the manifest (uncollected work?): %s; collect them first or pass --discard-uncollected"
+                % (len(unknown), dest, ", ".join(unknown[:5])))
         for n in os.listdir(dest):
             p = os.path.join(dest, n)
             shutil.rmtree(p) if os.path.isdir(p) and not os.path.islink(p) else os.remove(p)
@@ -240,7 +251,7 @@ def collect(a):
 
 def main():
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest="cmd", required=True)
-    b = sub.add_parser("build"); b.add_argument("role"); b.add_argument("--rev", default="origin/main"); b.add_argument("--dest"); b.add_argument("--force", action="store_true"); b.add_argument("--modify", action="append", default=[], help="existing test file (app/src/test/...) the agent may read and modify; repeatable"); b.add_argument("--inject", action="append")
+    b = sub.add_parser("build"); b.add_argument("role"); b.add_argument("--rev", default="origin/main"); b.add_argument("--dest"); b.add_argument("--force", action="store_true"); b.add_argument("--discard-uncollected", action="store_true", help="with --force: also delete files the manifest does not know"); b.add_argument("--modify", action="append", default=[], help="existing test file (app/src/test/...) the agent may read and modify; repeatable"); b.add_argument("--inject", action="append")
     s = sub.add_parser("status"); s.add_argument("role")
     c = sub.add_parser("collect"); c.add_argument("role"); c.add_argument("--check-against")
     a = ap.parse_args()
