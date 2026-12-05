@@ -79,8 +79,9 @@ def prepare_tree(role, ws, rev, accepted, tmp):
             p = os.path.join(root, f)
             if not os.path.islink(p): os.chmod(p, os.stat(p).st_mode | 0o060)   # group rw
     if role in ("ck-code", "ck-mutant"): shutil.rmtree(os.path.join(scratch, "app/src/test"), ignore_errors=True)
-    for kind, rel, _ in accepted:
-        dst = os.path.join(scratch, rel); os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copyfile(os.path.join(ws, rel), dst)
+    for kind, rel, _ in accepted:   # the bytes that passed classify, not a second read of the workspace
+        dst = os.path.join(scratch, rel); os.makedirs(os.path.dirname(dst), exist_ok=True)
+        with open(dst, "wb") as fh: fh.write(sb_ws.checked_bytes(ws, rel))
     return scratch
 
 
@@ -100,8 +101,7 @@ def run_build(role, cmd, cls, scratch, runid):
     script = script_for(role, cmd, cls, scratch)
     try:
         p = subprocess.run(script, capture_output=True, text=True, env=env, timeout=TIMEOUT)
-        rc = p.returncode
-        m = re.search(r"exit=(\d+)", p.stdout); rc = int(m.group(1)) if m else rc
+        rc = p.returncode                      # the script exits with the build's own status; its stdout is never parsed for it
     except subprocess.TimeoutExpired:
         rc = 124
     name = os.path.basename(scratch)

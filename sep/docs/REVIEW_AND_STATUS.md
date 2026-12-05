@@ -145,15 +145,19 @@ Letters are from the owner-facing review table. "Advisor #" is the advisor's num
 | H | `--force` could delete uncollected agent work | 3 | **Closed.** Refuses unknown files unless `--discard-uncollected`. |
 | I | Truncation before redaction leaks fragments | 9 | **Closed.** Redaction first, then truncation. Test added. |
 | J | Test names printed unredacted | 4 | **Closed.** The `[...]` suffix is redacted like a message. Test added. |
-| K | Hygiene (see list below) | 10 | **Partly closed.** Open items listed below. |
+| K | Hygiene (see list below) | 10 | **Closed in the repo 2026-12-05;** one step needs the owner (install `roles.json` without the dormant role). |
 | L | Repo visibility and tracked production copies | 2 | **Closed.** Repo is private. 43 production source copies untracked. |
 
-**K, the open hygiene items:**
-- Dormant `ckvar-spec-bash` role still in `roles.json`. Remove it.
-- Leak-check tests create temp folders inside the repo (`sep/leakcheck`), not under `/tmp`.
-- Build lock `/tmp/sb_build.lock` is in a world-writable folder.
-- Exit status is parsed from script stdout in `ck_run.py`.
-- Time-of-check versus time-of-use gap between workspace classification and copy (not reproduced).
+**K, the hygiene items (2026-12-05; `test_repo_hygiene.py` pins most of them):**
+- Done: tracked noise. `sep/hook.log`, `sep/role_flags.log` and the 4 files of `sep/runs/` (offline-test run logs from the first commit, 16 KB) were tracked although `.gitignore` listed them; they are untracked now (the local files stay) and the ignore list covers all three. A test fails if any tracked file matches an ignore rule. They stay in the git history of the private repo; no history rewrite was done.
+- Done: `built_at` in the manifests held the revision's commit time. It is now `rev_committed_at` (writer and the four stored manifests).
+- Done: the leak-check tests no longer create temp folders inside the repo (`dir=HERE` removed); a test fails if a suite does.
+- Done: the build lock moved from `/tmp/sb_build.lock` to `sb_lock.sh`, shared by the three build scripts: an owner-only folder (`$XDG_RUNTIME_DIR`, else `~/.cache`), opened for append, refused if the folder is not mine or is a symlink, or the lock file is a symlink (in `/tmp` a planted symlink made `exec 9>` truncate its target).
+- Done: the exit status is the build script's process exit code (all three scripts end with `exit $rc`); `ck_run.py` no longer parses `exit=N` from stdout (a compile message containing `exit=7` used to become the status, and a script exiting 1 with `exit=0` as its last line counted as a success).
+- Done: the check-to-use gap. `classify` keeps the bytes that passed its checks and the patch, the runner's overlay and the spec gate use those bytes, never a second read of the workspace (it was reproduced for real with a file swapped after classify, on both the collect and the runner side).
+- Done in the repo, needs the owner: the dormant `ckvar-spec-bash` role is removed from `build_role_setup.py`, `make_variants.sh`, `check_role_log.py`, the hook tests and the procedure doc. `roles.json` (root-owned) still has it until the owner installs the proposed file; `test_role_hook_offline.py` fails on it until then.
+- Accepted, not changed: the leak-gate work folder in `sb_ws.py` is a mode-700 `mkdtemp` in the system temp folder (the runner's guard folder is on the build disk). Equivalent protection; consistency only.
+- Noted: `build_role_setup.py` still describes the OLD role design and writes `roles.json`. It cannot clobber the hardened file (root-owned), but running it as root or after a reinstall would. It should be deleted or rewritten to the current design; not done here.
 
 **Advisor suggestions not in the table above:**
 - **5 (runner test fixture too small):** the fixture can't build redaction lists, so the success path is never tested offline. Open. Enlarge the fixture to at least 20 public and 20 private names, and assert one redacted name and one kept public name.

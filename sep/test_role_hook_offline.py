@@ -70,7 +70,7 @@ wr("ck-test", "Write", "relative/New.kt", "deny", "relative path"); wr("ck-test"
 for tool in ("NotebookEdit", "Grep", "Glob", "Agent", "Skill", "ToolSearch", "SendMessage", "mcp__claude_ai_Exa__web_fetch_exa", "WebFetch", "Task", ""):
     case("ck-test tool %s" % (tool or "(empty)"), "deny", run("ck-test", tool, {"x": 1}))
 # the report channel is allowed for every role, and only for known roles
-for r in ("ck-test", "ck-code", "ck-spec", "ckvar-spec-bash"): case("%s SubagentHandback (report channel)" % r, "allow", run(r, "SubagentHandback", {"message": "report"}))
+for r in ("ck-test", "ck-code", "ck-spec"): case("%s SubagentHandback (report channel)" % r, "allow", run(r, "SubagentHandback", {"message": "report"}))
 case("unknown role SubagentHandback", "deny", run("other", "SubagentHandback", {"message": "report"}))
 case("missing agent_type SubagentHandback", "deny", run(None, "SubagentHandback", {"message": "report"}))
 # tool not granted but otherwise valid input: only the "tool not in role" check can stop these
@@ -110,7 +110,8 @@ for _tool in ("Write", "Edit"):
         wr("ck-spec", _tool, _path, "deny", "read only: %s" % _what)
 wr("ck-spec", "Write", S + "/spec/SPEC_FOR_AGENTS.md", "allow"); wr("ck-spec", "Edit", S + "/spec/SPEC_FOR_AGENTS.md", "allow")
 wr("ck-spec", "Write", S + "/spec/OTHER.md", "deny", "other file in spec/"); wr("ck-spec", "Write", S + "/app/src/main/java/com/example/Allowed.kt", "deny", "production file")
-sh("ck-spec", "ls -la " + S, "deny"); case("ckvar-spec-bash Bash (tool granted in frontmatter only)", "deny", run("ckvar-spec-bash", "Bash", {"command": "ls -la " + S}))
+sh("ck-spec", "ls -la " + S, "deny")
+case("roles.json has no dormant role (every role has an agent file and a use)", "yes", "yes" if sorted(REAL["roles"]) == ["ck-code", "ck-mutant", "ck-spec", "ck-test"] else "no: %r" % sorted(REAL["roles"]))
 # ck-mutant (workspace: production, build files, TEST_NAMES.txt; writes only mutants/MUTANTS.json)
 MU = TWS + "/ck-mutant"; MM = MU + "/app/src/main/java/com/example/Allowed.kt"
 for _f in ("MARKER.txt", "app/src/main/java/com/example/Allowed.kt", "app/build.gradle.kts", "TEST_NAMES.txt", "mutants/MUTANTS.json", "mutants/OTHER.json", "app/src/test/java/com/example/SecretTest.kt"): _mk(MU + "/" + _f)

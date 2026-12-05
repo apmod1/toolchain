@@ -1,7 +1,7 @@
 {
  "role": "ck-mutant",
  "rev": "747ed8f8357431e645f80166f4da08d3f7336568",
- "built_at": "2026-12-04T23:05:24Z",
+ "rev_committed_at": "2026-12-04T23:05:24Z",
  "dest": "/home/vboxuser/agent-ws/ck-mutant",
  "archive_paths": [
   "app/src/main",

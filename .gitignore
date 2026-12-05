@@ -15,5 +15,7 @@ __pycache__/
 # production source copies, logs and run output (never commit)
 /sep/leakcheck/src/
 sep/role_hook.log
+sep/role_flags.log
+sep/hook.log
 sep/runs/
 *.injected/

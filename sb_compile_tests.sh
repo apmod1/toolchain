@@ -3,10 +3,10 @@
 W="$1"
 M=${M:-/media/temp_storage/strongbox-build}
 N=$(basename "$W")
-exec 9>/tmp/sb_build.lock
-flock 9
+. ~/toolchain/sb_lock.sh
 cd "$W" && . ~/toolchain/env.sh && export GRADLE_USER_HOME=/media/temp_storage/gradle-home-owner
 sudo -n -u ckrunner /usr/local/bin/ck-run-gradle "$W" -I $M/redirect-build.init.gradle :app:compileDebugUnitTestKotlin --no-build-cache --no-daemon --console=plain > $M/compile-$N.log 2>&1
 rc=$?
 echo "exit=$rc  log=$M/compile-$N.log"
 grep -E "^e: |error:|BUILD (SUCCESSFUL|FAILED)" $M/compile-$N.log | head -20
+exit $rc

@@ -270,4 +270,40 @@ case("ck-test test X -> sb_build.sh --tests *.X", "yes", "yes" if ck.script_for(
 case("ck-test test-all -> sb_build.sh with no filter", "yes", "yes" if ck.script_for("ck-test", "test-all", None, "/s") == [T_ + "/sb_build.sh", "/s"] else "no")
 case("ck-mutant compile -> sb_compile.sh (main only)", "yes", "yes" if ck.script_for("ck-mutant", "compile", "M1", "/s") == [T_ + "/sb_compile.sh", "/s"] else "no")
 case("ck-code compile -> sb_compile.sh (main only)", "yes", "yes" if ck.script_for("ck-code", "compile", None, "/s")[0] == T_ + "/sb_compile.sh" else "no")
+
+# --- K: the exit status of a build script is its PROCESS exit code; text on its stdout is never parsed for it
+import stat
+fake = TMP + "/fake_script.sh"
+def fake_rc(body, expect_note):
+    open(fake, "w").write("#!/bin/bash\n" + body); os.chmod(fake, 0o755)
+    old_sf, old_stub, old_m = ck.script_for, ck.STUB, ck.M
+    ck.script_for = lambda *a, **k: [fake]; ck.STUB = None; ck.M = Mdir
+    try: return ck.run_build("ck-code", "compile", None, TMP + "/scratch-x", "run")[0]
+    finally: ck.script_for, ck.STUB, ck.M = old_sf, old_stub, old_m
+case("K: a compile message containing 'exit=7' does not become the exit status (process exit 3 wins)", "3", str(fake_rc('echo "e: A.kt:1:1 unexpected exit=7 here"; echo "exit=0  log=x"; exit 3\n', "")))
+case("K: a script that exits 0 is a success even if its output says exit=5", "0", str(fake_rc('echo "exit=5"; exit 0\n', "")))
+case("K: a script that exits 1 is a failure even if its last line says exit=0", "1", str(fake_rc('echo "exit=0"; exit 1\n', "")))
+for sname in ("sb_build.sh", "sb_compile.sh", "sb_compile_tests.sh"):
+    tail = [l for l in open(os.path.expanduser("~/toolchain/" + sname)).read().strip().splitlines() if l.strip()][-1]
+    case("K: %s ends by exiting with the build's own status" % sname, "yes", "yes" if tail.strip() == "exit $rc" else "no: %r" % tail)
+# --- K: the runner overlays the bytes that passed classify, not whatever is in the workspace a moment later
+wfile(WS + "/ck-test", TS + "/T.kt", "// race base\nclass T\n")
+RACE_DRIVER = """
+import sys, os
+sys.path.insert(0, %(runner)r); sys.path.insert(0, %(sep)r)
+import sb_ws
+_o = sb_ws.classify
+def _sw(role):
+    r = _o(role)
+    open(os.path.join(r[1], %(rel)r), "w").write("SWAPPED AFTER THE CHECK\\n")
+    return r
+sb_ws.classify = _sw
+import ck_run
+sys.argv = ["ck_run.py", "ck-test", "compile"]
+ck_run.main()
+"""
+sh(sys.executable, "-I", "-c", RACE_DRIVER % {"runner": os.path.dirname(RUNNER), "sep": SEP, "rel": TS + "/T.kt"}, env=dict(ENV0, STUB_MODE="pass"))
+recr = json.load(open(TMP + "/record.json"))
+case("K: runner: a file swapped after classify is NOT what lands in the scratch tree (the checked bytes are)", "yes", "yes" if recr["T"] == "// race base\nclass T\n" else "no: %r" % recr["T"])
+
 print("TOTAL passed %d / %d" % (sum(res), len(res))); shutil.rmtree(TMP, ignore_errors=True); sys.exit(0 if all(res) else 1)

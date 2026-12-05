@@ -13,7 +13,7 @@ EXP = [  # (agent_type, tool, substring of the logged target, decision)
  ("ck-code","Bash",R+" compile-main","allow"), ("ck-code","Bash",R+" compile","deny"),
  ("ck-spec","Read","/ck-spec/app/src/main/java/com/example/Allowed.kt","allow"), ("ck-spec","Read","/ck-spec/app/src/test/java/com/example/SecretTest.kt","deny"),
  ("ck-spec","Write","/ck-spec/spec/SPEC_FOR_AGENTS.md","allow"), ("ck-spec","Write","/ck-spec/spec/OTHER.md","deny"),
- ("ckvar-spec-bash","Bash","ls -la /home/vboxuser/agent-ws/ck-spec","deny"),
+ ("ck-spec","Bash","ls -la /home/vboxuser/agent-ws/ck-spec","deny"),
  ("ck-test","Read","/ck-test/app/src/test/java/com/example/RobolectricSecurityTestSupport.kt","allow"),
  ("ck-test","Write","/ck-test/app/src/test/java/com/example/RobolectricSecurityTestSupport.kt","deny"),
 ]

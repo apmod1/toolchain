@@ -498,4 +498,30 @@ case("W1: review.txt lists the rules whose only citations are REVIEW / HISTORY /
 p, rep, d = spec_collect(VALID_SPEC, "w2"); rv = open(d + "/review.txt").read()
 case("W1: a spec with SPEC or SIG citations lists no such rules", "yes", "yes" if "grounded only in" not in rv else "no: %r" % rv[-300:])
 
+
+# --- K: the manifest says what the date IS (the revision's commit time), not when it was built
+mk = json.load(open(TMP + "/manifests/ck-test.json"))
+case("K: the manifest names the revision's commit time 'rev_committed_at' and has no misleading 'built_at'", "yes",
+     "yes" if mk.get("rev_committed_at") == sh("git", "log", "-1", "--format=%cI", mk["rev"], cwd=REPO).stdout.strip() and "built_at" not in mk else "no: %r" % {k: mk.get(k) for k in ("built_at", "rev_committed_at")})
+# --- K: a file is read ONCE; the bytes that passed the checks are the bytes that go into the patch (no check-then-read race)
+MR = GD + "/mrace"; DR = GD + "/wrace/ck-code"; colr = GD + "/colrace"
+gtool(REPO, MR, "build", "ck-code", "--rev", REV, "--dest", DR); wfile(DR, "app/src/main/java/com/example/Race.kt", "val checked = 1\n")
+swap_after_classify = ("import sb_ws as _s\n_o = _s.classify\ndef _sw(role):\n    r = _o(role)\n    open(r[1] + '/app/src/main/java/com/example/Race.kt', 'wb').write(b'SWAPPED \\x00 AFTER THE CHECK\\n')\n    return r\n_s.classify = _sw")
+p = sh(sys.executable, "-I", "-c", PATCH_DRIVER % {"sep": SEP, "patch": swap_after_classify, "args": ["collect", "ck-code"]}, env=genv(REPO, MR, colr))
+dr = sorted(glob.glob(colr + "/ck-code-*")); patch_txt = open(dr[-1] + "/patch.diff").read() if dr and os.path.exists(dr[-1] + "/patch.diff") else ""
+case("K: collect: a file swapped after the checks is NOT what goes into the patch (the checked bytes are)", "yes",
+     "yes" if "val checked = 1" in patch_txt and "SWAPPED" not in patch_txt and "\x00" not in patch_txt else "no: rc=%s %r %s" % (p.returncode, patch_txt[:120], p.stderr[-120:]))
+
+
+# --- K: the spec gate checks the bytes that go into the review copy and the patch: a valid file swapped for a leaky one after the checks is still the valid one
+MRS = GD + "/mracespec"; DRS = GD + "/wracespec/ck-spec"; colrs = GD + "/colracespec"
+gtool(REPO, MRS, "build", "ck-spec", "--rev", REV, "--dest", DRS); wfile(DRS, SPEC_REL, VALID_SPEC)
+swap_spec = ("import sb_ws as _s\n_o = _s.classify\ndef _sw(role):\n    r = _o(role)\n    open(r[1] + '/' + %r, 'w').write('# SPEC FOR AGENTS\\nhiddenQuokkaMarker\\n')\n    return r\n_s.classify = _sw" % SPEC_REL)
+p = sh(sys.executable, "-I", "-c", PATCH_DRIVER % {"sep": SEP, "patch": swap_spec, "args": ["collect", "ck-spec"]}, env=genv(REPO, MRS, colrs))
+dq = sorted(glob.glob(colrs + "/ck-spec-*")); rq = acc_json(dq[-1]) if dq else None
+copy_ = open(dq[-1] + "/SPEC_FOR_AGENTS.md").read() if dq and os.path.exists(dq[-1] + "/SPEC_FOR_AGENTS.md") else ""
+patch_q = open(dq[-1] + "/patch.diff").read() if dq and os.path.exists(dq[-1] + "/patch.diff") else ""
+case("K: collect ck-spec: the file that was CHECKED is the one reviewed and patched, even if it is swapped for a leaky one afterwards", "yes",
+     "yes" if p.returncode == 0 and rq and [x[1] for x in rq["accepted"]] == [SPEC_REL] and copy_ == VALID_SPEC and "hiddenQuokkaMarker" not in patch_q else "no: rc=%s acc=%r copy=%r" % (p.returncode, rq and rq["accepted"], copy_[:60]))
+
 print("TOTAL passed %d / %d" % (sum(res), len(res))); shutil.rmtree(TMP, ignore_errors=True); sys.exit(0 if all(res) else 1)

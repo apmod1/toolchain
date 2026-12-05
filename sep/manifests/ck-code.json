@@ -1,7 +1,7 @@
 {
  "role": "ck-code",
  "rev": "747ed8f8357431e645f80166f4da08d3f7336568",
- "built_at": "2026-12-04T01:33:43Z",
+ "rev_committed_at": "2026-12-04T01:33:43Z",
  "dest": "/home/vboxuser/agent-ws/ck-code",
  "archive_paths": [
   "app/src/main",

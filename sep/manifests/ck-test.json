@@ -1,7 +1,7 @@
 {
  "role": "ck-test",
  "rev": "747ed8f8357431e645f80166f4da08d3f7336568",
- "built_at": "2026-12-03T14:28:12-08:00",
+ "rev_committed_at": "2026-12-03T14:28:12-08:00",
  "dest": "/home/vboxuser/agent-ws/ck-test",
  "archive_paths": [
   "app/src/test",

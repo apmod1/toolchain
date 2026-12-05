@@ -88,7 +88,7 @@ def git(repo, *args):
 class Base(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="leakcheck_test_", dir=HERE)
+        cls.tmp = tempfile.mkdtemp(prefix="leakcheck_test_")
         repo = os.path.join(cls.tmp, "repo")
         d = os.path.join(repo, "app", "src", "main", "java", "com", "example", "fx")
         os.makedirs(d)
@@ -291,7 +291,7 @@ MUTANTS = [
 
 
 def mutation_check():
-    tmp = tempfile.mkdtemp(prefix="leakcheck_mut_", dir=HERE)
+    tmp = tempfile.mkdtemp(prefix="leakcheck_mut_")
     bad = 0
     try:
         for label, which, old, new in MUTANTS:

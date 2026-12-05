@@ -208,7 +208,7 @@ def build(a):
         modifying.add(rel)
     os.makedirs(MANIFESTS, mode=0o700, exist_ok=True)
     mpath = os.path.join(MANIFESTS, a.role + ".json")
-    json.dump({"role": a.role, "rev": rev, "built_at": git("log", "-1", "--format=%cI", rev).decode().strip(), "dest": dest,   # the commit time, not the clock: same revision -> same manifest
+    json.dump({"role": a.role, "rev": rev, "rev_committed_at": git("log", "-1", "--format=%cI", rev).decode().strip(), "dest": dest,   # the commit time, not the clock: same revision -> same manifest
                "archive_paths": used, "files": files, "injected": injected, "modifying": sorted(modifying)}, open(mpath, "w"), indent=1)
     if injected:
         inj_dir = mpath[:-5] + ".injected"; shutil.rmtree(inj_dir, ignore_errors=True)
@@ -246,9 +246,18 @@ def within(rel, roots):
     return any(rel == x or rel.startswith(x + os.sep) for x in roots)
 
 
+CHECKED = {}   # (workspace, rel) -> the bytes that passed classify's checks. The patch and the overlay use THESE bytes, never a second read of the workspace.
+
+
+def checked_bytes(ws, rel):
+    try: return CHECKED[(ws, rel)]
+    except KeyError: raise RuntimeError("no checked bytes for %s (classify did not accept it)" % rel)
+
+
 def classify(role):
     r = load_role(role); man = load_manifest(role); ws = man["dest"]
     wr, dn, dw = rel_roots(r, "write_roots"), rel_roots(r, "deny"), rel_roots(r, "deny_write")
+    for k in [k for k in CHECKED if k[0] == ws]: del CHECKED[k]
     tmp = tempfile.mkdtemp(prefix="sbws_base_")
     try:
         base = baseline(man, tmp); cur = walk(ws)
@@ -267,6 +276,7 @@ def classify(role):
                 else:
                     try: data.decode("utf-8")
                     except UnicodeDecodeError: why = "not valid UTF-8"
+                    if why is None: CHECKED[(ws, rel)] = data
             (rejected if why else accepted).append((kind, rel, why))
         return man, ws, tmp, base, accepted, rejected, deleted
     except BaseException:
@@ -276,7 +286,7 @@ def classify(role):
 def make_patch(ws, tmp, base, accepted):
     out = []
     for kind, rel, _ in accepted:
-        new = open(os.path.join(ws, rel), encoding="utf-8").read().splitlines(keepends=True)
+        new = checked_bytes(ws, rel).decode("utf-8").splitlines(keepends=True)
         old = open(os.path.join(tmp, rel), encoding="utf-8", errors="replace").read().splitlines(keepends=True) if kind == "modified" else []
         out.append("diff --git a/%s b/%s\n" % (rel, rel))
         if kind == "added": out.append("new file mode 100644\n")
@@ -317,7 +327,7 @@ def collect(a):
         if a.role in LEAK_GATED_COLLECT and acc:   # fail closed: if the lists or the context cannot be built, every accepted file is rejected
             try:
                 spec_rel = spec_gate.load_policy()["spec_rel"]
-                raw = {rel: open(os.path.join(ws, rel), "rb").read() for _, rel, _ in acc}
+                raw = {rel: checked_bytes(ws, rel) for _, rel, _ in acc}
                 bad, results = gate([(rel, rel, raw[rel].decode("utf-8")) for rel in raw], man["rev"], spec_rel)
                 spec_data = {rel: raw[rel] for rel in raw if rel == spec_rel and rel not in bad}
             except Exception as e:

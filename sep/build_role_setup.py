@@ -68,6 +68,5 @@ cfg["roles"]["ck-mutant"] = {"workspace": mu, "archive_paths": ["app/src/main"] 
                              "deny": [mu + "/app/src/test"],
                              "bash_forms": [[RUN, "ck-mutant", "check"], [RUN, "ck-mutant", "compile", {"re": "[A-Za-z0-9_]{1,60}"}],
                                             ["ls", "-la", {"path_in": "read_roots"}]]}
-cfg["roles"]["ckvar-spec-bash"] = json.loads(json.dumps(cfg["roles"]["ck-spec"]))   # disposable variant for the matcher test
 json.dump(cfg, open(SEP + "/roles.json", "w"), indent=1)
 print("workspaces and roles.json written; roles:", sorted(cfg["roles"]))
