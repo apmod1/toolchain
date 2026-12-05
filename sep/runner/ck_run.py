@@ -65,6 +65,7 @@ def prepare_tree(role, ws, rev, accepted, tmp):
     import grp
     try: gid = grp.getgrnam("ckbuild").gr_gid
     except KeyError: gid = -1                              # no ckbuild group on this machine: leave the group alone
+    if gid not in os.getgroups(): gid = -1                 # not a member in this process (log-in pending): cannot chown; the separate-user build will then fail visibly
     for root, dirs, files in os.walk(scratch):           # ckrunner (group ckbuild) builds here: the tree must be group-writable
         for name in dirs + files + [""]:
             p = os.path.join(root, name)
@@ -148,7 +149,11 @@ def filter_results(resdir, ws, guard, ref, prod_names):
             if sk is not None: skipped += 1
             if bad is None: continue
             failed += 1
-            msg = (bad.get("message") or "").replace("\n", " ")[:400]
+            msg = (bad.get("message") or "").replace("\n", " ")
+            def clean_name(name):
+                if "[" not in name: return name
+                head, _, rest = name.partition("[")
+                return head + "[" + clean(rest.rstrip("]"))[:200] + "]"
             def clean(text):
                 if guard is None: return "message withheld (redaction lists unavailable)"
                 allow, allow_fqn, deny, work = guard
@@ -156,7 +161,7 @@ def filter_results(resdir, ws, guard, ref, prod_names):
                 if withheld or (out and redact.leak_hit(out, work)):
                     return "message withheld (ref %s#%d)" % (ref, failed)
                 return out
-            lines.append("FAIL %s > %s: %s" % (tc.get("classname", "").split(".")[-1], tc.get("name"), clean(msg)))
+            lines.append("FAIL %s > %s: %s" % (tc.get("classname", "").split(".")[-1], clean_name(tc.get("name") or ""), clean(msg)[:400]))
             causes = 0
             for l in (bad.text or "").splitlines():
                 s = l.strip()
@@ -165,7 +170,7 @@ def filter_results(resdir, ws, guard, ref, prod_names):
                     if m and m.group(1) in names: lines.append("    at %s:%s" % (m.group(1), m.group(2)))
                     else: dropped += 1                  # a frame in any file the agent cannot see, or without file info
                 elif s.startswith("Caused by:") and causes < 3:
-                    causes += 1; lines.append("    Caused by: " + clean(s[len("Caused by:"):].strip()[:300]))
+                    causes += 1; lines.append("    Caused by: " + clean(s[len("Caused by:"):].strip())[:300])
     return lines, run, failed, skipped, dropped
 
 

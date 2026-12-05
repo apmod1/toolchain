@@ -20,6 +20,18 @@ try:
     text = "\n".join(lines)
     case("production file name is not a frame name (no SecureVaultRepository.kt:267 printed)", "SecureVaultRepository.kt:267" not in text)
     case("genuine test frame is still printed (T.kt:9)", "at T.kt:9" in text)
+    # test names: the parameter suffix is redacted like a message
+    R2 = T + "/res2"; os.makedirs(R2, exist_ok=True)
+    open(R2 + "/TEST-y.xml", "w").write('<testsuite name="com.example.T" tests="1" failures="1"><testcase name="t[Row(failedAttempts=3)]" classname="com.example.T"><failure message="boom">x</failure></testcase></testsuite>')
+    guard = ({"x"}, set(), {"failedAttempts"}, T)
+    out = "\n".join(ns["filter_results"](R2, T + "/ws", guard, "ref", prod)[0])
+    case("test name suffix with a private field name is redacted", "failedAttempts" not in out and "[Row(" in out)
+    # truncation happens after redaction: no fragment of a private name survives a cut
+    R3 = T + "/res3"; os.makedirs(R3, exist_ok=True)
+    msg = "a" * 396 + " sodiumFactory"
+    open(R3 + "/TEST-z.xml", "w").write('<testsuite name="com.example.T" tests="1" failures="1"><testcase name="u" classname="com.example.T"><failure message="%s">x</failure></testcase></testsuite>' % msg)
+    out = "\n".join(ns["filter_results"](R3, T + "/ws", ({"x"}, set(), {"sodiumFactory"}, T), "ref", prod)[0])
+    case("a cut message leaks no fragment of a denied name", "sod" not in out.replace("sodium", "") and "sodiumFactory" not in out)
 finally:
     shutil.rmtree(T, ignore_errors=True)
 print("TOTAL passed %d / %d" % (sum(res), len(res)))
