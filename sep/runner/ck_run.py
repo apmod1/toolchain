@@ -62,6 +62,20 @@ def prepare_tree(role, ws, rev, accepted, tmp):
     os.chmod(scratch, 0o770)            # the ckbuild group (ckrunner runs the Gradle tests) must read and write it
     top = [n for n in sb_ws.git("ls-tree", "--name-only", rev).decode().split("\n") if n]
     sb_ws.archive_into(rev, top, scratch)               # the whole revision, no .git
+    import grp
+    try: gid = grp.getgrnam("ckbuild").gr_gid
+    except KeyError: gid = -1                              # no ckbuild group on this machine: leave the group alone
+    for root, dirs, files in os.walk(scratch):           # ckrunner (group ckbuild) builds here: the tree must be group-writable
+        for name in dirs + files + [""]:
+            p = os.path.join(root, name)
+            if not os.path.islink(p) and os.path.exists(p): os.chown(p, -1, gid)
+        for d in dirs + [""]:
+            p = os.path.join(root, d)
+            if os.path.isdir(p) and not os.path.islink(p):
+                os.chmod(p, (os.stat(p).st_mode | 0o2070) & 0o7777)   # group rwx, setgid so new entries join ckbuild
+        for f in files:
+            p = os.path.join(root, f)
+            if not os.path.islink(p): os.chmod(p, os.stat(p).st_mode | 0o060)   # group rw
     if role in ("ck-code", "ck-mutant"): shutil.rmtree(os.path.join(scratch, "app/src/test"), ignore_errors=True)
     for kind, rel, _ in accepted:
         dst = os.path.join(scratch, rel); os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copyfile(os.path.join(ws, rel), dst)

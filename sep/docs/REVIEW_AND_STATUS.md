@@ -1,0 +1,96 @@
+# Advisor's full answer on the review, and current status
+Written 2026-12-05. The advisor's review leg was asked to review the separation tooling (hook, runner, redaction,
+sheet, leak check, workspaces, tests). Its answer, in full:
+
+## Advisor review (full text)
+
+**High: check these first**
+
+1. A test file named after a production file reveals production frames. filter_results keeps a frame when its basename is
+   in test_basenames(ws), and the agent controls those names. If it writes app/src/test/.../SecureVaultRepository.kt,
+   frames like (SecureVaultRepository.kt:267) would print as at SecureVaultRepository.kt:267, a production line number that
+   the spec forbids. Reproduce it offline with a test_ck_run.py stub case. Likely fix: reject, at classification time, any
+   test file whose basename matches a production file at the manifest revision.
+2. Repo visibility is still unverified, and the stakes are high. Run git -C ~/toolchain ls-files sep/leakcheck/src | wc -l.
+   If that copy of production source is tracked, then it, forbidden.json and the sheet are all on GitHub. If the repo is
+   public, tell the user before anything else.
+
+**Medium**
+
+3. regenerate_sheet.sh uses --force. That rebuild wipes any test the agent has written but not yet collected. Propose a
+   guard that refuses to run when the workspace differs from its manifest.
+4. Test names are printed without redaction. With JUnit4 @Parameters(name="{0}") the test name includes the parameter's
+   toString(), and a Kotlin data class's toString() includes private constructor properties. Reproduce with a stub testcase
+   named t[Row(failedAttempts=3)]. Fix: redact only the [...] suffix.
+5. The 184/184 runner suite hides a coverage gap. The fixture is too small to build redaction lists, so every stub run fails
+   closed, and the path where redaction succeeds inside filter_results is never tested offline. The EXTRA_DENY merge has no
+   test that can fail. Fix: enlarge the fixture to at least 20 public and 20 private names, then assert one redacted name and
+   one kept public name.
+6. Two generator fixes have no tests: the internal-supertype hiding (declared_public) and the rule that counts public
+   constructor parameters as public. Neither has a fixture case or a mutant. Also, the gen_forbidden branch ignores
+   constructor visibility, so parameters of a private constructor(...) would become public. Check production for any:
+   grep -rnE '(private|internal|protected) constructor' ~/CipherKey1/app/src/main.
+7. verify_storage.py cannot be trusted as a gate. The marker scan always fails on transcripts, and regenerate_sheet.sh
+   ignores the exit code and prints only lines 3-5, so a durability failure (lines 1-2) would never be shown. Make the scan
+   skip .jsonl files, add the ck-mutant workspace, and let the script fail on a real error.
+
+**Low**
+
+8. Compile diagnostics go only through mask(), not redact(). Check whether any Kotlin diagnostic (overload candidate lists,
+   abstract-member messages) can echo a non-public name the agent did not type itself.
+9. Truncation happens before redaction ([:400], [:300]). A cut can turn sodiumFactory into sodium. Redact first, then truncate.
+10. Repo hygiene: sep/role_hook.log is tracked and changes on every hook call; sep/runs/ and *.injected/ should be
+    gitignored; built_at now holds the commit time, so its name is misleading.
+11. Durability: the ck-*.md agent definitions and the memory files exist only on the suspect disk. agent-separation-draft.md
+    still lists the real Gradle acceptance run as open. Propose committing the agent definitions to the toolchain repo and
+    updating the memory notes.
+12. Disclose the changed tests: three expectations were changed (two in test_ck_run.py, one in test_sigsheet.py). The user
+    has a rule against fitting tests to code; list each one with its justification for sign-off.
+
+Report shape: one deduplicated table with the columns finding, severity, source (you, GP or advisor), reproduced yes/no,
+proposed fix. Lead with item 2 if the repo is public, and with item 1 otherwise.
+
+Also earlier in the same session, on the deny list and the mutant refusal (condensed):
+- Fail-closed on a real run is good enough; don't force it. The one hole (a non-GuardError exception crashing the runner)
+  is cheap to wrap.
+- Revision mismatch cannot happen with the current design; optional one-line SHA assert.
+- The mutant refusal is correct. Keep the agent's own rule; prove the hook layer offline instead.
+- Deny-list coverage is low severity; measure it; put any extra denies in the runner-only set, not forbidden.json.
+- Bare private exception class: a real code gap, low risk today; fix with a test and a mutant.
+
+## Status (as of this file)
+
+Done and pushed earlier:
+- Frame leak (review item 1) fixed in runner (production file names never count as test frames); test_frames.py 2/2.
+- Production source copies untracked and gitignored (review item 2 / the leakcheck/src copies, plus hook log, runs/, injected).
+- Redaction: EXTRA_DENY FAILED and prefs (runner-only); live probe confirmed. Residual risk for short/plain-word private
+  names accepted as low severity and recorded in RUNNER_PROCEDURE.md.
+- Deterministic signature sheet: built_at and sheet date come from the commit; regenerate_sheet.sh added.
+- Hook tests for ck-mutant: symlink, Bash cat, Grep/Glob aimed at test folder added (suite was 203, now more).
+
+In progress (this turn), NOT committed yet:
+- Part A (done by the owner): role_hook.py and roles.json made root-owned, read-only to the agent user.
+- Test read rules (item 2 of the owner's request): ck-spec is restricted to app/src/test only (archive, read root, deny of
+  app/src/main). ck-test: existing test files are hidden from reads unless listed in the manifest "modifying" list
+  (role hook: hidden_reads / modify_manifest). A directory listing of the hidden test folder is denied too (it would reveal
+  hidden names). sb_ws.py build gained --modify (repeatable, app/src/test only, must exist).
+  Offline hook suite: 205/205. Rebuilt ck-spec (68 files, test-only) and ck-test (69 files); storage check passes.
+- Part B (owner to run sep/ckrunner/SETUP.md): separate user ckrunner for Gradle test JVMs, toolchain copied to
+  /media/temp_storage/cktools, wrapper /usr/local/bin/ck-run-gradle (root-owned), sudoers entry for vboxuser.
+  Scratch trees are now created group-readable (ck_run.py chmod 0770); test_ck_run 184/184.
+  NOT yet done: switching sb_build.sh / sb_compile*.sh to run Gradle through the wrapper. That waits for the owner to
+  confirm SETUP.md is complete, then needs a real build run to verify.
+
+Still open from the review (not yet fixed):
+- Items 3 (--force guard in regenerate_sheet.sh), 4 (test names redaction), 5 (runner fixture coverage), 6 (generator tests),
+  7 (verify_storage gate), 8-11 (diagnostics, truncation order, hygiene, durability).
+- General-purpose review findings that are design decisions: spec agent reads (now test-only, done), test agent reads
+  (hidden, done), test JVM sandbox (Part B, in progress), digit-encoded output passing redaction, compile diagnostics
+  without allow/deny redaction, spec injection path without a leak gate.
+
+Changed test expectations (for sign-off, review item 12):
+- test_ck_run.py: "failing test name shown, message withheld (fail closed, lists too small)" (was: message verbatim).
+- test_ck_run.py: "cause message withheld too (fail closed)" (was: cause message kept).
+- test_sigsheet.py: constructor line now omits the private property store (was: listed it; the old expectation encoded the bug).
+- test_role_hook_offline.py: ck-spec production read now expects deny; ck-spec test read expects allow; ck-test ls of its
+  test folder now expects deny. These follow the new read rules you asked for.

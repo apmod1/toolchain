@@ -7,7 +7,7 @@ REV="${1:-}"
 [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "usage: $0 <full 40-hex commit SHA>" >&2; exit 2; }
 SEP="$(cd "$(dirname "$0")" && pwd)"
 GIT_DIR="${SEP_GIT_DIR:-$HOME/CipherKey1/.git}"
-WORK="$(mktemp -d "$HOME/claude-salvage/sheet-regen.XXXX")"
+WORK="$(mktemp -d /tmp/sheet-regen.XXXX)"   # temporary only; nothing here is kept
 trap 'rm -rf "$WORK"' EXIT
 
 echo "1. generate the sheet for $REV"
@@ -24,8 +24,7 @@ python3 -I "$SEP/leakcheck/leakcheck.py" --forbidden "$WORK/forbidden.json" "$WO
 # leakcheck exits 1 on any hit; with set -e the script stops here
 
 echo "4. re-inject into the ck-test workspace (rebuilds it from the revision, --force)"
-cp "$WORK/SIGNATURES.md" "$HOME/claude-salvage/sheet-inject-$REV.md"
-python3 -I "$SEP/sb_ws.py" build ck-test --rev "$REV" --inject "$HOME/claude-salvage/sheet-inject-$REV.md=SIGNATURES.md" --force | tail -1
+python3 -I "$SEP/sb_ws.py" build ck-test --rev "$REV" --inject "$WORK/SIGNATURES.md=SIGNATURES.md" --force | tail -1
 chmod 444 "$HOME/agent-ws/ck-test/SIGNATURES.md"
 
 echo "5. storage check"

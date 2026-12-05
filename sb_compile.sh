@@ -6,7 +6,7 @@ N=$(basename "$W")
 exec 9>/tmp/sb_build.lock
 flock 9
 cd "$W" && . ~/toolchain/env.sh && export GRADLE_USER_HOME=/media/temp_storage/gradle-home
-./gradlew -I $M/redirect-build.init.gradle :app:compileDebugKotlin --no-build-cache --no-daemon --console=plain > $M/compile-$N.log 2>&1
+sudo -n -u ckrunner /usr/local/bin/ck-run-gradle "$W" -I $M/redirect-build.init.gradle :app:compileDebugKotlin --no-build-cache --no-daemon --console=plain > $M/compile-$N.log 2>&1
 rc=$?
 echo "exit=$rc  log=$M/compile-$N.log"
 grep -E "^e: |error:|BUILD (SUCCESSFUL|FAILED)" $M/compile-$N.log | head -20
