@@ -1,0 +1,11 @@
+// Used only for the OWNER's direct ./gradlew runs (the sb*_mutate.py drivers): ./gradlew -I ~/toolchain/owner-build.init.gradle ...
+// Same purpose as redirect-build.init.gradle, but every path is owner-only (/media/temp_storage/owner-build, mode 700, created by vboxuser).
+// ckrunner can neither write the build outputs this run trusts nor plant files in the test JVMs' java.io.tmpdir (lazysodium loads native code from there).
+// Never point an owner-run build at /media/temp_storage/strongbox-build/{out,tmp}: ckrunner can write those.
+// This file lives in the owner's home so ckrunner cannot read or swap it. The directories must exist (the drivers create them with install -d -m 700).
+allprojects {
+    layout.buildDirectory.set(new File("/media/temp_storage/owner-build/out", project.path == ":" ? "root" : project.path.substring(1).replace(':', '_')))
+    tasks.withType(org.gradle.api.tasks.testing.Test).configureEach {
+        systemProperty 'java.io.tmpdir', '/media/temp_storage/owner-build/tmp'
+    }
+}

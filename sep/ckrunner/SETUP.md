@@ -17,6 +17,9 @@ Goal: the test code Gradle runs cannot read ~/CipherKey1, ~/toolchain/sep, the a
    (The runner's Gradle home is strongbox-build/gradle-home. Do NOT share a Gradle home with the owner: the owner's own
    runs use /media/temp_storage/gradle-home-owner, mode 700, created by vboxuser.)
    sudo chgrp -R ckbuild /media/temp_storage/strongbox-build
+   sudo chown vboxuser:ckbuild /media/temp_storage/strongbox-build && sudo chmod 3775 /media/temp_storage/strongbox-build
+   # sticky bit + owner vboxuser: ckrunner can create entries but cannot delete or rename the root-owned init script or anything it does not own
+   chmod 755 /media/temp_storage     # NOT group-writable: otherwise ckrunner could swap gradle-home-owner / owner-build for its own
    sudo chmod -R g+rwX /media/temp_storage/strongbox-build
    sudo find /media/temp_storage/strongbox-build -type d -exec chmod g+s {} +
 

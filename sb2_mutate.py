@@ -25,7 +25,7 @@ res=[]
 try:
   for name,src in muts.items():
     open(F,"w").write(src)
-    cmd=f'cd {W} && . ~/toolchain/env.sh && export GRADLE_USER_HOME=/media/temp_storage/gradle-home-owner && rm -rf /tmp/resource-loader* /media/temp_storage/strongbox-build/out/app/test-results; ./gradlew -I /media/temp_storage/strongbox-build/redirect-build.init.gradle :app:testDebugUnitTest --tests com.example.ProtectionMetadataOnDeleteTest --no-build-cache --no-daemon'
+    cmd=f'cd {W} && . ~/toolchain/env.sh && export GRADLE_USER_HOME=/media/temp_storage/gradle-home-owner && install -d -m 700 /media/temp_storage/owner-build /media/temp_storage/owner-build/out /media/temp_storage/owner-build/tmp && rm -rf /tmp/resource-loader* /media/temp_storage/owner-build/out/app/test-results; ./gradlew -I $HOME/toolchain/owner-build.init.gradle :app:testDebugUnitTest --tests com.example.ProtectionMetadataOnDeleteTest --no-build-cache --no-daemon'
     p=subprocess.run(["bash","-c",cmd],capture_output=True,text=True)
     out=p.stdout+p.stderr
     open(f"{S}/{name}.log","w").write(out)

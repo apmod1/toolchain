@@ -1,7 +1,7 @@
 import hashlib, os, re, subprocess, sys, json, glob
 import xml.etree.ElementTree as ET
 W = os.environ.get("W", "/home/vboxuser/CipherKey1-sb-mut")
-M = "/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build"
+M = "/media/temp_storage/strongbox-build"
 F = W + "/app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt"
 OUT = "/home/vboxuser/toolchain/sb_next_pr/work/mut"
 CLASSES = "ReadOnlyKeyInspectionTest AdoptionAfterFailedCommitTest KeyInspectionConcurrencyTest DiscardNeverForConfiguredVaultTest RateLimitLastStepGuardTest UnadoptedWrappingKeyTest ProtectionMetadataOnDeleteTest ProtectionStatusCommitFailureTest KeyProtectionTruthfulnessTest VaultCreationKeyPolicyTest HardwareVaultSealerContractTest StatusCommitFailureViewsTest".split()

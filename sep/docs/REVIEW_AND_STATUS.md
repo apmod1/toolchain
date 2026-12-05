@@ -106,11 +106,19 @@ the repo, `sep/` or the owner's home folder.
 - Test code running as `ckrunner` can read production internals through the scratch sources, and can reach private
   names by reflection (see `ZzPrivateNameProbeTest`). Part B does not stop that: the tests need the classes.
 - Item A1, closed 2026-12-05 (option a): the owner's Gradle home is `/media/temp_storage/gradle-home-owner`, mode 700,
-  set in `env.sh` and the `sb_*` scripts. `ckrunner` uses only `strongbox-build/gradle-home` (set in `ck-run-gradle`),
-  so it can no longer plant an init script or cache entry that runs as the owner. Residual: the shared
-  `strongbox-build/out` directory is still writable by `ckrunner`, so an owner-run Gradle build that uses
-  `redirect-build.init.gradle` would trust outputs `ckrunner` could have changed. Run owner builds without `-I`, or
-  through `ck-run-gradle`. The old `/media/temp_storage/gradle-home` is unused and can be removed with sudo.
+  set in `env.sh` (and the `sb*_mutate.py` drivers). `ckrunner` uses only `strongbox-build/gradle-home` (set inside
+  `ck-run-gradle`). The `GRADLE_USER_HOME` exports in `sb_build.sh` and `sb_compile*.sh` do nothing: those scripts run
+  Gradle through `sudo -u ckrunner`, which resets the environment.
+- Owner-run build outputs, closed 2026-12-05: owner-run Gradle (the `sb*_mutate.py` drivers) uses
+  `~/toolchain/owner-build.init.gradle`, which redirects `out` and the test JVMs' `java.io.tmpdir` (lazysodium loads
+  native code from there) to `/media/temp_storage/owner-build/{out,tmp}`, mode 700. `redirect-build.init.gradle` and
+  `strongbox-build/{out,tmp}` stay for `ckrunner` runs only (the wrapper requires that exact `-I` path).
+- Parent directories (found by advisor review 2026-12-05): unlinking or renaming an entry needs only write permission on
+  its parent, so a group-writable parent defeats the owner-only modes below it. Required modes: `/media/temp_storage`
+  755, `strongbox-build` `vboxuser:ckbuild` 3775 (setgid and sticky). Without them `ckrunner` could swap the owner's
+  directories or the root-owned `redirect-build.init.gradle` (so A2 is not closed until the sticky bit is set).
+  Remaining weaker spot: subdirectories such as `ck-run/` are not sticky, so `ckrunner` can delete or rename another
+  run's scratch tree. That affects run integrity, not the owner's builds.
 - `redirect-build.init.gradle` is group-writable by `ckbuild`, so one run's test code can change later runs. Fix:
   root-owned, mode 644.
 - Digit-encoded output (review item D): accepted as a limitation under this threat model. It matters only if the test

@@ -4,7 +4,7 @@ import hashlib, os, re, subprocess
 # The "flag removed" mutant is the unchanged code before the fix (5 of the 6 new tests failed there).
 # Set M to the mount point of the build disk (the init script and test results live there).
 W = os.environ.get("W", "/home/vboxuser/CipherKey1-sb-next")
-M = os.environ.get("M", "/run/media/vboxuser/c7421b78-f98c-4980-b5e3-8d02f79bcc88/strongbox-build")
+M = os.environ.get("M", "/media/temp_storage/strongbox-build")
 F = W + "/app/src/main/java/com/example/crypto/StrongBoxKeyStoreManager.kt"
 S = "/home/vboxuser/toolchain/sb12_results"
 os.makedirs(S, exist_ok=True)
@@ -26,10 +26,11 @@ try:
     for name, src in muts.items():
         assert src != orig, name
         open(F, "w").write(src)
-        cmd = ("cd %s && . ~/toolchain/env.sh && export GRADLE_USER_HOME=$HOME/toolchain/gradle-home && "
-               "rm -rf /tmp/resource-loader* %s/out/app/test-results; "
-               "./gradlew -I %s/redirect-build.init.gradle :app:testDebugUnitTest "
-               "--tests com.example.RateLimitAliasCollisionTest --no-build-cache --no-daemon --console=plain") % (W, M, M)
+        cmd = ("cd %s && . ~/toolchain/env.sh && export GRADLE_USER_HOME=/media/temp_storage/gradle-home-owner && "
+               "install -d -m 700 /media/temp_storage/owner-build /media/temp_storage/owner-build/out /media/temp_storage/owner-build/tmp && "
+               "rm -rf /tmp/resource-loader* /media/temp_storage/owner-build/out/app/test-results; "
+               "./gradlew -I $HOME/toolchain/owner-build.init.gradle :app:testDebugUnitTest "
+               "--tests com.example.RateLimitAliasCollisionTest --no-build-cache --no-daemon --console=plain") % (W,)
         p = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True)
         out = p.stdout + p.stderr
         open("%s/%s.log" % (S, name), "w").write(out)
