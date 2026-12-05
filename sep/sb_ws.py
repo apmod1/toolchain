@@ -18,6 +18,8 @@ collect: compares the workspace with a baseline rebuilt from git (not from the w
          was rejected.
 CipherKey only: GIT_DIR and the protected checkouts below are fixed for this project."""
 import sys, os, json, hashlib, subprocess, tarfile, io, tempfile, shutil, datetime, difflib, argparse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/runner")
+import redact
 
 SEP = os.path.dirname(os.path.abspath(__file__))
 ROLES = os.environ.get("SEP_ROLES", SEP + "/roles.json")
@@ -27,6 +29,8 @@ COLLECTED = os.environ.get("SEP_COLLECTED", SEP + "/collected")
 AGENT_WS = os.path.realpath(os.path.expanduser("~/agent-ws"))
 PROTECTED = [os.path.realpath(p) for p in ("/home/vboxuser/CipherKey1", "/home/vboxuser/CipherKey1-tests")]
 MAX_BYTES = 1024 * 1024
+LEAK_GATED_INJECT = ("ck-test",)    # roles whose --inject files must pass the leak check (the test side must never see private names)
+LEAK_GATED_COLLECT = ("ck-spec",)   # roles whose collected files must pass it too (the spec file is what gets injected into ck-test)
 
 
 def die(msg, code=2):
@@ -90,6 +94,17 @@ def archive_into(rev, pathspecs, dest):
     return existing
 
 
+def leak_hits(items, rev):
+    """items: [(name, text)]. Names whose text hits the forbidden list generated for rev. Raises if the list cannot be built or leakcheck
+    cannot run: callers must treat that as a refusal, never as 0 hits."""
+    work = tempfile.mkdtemp(prefix="sbws_leak_")   # mode 700
+    try:
+        redact.build_lists(rev, GIT_DIR, work)
+        return [n for n, t in items if redact.leak_hit(t, work)]
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def build(a):
     r = load_role(a.role)
     dest = os.path.realpath(a.dest or r["workspace"])
@@ -97,7 +112,26 @@ def build(a):
         die("dest lies inside a protected checkout: %s" % dest)
     if not (os.environ.get("SEP_WS_ANY_DEST") == "1" or dest.startswith(AGENT_WS + os.sep)):
         die("dest must lie under %s: %s" % (AGENT_WS, dest))
-    rev = git("rev-parse", "--verify", a.rev + "^{commit}").decode().strip()
+    rev = git("rev-parse", "--verify", a.rev + "^{commit}").decode().strip()   # resolved once: archive, leak lists and manifest all use this SHA
+    items = []   # (src, rel, bytes): every source is read once; those bytes are checked, written and hashed
+    for item in a.inject or []:
+        src, _, rel = item.partition("=")
+        if not rel or rel.startswith("/") or ".." in rel.split("/"):
+            die("bad --inject %r (use SRC=RELATIVE_PATH)" % item)
+        if os.path.islink(src) or not os.path.isfile(src):
+            die("inject source must be a regular file: %s" % src)
+        items.append((src, rel, open(src, "rb").read()))
+    if items and a.role in LEAK_GATED_INJECT:   # before anything on disk changes; all items or none
+        texts = []
+        for src, rel, data in items:
+            try: texts.append((src, data.decode("utf-8")))
+            except UnicodeDecodeError: die("refused: %s is not valid UTF-8 (a file injected into %s must be text)" % (src, a.role))
+        try:
+            bad = leak_hits(texts, rev)
+        except Exception as e:
+            die("refused: the leak check could not run for %s (%s); nothing was changed" % (rev[:12], type(e).__name__))
+        if bad:
+            die("refused: leak check hit in injected file(s) %s; nothing was changed" % ", ".join(bad))
     if os.path.isdir(dest) and os.listdir(dest):
         if not a.force:
             die("dest is not empty (use --force to empty it): %s" % dest)
@@ -118,14 +152,9 @@ def build(a):
     os.makedirs(dest, exist_ok=True)
     used = archive_into(rev, r["archive_paths"], dest)
     injected = {}
-    for item in a.inject or []:
-        src, _, rel = item.partition("=")
-        if not rel or rel.startswith("/") or ".." in rel.split("/"):
-            die("bad --inject %r (use SRC=RELATIVE_PATH)" % item)
-        if os.path.islink(src) or not os.path.isfile(src):
-            die("inject source must be a regular file: %s" % src)
+    for src, rel, data in items:
         os.makedirs(os.path.dirname(os.path.join(dest, rel)), exist_ok=True)
-        shutil.copyfile(src, os.path.join(dest, rel)); injected[rel] = sha(open(src, "rb").read())
+        open(os.path.join(dest, rel), "wb").write(data); injected[rel] = sha(data)
     files = walk(dest)
     if "<SYMLINK>" in files.values():
         die("workspace holds a symlink after the build: refused")
@@ -227,6 +256,10 @@ def status(a):
 def collect(a):
     man, ws, tmp, base, acc, rej, dele = classify(a.role)
     try:
+        if a.role in LEAK_GATED_COLLECT and acc:   # fail closed: if the lists cannot be built, every accepted file is rejected
+            try: bad = set(leak_hits([(rel, open(os.path.join(ws, rel), encoding="utf-8").read()) for _, rel, _ in acc], man["rev"]))
+            except Exception: bad = {rel for _, rel, _ in acc}
+            rej = rej + [(k, rel, "leak check failed or could not run") for k, rel, _ in acc if rel in bad]; acc = [x for x in acc if x[1] not in bad]
         out = os.path.join(COLLECTED, "%s-%s" % (a.role, datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None).strftime("%Y%m%dT%H%M%SZ")))
         os.makedirs(out, exist_ok=True)
         patch = make_patch(ws, tmp, base, acc)

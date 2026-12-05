@@ -12,6 +12,22 @@ def sh(*cmd, cwd=None, env=None):
 def wfile(base, rel, text="x\n", mode="w"):
     p = os.path.join(base, rel); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, mode).write(text); return p
 
+GREEK = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta", "Theta", "Iota", "Kappa", "Lambda", "Mu", "Nu", "Xi", "Omicron", "Pi", "Rho", "Sigma", "Tau", "Upsilon"]
+BASE_NAMES = ["hiddenQuokkaMarker"] + ["hiddenName%s" % g for g in GREEK]
+def vault_kt(names):
+    """A production file whose private names the real gen_forbidden turns into a forbidden list (20+ entries clears the size gate)."""
+    return ('package com.example\n\nclass Vault(private val engineHandleTop: Int, val label: String = "x") {\n'
+            + "".join("    private val %s: Int = %d\n" % (n, i) for i, n in enumerate(names))
+            + "    fun open(): Int = 1\n    private fun wipeScratchBuffers() {}\n}\n")
+def mkrepo(path, names, with_main=True):
+    """A throw-away repository with the usual build files and tests, and (optionally) the Vault.kt above. Returns the commit SHA."""
+    os.makedirs(path); sh("git", "init", "-q", cwd=path); sh("git", "config", "user.email", "t@t", cwd=path); sh("git", "config", "user.name", "t", cwd=path)
+    for rel in ("build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradle/wrapper/w.properties", "gradlew", "app/build.gradle.kts", "app/src/test/java/com/example/T.kt"):
+        wfile(path, rel, "// %s\nline2\n" % rel)
+    if with_main: wfile(path, "app/src/main/java/com/example/Vault.kt", vault_kt(names))
+    sh("git", "add", "-A", cwd=path); sh("git", "commit", "-qm", "base", cwd=path)
+    return sh("git", "rev-parse", "HEAD", cwd=path).stdout.strip()
+
 # ---- fixture repository
 os.makedirs(REPO); sh("git", "init", "-q", cwd=REPO); sh("git", "config", "user.email", "t@t", cwd=REPO); sh("git", "config", "user.name", "t", cwd=REPO)
 TS = "app/src/test/java/com/example"
@@ -19,6 +35,7 @@ for rel in ("build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gra
             "app/src/main/java/com/example/A.kt", TS + "/T.kt", TS + "/CipherKeyImeServiceTest.kt", TS + "/RobolectricSecurityTestSupport.kt",
             "public/assets/aistudio/CipherKey_Security_Spec_B1-B6.md", "docs/History.md", "README.md", "HANDOFF.md"):
     wfile(REPO, rel, "// %s\nline2\n" % rel)
+wfile(REPO, "app/src/main/java/com/example/Vault.kt", vault_kt(BASE_NAMES))     # lets the real generators build lists above the size gates
 sh("git", "add", "-A", cwd=REPO); sh("git", "commit", "-qm", "base", cwd=REPO)
 REV = sh("git", "rev-parse", "HEAD", cwd=REPO).stdout.strip()
 
@@ -116,4 +133,163 @@ wfile(S, "spec/SPEC_FOR_AGENTS.md", "# spec\n"); wfile(S, "spec/OTHER.md"); p = 
 case("spec role: only the one spec file accepted", "yes", "yes" if [x[1] for x in rep["accepted"]] == ["spec/SPEC_FOR_AGENTS.md"] and "spec/OTHER.md" in {x[1] for x in rep["rejected"]} else "no")
 # ---- baseline comes from git, not from the workspace
 os.remove(TMP + "/manifests/ck-code.json"); p = tool("collect", "ck-code"); case("collect without a manifest is refused", "2", str(p.returncode))
+
+# ======================================================================================================================
+# Item G: a file injected into the ck-test workspace (the spec agent's output travels this way) must pass the leak check
+# against the forbidden list of the build's own revision, with the REAL generators. Fail closed. Only ck-test is gated.
+# ======================================================================================================================
+import hashlib
+GD = TMP + "/g"; os.makedirs(GD)
+def sha_b(b): return hashlib.sha256(b).hexdigest()
+def tree(d): return hashlib.sha256(json.dumps(sorted((os.path.relpath(os.path.join(a, f), d), sha_b(open(os.path.join(a, f), "rb").read())) for a, _, fs in os.walk(d) for f in fs)).encode()).hexdigest() if os.path.isdir(d) else "absent"
+def genv(repo, mans, collected=None): return dict(ENV, SEP_GIT_DIR=repo + "/.git", SEP_MANIFESTS=mans, SEP_COLLECTED=collected or (GD + "/collected"))
+def gtool(repo, mans, *args): return sh(sys.executable, TOOL, *args, env=genv(repo, mans))
+PATCH_DRIVER = r"""
+import sys
+sys.path.insert(0, %(sep)r); sys.path.insert(0, %(sep)r + "/runner")
+import redact
+%(patch)s
+import sb_ws
+sys.argv = ["sb_ws.py"] + %(args)r
+sb_ws.main()
+"""
+def gpatched(repo, mans, patch, *args):
+    """Runs sb_ws.main() with one redact primitive replaced (the gate must use redact.build_lists / redact.leak_hit, so the runner and the gate cannot drift apart)."""
+    return sh(sys.executable, "-I", "-c", PATCH_DRIVER % {"sep": SEP, "patch": patch, "args": list(args)}, env=genv(repo, mans))
+def lin(name, text, mode="w"): return wfile(GD, "in/" + name, text, mode)
+LEAKS = {"backtick span": "Use `hiddenQuokkaMarker` to open it.\n", "fenced block": "```kotlin\nval x = hiddenQuokkaMarker\n```\n",
+         "qualified name": "See Vault.hiddenQuokkaMarker for details.\n", "call form": "Call hiddenQuokkaMarker(1) first.\n", "plain prose": "The hiddenQuokkaMarker field matters.\n"}
+CLEAN = "# spec\nOpen the vault and read the label.\n"
+clean_f = lin("clean.md", CLEAN); leaky_f = lin("leaky.md", LEAKS["backtick span"])
+
+# --- scope: ck-test only, and the only delivery route into ck-test is --inject
+RR = json.load(open(SEP + "/roles.json"))["roles"]
+case("G: real roles.json: ck-test archive holds no spec/ or public/ path (inject is the only route)", "yes",
+     "yes" if not any(x.startswith(("spec", "public")) for x in RR["ck-test"]["archive_paths"]) else "no: %r" % RR["ck-test"]["archive_paths"])
+
+# --- 3, 1, 2: clean inject works; leaky inject is refused and leaves everything as it was
+M1 = GD + "/m1"; D1 = GD + "/w1/ck-test"
+p = gtool(REPO, M1, "build", "ck-test", "--rev", REV, "--dest", D1, "--inject", clean_f + "=spec/SPEC_FOR_AGENTS.md")
+man = json.load(open(M1 + "/ck-test.json")) if os.path.exists(M1 + "/ck-test.json") else {}
+case("G3: clean inject succeeds", "0", str(p.returncode))
+case("G3: the injected file is in the workspace and its manifest hash is the sha256 of those bytes", "yes",
+     "yes" if has(D1, "spec/SPEC_FOR_AGENTS.md") and man.get("injected", {}).get("spec/SPEC_FOR_AGENTS.md") == sha_b(open(D1 + "/spec/SPEC_FOR_AGENTS.md", "rb").read()) == sha_b(CLEAN.encode()) else "no")
+H1 = tree(D1); MB1 = open(M1 + "/ck-test.json").read()
+p = gtool(REPO, M1, "build", "ck-test", "--rev", REV, "--dest", D1, "--force", "--inject", leaky_f + "=spec/SPEC_FOR_AGENTS.md")
+case("G1: leaky inject is refused (non-zero exit)", "yes", "yes" if p.returncode != 0 else "no: accepted")
+case("G1: the refusal names the leak gate", "yes", "yes" if "leak" in (p.stderr + p.stdout).lower() else "no: " + (p.stderr + p.stdout)[-160:])
+case("G2: refusal touches nothing: workspace tree unchanged", "same", "same" if tree(D1) == H1 else "CHANGED")
+case("G2: refusal touches nothing: manifest unchanged", "same", "same" if open(M1 + "/ck-test.json").read() == MB1 else "CHANGED")
+case("G2: the leaky bytes are not in the workspace", "absent", "absent" if "hiddenQuokkaMarker" not in "".join(open(os.path.join(a, f), errors="replace").read() for a, _, fs in os.walk(D1) for f in fs) else "PRESENT")
+
+# --- 4: markdown shapes
+for label, text in LEAKS.items():
+    fp = lin("leak_%s.md" % label.replace(" ", "_"), text)
+    p = gtool(REPO, GD + "/m4", "build", "ck-test", "--rev", REV, "--dest", GD + "/w4/ck-test", "--force", "--discard-uncollected", "--inject", fp + "=SPEC.md")
+    case("G4: private name in a %s is refused" % label, "refused", "refused" if p.returncode != 0 and not has(GD + "/w4/ck-test", "SPEC.md") else "ACCEPTED")
+
+# --- 9: not text
+bad = lin("bad.bin", b"\xff\xfe\xfa\x00", "wb") if False else None
+open(GD + "/in/bad.bin", "wb").write(b"\xff\xfe\xfa binary")
+p = gtool(REPO, GD + "/m9", "build", "ck-test", "--rev", REV, "--dest", GD + "/w9/ck-test", "--inject", GD + "/in/bad.bin=SPEC.md")
+case("G9: a non-UTF-8 file injected into ck-test is refused", "refused", "refused" if p.returncode != 0 and not has(GD + "/w9/ck-test", "SPEC.md") else "ACCEPTED")
+
+# --- 6: all or nothing
+H1 = tree(D1); MB1 = open(M1 + "/ck-test.json").read()
+p = gtool(REPO, M1, "build", "ck-test", "--rev", REV, "--dest", D1, "--force", "--inject", clean_f + "=CLEAN_ONE.md", "--inject", leaky_f + "=LEAKY_TWO.md")
+case("G6: one clean plus one leaky inject: the whole build is refused", "yes", "yes" if p.returncode != 0 else "no")
+case("G6: neither file was written, tree and manifest unchanged", "same", "same" if tree(D1) == H1 and open(M1 + "/ck-test.json").read() == MB1 and not has(D1, "CLEAN_ONE.md") else "CHANGED")
+
+# --- 5: fail closed whenever the list cannot be trusted. A clean file must be refused too.
+TINY = mkrepo(GD + "/tiny", ["onlyThree", "privOne", "privTwo"]); tiny_sha = sh("git", "rev-parse", "HEAD", cwd=GD + "/tiny").stdout.strip()
+p = gtool(GD + "/tiny", GD + "/m5a", "build", "ck-test", "--rev", tiny_sha, "--dest", GD + "/w5a/ck-test", "--inject", clean_f + "=SPEC.md")
+case("G5: forbidden list below the size gate: even a CLEAN file is refused", "refused", "refused" if p.returncode != 0 and not has(GD + "/w5a/ck-test", "SPEC.md") else "ACCEPTED")
+NOMAIN = mkrepo(GD + "/nomain", [], with_main=False)
+p = gtool(GD + "/nomain", GD + "/m5b", "build", "ck-test", "--rev", NOMAIN, "--dest", GD + "/w5b/ck-test", "--inject", clean_f + "=SPEC.md")
+case("G5: no production source at the revision (generators give nothing): CLEAN file refused", "refused", "refused" if p.returncode != 0 and not has(GD + "/w5b/ck-test", "SPEC.md") else "ACCEPTED")
+H5 = tree(D1)
+p = gpatched(REPO, M1, "def _boom(*a, **k): raise redact.GuardError('forced')\nredact.build_lists = _boom", "build", "ck-test", "--rev", REV, "--dest", D1, "--force", "--inject", clean_f + "=SPEC.md")
+case("G5: list generation raises: CLEAN file refused, workspace untouched", "refused", "refused" if p.returncode != 0 and tree(D1) == H5 else "ACCEPTED/CHANGED")
+p = gpatched(REPO, M1, "redact.leak_hit = lambda text, work: True", "build", "ck-test", "--rev", REV, "--dest", D1, "--force", "--inject", clean_f + "=SPEC.md")
+case("G5: leakcheck reports a hit: refused, workspace untouched", "refused", "refused" if p.returncode != 0 and tree(D1) == H5 else "ACCEPTED/CHANGED")
+p = gpatched(REPO, M1, "def _crash(*a, **k): raise OSError('leakcheck cannot run')\nredact.leak_hit = _crash", "build", "ck-test", "--rev", REV, "--dest", D1, "--force", "--inject", clean_f + "=SPEC.md")
+case("G5: leakcheck cannot run: refused (not counted as 0 hits), workspace untouched", "refused", "refused" if p.returncode != 0 and tree(D1) == H5 else "ACCEPTED/CHANGED")
+
+# --- 7: the list belongs to the build's own revision, and a moving ref is resolved once
+RV = mkrepo(GD + "/rev", BASE_NAMES + ["onlyInRevA"]); SHA_A = RV
+wfile(GD + "/rev", "app/src/main/java/com/example/Vault.kt", vault_kt(BASE_NAMES + ["onlyInRevB"])); sh("git", "add", "-A", cwd=GD + "/rev"); sh("git", "commit", "-qm", "b", cwd=GD + "/rev")
+SHA_B = sh("git", "rev-parse", "HEAD", cwd=GD + "/rev").stdout.strip(); sh("git", "branch", "moving", SHA_A, cwd=GD + "/rev")
+fa, fb = lin("only_a.md", "The onlyInRevA thing.\n"), lin("only_b.md", "The onlyInRevB thing.\n")
+def ok(rev, f, tag, dest="w7", mans="m7"):
+    p = gtool(GD + "/rev", GD + "/" + mans, "build", "ck-test", "--rev", rev, "--dest", GD + "/" + dest + tag + "/ck-test", "--inject", f + "=SPEC.md"); return p.returncode == 0
+case("G7: a name private at A and gone at B is refused at A", "refused", "refused" if not ok(SHA_A, fa, "a1") else "ACCEPTED")
+case("G7: ... and accepted at B (B's own list is used)", "accepted", "accepted" if ok(SHA_B, fa, "b1") else "REFUSED")
+case("G7: a name private only at B is refused at B", "refused", "refused" if not ok(SHA_B, fb, "b2") else "ACCEPTED")
+case("G7: ... and accepted at A", "accepted", "accepted" if ok(SHA_A, fb, "a2") else "REFUSED")
+pm = gtool(GD + "/rev", GD + "/m7r", "build", "ck-test", "--rev", "moving", "--dest", GD + "/w7r/ck-test", "--inject", fb + "=SPEC.md")
+mr = json.load(open(GD + "/m7r/ck-test.json")) if os.path.exists(GD + "/m7r/ck-test.json") else {}
+case("G7: a branch name is resolved to the full SHA once; the list is that revision's, not HEAD's", "yes",
+     "yes" if pm.returncode == 0 and mr.get("rev") == SHA_A else "no: rc=%s rev=%s" % (pm.returncode, mr.get("rev")))
+
+# --- 8: scope. The forbidden list protects the TEST side; the code and spec sides legitimately see private names.
+p = gtool(REPO, GD + "/m8", "build", "ck-code", "--rev", REV, "--dest", GD + "/w8/ck-code", "--inject", leaky_f + "=NOTES.md")
+case("G8: scope pin: the same leaky file injected into ck-code is NOT gated", "accepted", "accepted" if p.returncode == 0 and has(GD + "/w8/ck-code", "NOTES.md") else "REFUSED")
+p = gtool(REPO, GD + "/m8s", "build", "ck-spec", "--rev", REV, "--dest", GD + "/w8/ck-spec", "--inject", leaky_f + "=NOTES.md")
+case("G8: scope pin: ... and into ck-spec", "accepted", "accepted" if p.returncode == 0 and has(GD + "/w8/ck-spec", "NOTES.md") else "REFUSED")
+
+# --- collect: earliest feedback, ck-spec only (the one role whose output reaches the test side)
+MS = GD + "/m10"; DS = GD + "/w10/ck-spec"; COL = GD + "/col10"
+gtool(REPO, MS, "build", "ck-spec", "--rev", REV, "--dest", DS)
+wfile(DS, "spec/SPEC_FOR_AGENTS.md", LEAKS["backtick span"]); p = sh(sys.executable, TOOL, "collect", "ck-spec", env=genv(REPO, MS, COL))
+rep = json.load(open(sorted(glob.glob(COL + "/ck-spec-*"))[-1] + "/accepted.json")); pd = sorted(glob.glob(COL + "/ck-spec-*"))[-1]
+case("G10: collect ck-spec: a spec file with a private name is REJECTED with a leak reason, exit 1", "yes",
+     "yes" if p.returncode == 1 and any(x[1] == "spec/SPEC_FOR_AGENTS.md" and "leak" in x[2].lower() for x in rep["rejected"]) else "no: rc=%s %r" % (p.returncode, rep["rejected"]))
+case("G10: the private name is not in the collected patch", "absent", "absent" if "hiddenQuokkaMarker" not in open(pd + "/patch.diff").read() else "LEAKED")
+wfile(DS, "spec/SPEC_FOR_AGENTS.md", CLEAN); p = sh(sys.executable, TOOL, "collect", "ck-spec", env=genv(REPO, MS, COL))
+rep = json.load(open(sorted(glob.glob(COL + "/ck-spec-*"))[-1] + "/accepted.json"))
+case("G10: a clean spec file is still accepted", "yes", "yes" if p.returncode == 0 and [x[1] for x in rep["accepted"]] == ["spec/SPEC_FOR_AGENTS.md"] else "no")
+MC = GD + "/m11"; DC = GD + "/w11/ck-code"
+gtool(REPO, MC, "build", "ck-code", "--rev", REV, "--dest", DC)
+wfile(DC, "app/src/main/java/com/example/New.kt", "val hiddenQuokkaMarker = 1\n"); p = sh(sys.executable, TOOL, "collect", "ck-code", env=genv(REPO, MC, COL))
+rep = json.load(open(sorted(glob.glob(COL + "/ck-code-*"))[-1] + "/accepted.json"))
+case("G10: scope pin: a ck-code change that names private things is still accepted", "yes", "yes" if p.returncode == 0 and [x[1] for x in rep["accepted"]] == ["app/src/main/java/com/example/New.kt"] else "no")
+
+
+# --- the gaps the independent reviewer listed: cleanup of the work folder, collect fail-closed, symlink source
+TT = GD + "/tmpx"; os.makedirs(TT)
+def leftovers(): return glob.glob(TT + "/sbws_leak_*")
+def genv_t(repo, mans): e = genv(repo, mans); e["TMPDIR"] = TT; return e      # TMPDIR is the standard tempfile location, not a new gate override
+gtool_t = lambda repo, mans, *args: sh(sys.executable, TOOL, *args, env=genv_t(repo, mans))
+gtool_t(REPO, GD + "/m12a", "build", "ck-test", "--rev", REV, "--dest", GD + "/w12a/ck-test", "--inject", clean_f + "=S.md")
+case("G11: the leak-list work folder is removed after a successful gated build", "none", "none" if not leftovers() else "LEFT %r" % leftovers())
+gtool_t(REPO, GD + "/m12b", "build", "ck-test", "--rev", REV, "--dest", GD + "/w12b/ck-test", "--inject", leaky_f + "=S.md")
+case("G11: ... and after a refused (leaky) build", "none", "none" if not leftovers() else "LEFT %r" % leftovers())
+sh(sys.executable, "-I", "-c", PATCH_DRIVER % {"sep": SEP, "patch": "def _crash(*a, **k): raise OSError('x')\nredact.leak_hit = _crash", "args": ["build", "ck-test", "--rev", REV, "--dest", GD + "/w12c/ck-test", "--inject", clean_f + "=S.md"]}, env=genv_t(REPO, GD + "/m12c"))
+case("G11: ... and when leakcheck crashes", "none", "none" if not leftovers() else "LEFT %r" % leftovers())
+os.symlink(clean_f, GD + "/in/link.md")
+p = gtool(REPO, GD + "/m12d", "build", "ck-test", "--rev", REV, "--dest", GD + "/w12d/ck-test", "--inject", GD + "/in/link.md=S.md")
+case("G12: a symlink as the inject source is refused", "refused", "refused" if p.returncode != 0 and not has(GD + "/w12d/ck-test", "S.md") else "ACCEPTED")
+# collect, ck-spec: fail closed when the lists cannot be built or leakcheck cannot run, and the cleanup holds there too
+def collect_patched(patch, tag):
+    mans = GD + "/m13" + tag; dest = GD + "/w13" + tag + "/ck-spec"
+    gtool(REPO, mans, "build", "ck-spec", "--rev", REV, "--dest", dest); wfile(dest, "spec/SPEC_FOR_AGENTS.md", CLEAN)
+    code = PATCH_DRIVER % {"sep": SEP, "patch": patch, "args": ["collect", "ck-spec"]}
+    p = sh(sys.executable, "-I", "-c", code, env=genv_t(REPO, mans)); col = GD + "/collected"
+    d = sorted(glob.glob(col + "/ck-spec-*"))[-1]; return p, json.load(open(d + "/accepted.json")), open(d + "/patch.diff").read()
+for tag, patch, what in (("a", "def _boom(*a, **k): raise redact.GuardError('forced')\nredact.build_lists = _boom", "the lists cannot be built"),
+                         ("b", "def _crash(*a, **k): raise OSError('x')\nredact.leak_hit = _crash", "leakcheck cannot run")):
+    p, rep, pat = collect_patched(patch, tag)
+    case("G13: collect ck-spec when %s: the CLEAN spec file is rejected (fail closed), exit 1" % what, "yes",
+         "yes" if p.returncode == 1 and rep["accepted"] == [] and any(x[1] == "spec/SPEC_FOR_AGENTS.md" and "leak" in x[2].lower() for x in rep["rejected"]) and "# spec" not in pat else "no: rc=%s %r" % (p.returncode, rep))
+case("G13: the collect work folder is removed too", "none", "none" if not leftovers() else "LEFT %r" % leftovers())
+
+
+# --- check-then-copy race: the bytes that were CHECKED are the bytes that get written and hashed (the source is read once)
+race_src = lin("race.md", CLEAN)
+swap = "def _swap(text, work):\n    open(%r, 'w').write(%r)\n    return False\nredact.leak_hit = _swap" % (race_src, LEAKS["backtick span"])
+p = gpatched(REPO, GD + "/m14", swap, "build", "ck-test", "--rev", REV, "--dest", GD + "/w14/ck-test", "--inject", race_src + "=SPEC.md")
+mr = json.load(open(GD + "/m14/ck-test.json")) if os.path.exists(GD + "/m14/ck-test.json") else {"injected": {}}
+case("G14: the source is swapped for a leaky file right after the check: the workspace still gets the CHECKED bytes", "yes",
+     "yes" if p.returncode == 0 and open(GD + "/w14/ck-test/SPEC.md").read() == CLEAN and mr["injected"].get("SPEC.md") == sha_b(CLEAN.encode()) else "no: rc=%s file=%r" % (p.returncode, open(GD + "/w14/ck-test/SPEC.md").read() if has(GD + "/w14/ck-test", "SPEC.md") else None))
+
 print("TOTAL passed %d / %d" % (sum(res), len(res))); shutil.rmtree(TMP, ignore_errors=True); sys.exit(0 if all(res) else 1)
