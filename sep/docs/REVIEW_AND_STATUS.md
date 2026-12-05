@@ -148,7 +148,7 @@ Letters are from the owner-facing review table. "Advisor #" is the advisor's num
 | K | Hygiene (see list below) | 10 | **Closed 2026-12-05** (the owner installed the `roles.json` without the dormant role). |
 | L | Repo visibility and tracked production copies | 2 | **Closed.** Repo is private. 43 production source copies untracked. |
 | A3 | `init.d/` and `gradle.properties` as root-owned in a Gradle home | **Open, low.** Pre-created only in the unused `/media/temp_storage/gradle-home`. The runner's real home is `strongbox-build/gradle-home`; protecting it matters only if something other than `ckrunner` ever uses it. |
-| Diag | `--stacktrace` allowed in the wrapper | **Open.** `/usr/local/bin/ck-run-gradle` line 17; removing it needs a sudo reinstall of the wrapper. |
+| Diag | `--stacktrace` allowed in the wrapper | **Closed 2026-12-05.** `--stacktrace` removed from the allow-list (line 17); the owner reinstalled the wrapper (root:root 755, identical to `ckrunner/ck-run-gradle`); separated-user run `ck-test test SealedBlobEqualityTest` afterwards: 9 run, 0 failed. |
 | Owner build | Prove the owner-run path with a real build | **Open.** Two attempts (04:17 and 04:18 UTC) died on Maven Central `429` for one jar; the block lifts about 04:16 to 04:19 UTC on 2026-12-06. See the handoff. |
 | build_role_setup | `sep/build_role_setup.py` still described the old role design and wrote `roles.json` | **Closed 2026-12-05.** The script is deleted; nothing ran it (the hook test builds its own fixtures). `roles.json` is edited only by the sudo install procedure. |
 
