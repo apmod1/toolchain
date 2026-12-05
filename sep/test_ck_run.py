@@ -55,6 +55,10 @@ if mode == "fail":
             "e: " + scratch + "/@TS@/T.kt:20:1 Unresolved reference 'foo'",
             "e: " + scratch + "/@TS@/T.kt:30:1 Type mismatch: inferred type is SecureVaultRepository but Foo was expected",
             "e: " + scratch + "/@TS@/T.kt:40:1 Unresolved reference 'sneakyword'", "BUILD FAILED in 3s"]
+    if os.environ.get("STUB_EXTRA"):       # the real-lists cases at the end of test_ck_run.py
+        log[-1:-1] = ["e: " + scratch + "/@TS@/T.kt:50:1 Unresolved reference 'publicOp03'",
+                      "e: " + scratch + "/@TS@/T.kt:51:1 Unresolved reference 'hiddenStep03'",
+                      "e: " + scratch + "/@TS@/T.kt:52:1 Unresolved reference 'laterPublicOp'"]
 else:
     log += ["BUILD SUCCESSFUL in 3s"]
 logname = ("compile-" if cmd == "compile" else "build-") + name + ".log"
@@ -305,5 +309,31 @@ ck_run.main()
 sh(sys.executable, "-I", "-c", RACE_DRIVER % {"runner": os.path.dirname(RUNNER), "sep": SEP, "rel": TS + "/T.kt"}, env=dict(ENV0, STUB_MODE="pass"))
 recr = json.load(open(TMP + "/record.json"))
 case("K: runner: a file swapped after classify is NOT what lands in the scratch tree (the checked bytes are)", "yes", "yes" if recr["T"] == "// race base\nclass T\n" else "no: %r" % recr["T"])
+
+# --- Advisor 5: the production main() with the REAL list generators (no fake build_lists) on a repository big enough to build lists.
+# The manifest revision (REV2) is deliberately NOT the repository HEAD: a runner that builds its lists from HEAD, or from another git dir, shows up here.
+def kotlin_src(name, n_private, public_prefix):
+    return "package com.example.fx\n\nclass %s {\n" % name + "".join("    fun %s%02d(x: Int): Int = x + %d\n" % (public_prefix, i, i) for i in range(22)) \
+        + "".join("    private fun hiddenStep%02d(x: Int): Int = x * %d\n" % (i, i + 1) for i in range(n_private)) + "}\n"
+wfile(REPO, MS + "/Facade.kt", kotlin_src("VaultFacade", 24, "publicOp")); sh("git", "add", "-A", cwd=REPO); sh("git", "commit", "-qm", "big", cwd=REPO)
+REV2 = sh("git", "rev-parse", "HEAD", cwd=REPO).stdout.strip()
+wfile(REPO, MS + "/Later.kt", "package com.example.fx\n\nclass LaterFacade {\n" + "".join("    fun laterPublicOp(x: Int): Int = x\n" for _ in range(1)) + "}\n"); sh("git", "add", "-A", cwd=REPO); sh("git", "commit", "-qm", "later", cwd=REPO)
+HEAD3 = sh("git", "rev-parse", "HEAD", cwd=REPO).stdout.strip()
+case("real lists: the manifest revision is not the repository HEAD", "yes", "yes" if REV2 != HEAD3 else "no")
+bp = tool("build", "ck-test", "--rev", REV2, "--force", "--discard-uncollected")
+case("real lists: ck-test workspace rebuilt at the enlarged revision", "0", str(bp.returncode) if bp.returncode == 0 else "%d: %s" % (bp.returncode, (bp.stdout + bp.stderr)[-400:]))
+def run_real(*a):
+    return sh(sys.executable, "-I", RUNNER, *a, env=dict(ENV0, STUB_MODE="fail", STUB_EXTRA="1"))
+p = run_real("ck-test", "compile"); o = p.stdout
+case("real lists: compile runs to the end", "yes", "yes" if "BUILD FAILED" in o and "Traceback" not in p.stderr else "no: " + p.stderr[-200:])
+case("real lists: no 'lists unavailable' note", "absent", "absent" if "unavailable" not in o else "PRESENT: " + o[-300:])
+case("real lists: a public identifier-shaped name is kept", "yes", "yes" if "T.kt:50:1 Unresolved reference 'publicOp03'" in o else "no: " + o[-400:])
+case("real lists: a private name is redacted", "yes", "yes" if "T.kt:51:1" in o and "hiddenStep03" not in o else "no: " + o[-400:])
+case("real lists: a name public only at a LATER commit is redacted (lists come from the manifest revision)", "yes", "yes" if "T.kt:52:1" in o and "laterPublicOp" not in o else "no: " + o[-400:])
+case("real lists: leaves no redaction work folder", "none", "none" if not glob.glob(Mdir + "/ckguard_*") else "LEFT")
+p = run_real("ck-test", "test", "T"); o = p.stdout
+case("real lists: test run has no 'lists unavailable' note", "absent", "absent" if "unavailable" not in o else "PRESENT: " + o[-300:])
+case("real lists: failing test message with no private name is shown", "yes", "yes" if "FAIL T > breaks: expected:<1> but was:<2>" in o else "no: " + o[-300:])
+case("real lists: test run leaks no private name or production frame", "absent", "absent" if not any(x in o for x in ("SecureVaultRepository", "recordProtectionStatus", "StrongBoxKeyStoreManager", "SECRET-PRODUCTION-LOG-LINE", ":777", ":401")) else "LEAKED")
 
 print("TOTAL passed %d / %d" % (sum(res), len(res))); shutil.rmtree(TMP, ignore_errors=True); sys.exit(0 if all(res) else 1)
