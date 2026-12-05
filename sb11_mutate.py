@@ -34,7 +34,7 @@ try:
     if os.environ.get('ONLY') and name not in os.environ['ONLY'].split(','): continue
     open(F,"w").write(src)
     flt=" ".join(f"--tests com.example.{c}" for c in classes)
-    cmd=f'cd {W} && . ~/toolchain/env.sh && export GRADLE_USER_HOME=/media/temp_storage/strongbox-build/gradle-home && rm -rf /tmp/resource-loader* /media/temp_storage/strongbox-build/out/app/test-results; ./gradlew -I /media/temp_storage/strongbox-build/redirect-build.init.gradle :app:testDebugUnitTest {flt} --no-build-cache --no-daemon'
+    cmd=f'cd {W} && . ~/toolchain/env.sh && export GRADLE_USER_HOME=/media/temp_storage/gradle-home-owner && rm -rf /tmp/resource-loader* /media/temp_storage/strongbox-build/out/app/test-results; ./gradlew -I /media/temp_storage/strongbox-build/redirect-build.init.gradle :app:testDebugUnitTest {flt} --no-build-cache --no-daemon'
     p=subprocess.run(["bash","-c",cmd],capture_output=True,text=True)
     out=p.stdout+p.stderr
     open(f"{S}/{name}.log","w").write(out)

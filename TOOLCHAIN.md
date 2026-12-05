@@ -21,11 +21,12 @@ the disk had been corrupting files, so local file hashes would not have been tru
 - `~/toolchain/jdk` is the JDK, with `bin/java` directly under it (tarball extracted with `--strip-components=1`).
 - `~/toolchain/gradle/gradle-9.3.1/bin/gradle`
 - `~/toolchain/android/{cmdline-tools/latest,platform-tools,build-tools/36.0.0,platforms/android-36.1,licenses}`
-- `GRADLE_USER_HOME` in `env.sh` is `/media/temp_storage/gradle-home`, on a separate disk (`/dev/sdb`, ext4, 8 GB or
+- `GRADLE_USER_HOME` in `env.sh` is `/media/temp_storage/gradle-home-owner` (mode 700, owner only; never shared with
+  `ckrunner`). The separated user's own Gradle home is `/media/temp_storage/strongbox-build/gradle-home`, set inside
+  `ck-run-gradle`. Both are on a separate disk (`/dev/sdb`, ext4, 8 GB or
   more; the Gradle cache alone is about 1.6 GB) mounted at exactly `/media/temp_storage`. Layout: the mount point is
   `vboxuser:ckbuild` mode 775; `gradle-home` and `strongbox-build/{ck-run,ck-home,android-user,tmp,results,out}` are
-  `ckbuild` group-writable with setgid; `redirect-build.init.gradle`, `gradle-home/init.d` and
-  `gradle-home/gradle.properties` are root-owned and not writable by `ckbuild`;
+  `ckbuild` group-writable with setgid; `redirect-build.init.gradle` is root-owned and not writable by `ckbuild`;
   `/media/temp_storage/cktools` is a symlink to `/opt/cktools` (the root-owned toolchain copy the `ck-run-gradle`
   wrapper uses). The exact sudo steps are in `~/SESSION_HANDOFF_AGENT_BUILDING.md` section 2 and `sep/ckrunner/SETUP.md`.
   The runner's build area is `/media/temp_storage/strongbox-build`. On another machine, mount a disk there or edit

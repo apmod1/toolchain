@@ -6,7 +6,7 @@ M=${M:-/media/temp_storage/strongbox-build}
 N=$(basename "$W")
 exec 9>/tmp/sb_build.lock
 flock 9
-cd "$W" && . ~/toolchain/env.sh && export GRADLE_USER_HOME=/media/temp_storage/gradle-home
+cd "$W" && . ~/toolchain/env.sh && export GRADLE_USER_HOME=/media/temp_storage/gradle-home-owner
 rm -rf /tmp/resource-loader* $M/tmp $M/out/app/test-results; mkdir -p $M/tmp
 sudo -n -u ckrunner /usr/local/bin/ck-run-gradle "$W" -I $M/redirect-build.init.gradle :app:testDebugUnitTest "$@" --no-build-cache --no-daemon --console=plain > $M/build-$N.log 2>&1
 rc=$?

@@ -105,11 +105,12 @@ the repo, `sep/` or the owner's home folder.
 **Still open:**
 - Test code running as `ckrunner` can read production internals through the scratch sources, and can reach private
   names by reflection (see `ZzPrivateNameProbeTest`). Part B does not stop that: the tests need the classes.
-- The shared Gradle home (`/media/temp_storage/gradle-home`) is group-writable by `ckbuild`, which `ckrunner` belongs to.
-  `env.sh` points the owner's manual Gradle runs at that same home, so test code could plant an init script in
-  `init.d/` or a `gradle.properties` entry that runs as the owner on a later manual build. Fix: a separate owner-only
-  Gradle home for manual builds, plus a wrapper check that refuses a shared home containing `init.d` or
-  `gradle.properties`.
+- Item A1, closed 2026-12-05 (option a): the owner's Gradle home is `/media/temp_storage/gradle-home-owner`, mode 700,
+  set in `env.sh` and the `sb_*` scripts. `ckrunner` uses only `strongbox-build/gradle-home` (set in `ck-run-gradle`),
+  so it can no longer plant an init script or cache entry that runs as the owner. Residual: the shared
+  `strongbox-build/out` directory is still writable by `ckrunner`, so an owner-run Gradle build that uses
+  `redirect-build.init.gradle` would trust outputs `ckrunner` could have changed. Run owner builds without `-I`, or
+  through `ck-run-gradle`. The old `/media/temp_storage/gradle-home` is unused and can be removed with sudo.
 - `redirect-build.init.gradle` is group-writable by `ckbuild`, so one run's test code can change later runs. Fix:
   root-owned, mode 644.
 - Digit-encoded output (review item D): accepted as a limitation under this threat model. It matters only if the test

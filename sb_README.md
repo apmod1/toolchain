@@ -3,7 +3,7 @@
 Worktree `/home/vboxuser/CipherKey1-strongbox`, branch `hardening/strongbox-keystore-manager`. One driver per change, same
 convention as the older `*_mutate.py` / `*_results/` pairs here. Each driver: runs a control on the edited file first, applies
 one mutant at a time (every pattern must occur exactly once), runs the change's test class uncached
-(`--no-build-cache --no-daemon`, `GRADLE_USER_HOME=/media/temp_storage/strongbox-build/gradle-home`, build redirect init
+(`--no-build-cache --no-daemon`, `GRADLE_USER_HOME=/media/temp_storage/strongbox-build/gradle-home` (set inside `ck-run-gradle`, as `ckrunner`; the owner's direct runs use `/media/temp_storage/gradle-home-owner`), build redirect init
 script), restores the file and checks its sha256, and writes `RESULT.txt` with
 `(name, exit code, failed test names, compile error, no space, immutable workspace, cached task)` per run.
 

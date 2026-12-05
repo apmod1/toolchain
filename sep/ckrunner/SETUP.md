@@ -14,9 +14,11 @@ Goal: the test code Gradle runs cannot read ~/CipherKey1, ~/toolchain/sep, the a
    sudo chgrp -R ckbuild /media/temp_storage/cktools && sudo chmod -R g+rX /media/temp_storage/cktools
 
 3. Let ckrunner write the build area and the Gradle home (scratch trees and the Gradle cache), keeping the group set on new files:
-   sudo chgrp -R ckbuild /media/temp_storage/gradle-home /media/temp_storage/strongbox-build
-   sudo chmod -R g+rwX /media/temp_storage/gradle-home /media/temp_storage/strongbox-build
-   sudo find /media/temp_storage/gradle-home /media/temp_storage/strongbox-build -type d -exec chmod g+s {} +
+   (The runner's Gradle home is strongbox-build/gradle-home. Do NOT share a Gradle home with the owner: the owner's own
+   runs use /media/temp_storage/gradle-home-owner, mode 700, created by vboxuser.)
+   sudo chgrp -R ckbuild /media/temp_storage/strongbox-build
+   sudo chmod -R g+rwX /media/temp_storage/strongbox-build
+   sudo find /media/temp_storage/strongbox-build -type d -exec chmod g+s {} +
 
 4. Install the wrapper, owned by root so nothing running as vboxuser can change it:
    sudo install -o root -g root -m 755 ~/toolchain/sep/ckrunner/ck-run-gradle /usr/local/bin/ck-run-gradle
