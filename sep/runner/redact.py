@@ -18,6 +18,9 @@ LEAKCHECK = SEP + "/leakcheck/leakcheck.py"
 GEN_SIG = SEP + "/sigsheet/gen_signatures.py"
 GEN_FORB = SEP + "/leakcheck/gen_forbidden.py"
 PLACEHOLDER = "‹internal›"        # ‹internal›
+# Extra runner-only deny entries (not in forbidden.json: short/plain words would cause leak-check false hits there).
+# Measured 2026-12-05: zero whole-word matches in production message strings and app string literals; no logging path found.
+EXTRA_DENY = {"FAILED", "prefs"}
 SAFE_TYPE_PREFIXES = ("java.", "kotlin.", "org.junit.", "junit.")
 MAX_REDACTIONS = 3                           # more than this in one message -> the whole message is withheld
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_$]*")
@@ -49,6 +52,7 @@ def build_lists(rev, git_dir, work):
         raise GuardError("unreadable list: %s" % type(e).__name__)
     allow = set(IDENT.findall(text))
     allow_fqn = set(re.findall(r"[A-Za-z_][\w$]*(?:\.[A-Za-z_][\w$]*)+", text))
+    deny |= EXTRA_DENY
     if len(allow) < 20 or len(deny) < 20:
         raise GuardError("list suspiciously small (allow %d, deny %d)" % (len(allow), len(deny)))
     return allow, allow_fqn, deny

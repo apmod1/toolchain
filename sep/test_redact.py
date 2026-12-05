@@ -72,6 +72,9 @@ out = R.redact_type_and_message("com.example.crypto.KeyProtectionUnavailableExce
 case("bare public type name from the sheet is kept", out == "com.example.crypto.KeyProtectionUnavailableException")
 out = R.redact_type_and_message("java.lang.IllegalStateException", ALLOW, ALLOW_FQN, DENY)[0]
 case("bare java.* type name is kept", out == "java.lang.IllegalStateException")
+# 8c. runner-only extra deny entries are replaced even though they are plain words
+out, _ = R.redact("run FAILED with prefs set", ALLOW, DENY | R.EXTRA_DENY)   # build_lists merges EXTRA_DENY into the deny set
+case("extra deny entries FAILED and prefs are replaced", out == "run " + R.PLACEHOLDER + " with " + R.PLACEHOLDER + " set")
 # 9. too many redactions in one message withholds it
 _, withheld = R.redact_type_and_message("a failedAttempts b clearVaultX c Absent d performUnconditionalClearLocked", ALLOW, ALLOW_FQN, DENY)
 case("more than %d redactions withholds the message" % R.MAX_REDACTIONS, withheld is True)
