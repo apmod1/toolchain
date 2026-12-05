@@ -1,0 +1,34 @@
+#!/bin/bash
+# Installed as /usr/local/bin/ck-run-gradle, owned by root (mode 755). Run only as ckrunner via sudo.
+# usage: ck-run-gradle <scratch-dir> <gradle args...>
+# Accepts only the task names and flags the runner uses; anything else is refused.
+set -euo pipefail
+SCRATCH="${1:-}"; shift || true
+BUILD=/media/temp_storage/strongbox-build
+TOOLS=/media/temp_storage/cktools
+case "$SCRATCH" in "$BUILD"/ck-run/*) ;; *) echo "refused: scratch dir outside $BUILD/ck-run" >&2; exit 2;; esac
+[ -d "$SCRATCH" ] || { echo "refused: no scratch dir" >&2; exit 2; }
+ARGS=()
+ok_task=0
+while [ $# -gt 0 ]; do
+  a="$1"; shift
+  case "$a" in
+    :app:testDebugUnitTest|:app:compileDebugUnitTestKotlin|:app:compileDebugKotlin) ok_task=1; ARGS+=("$a");;
+    --no-build-cache|--no-daemon|--console=plain) ARGS+=("$a");;
+    --tests)
+      p="${1:-}"; shift || true
+      [[ "$p" =~ ^\*\.[A-Za-z0-9]{1,80}$ ]] || { echo "refused: bad --tests pattern" >&2; exit 2; }
+      ARGS+=("--tests" "$p");;
+    -I)
+      p="${1:-}"; shift || true
+      [ "$p" = "$BUILD/redirect-build.init.gradle" ] || { echo "refused: init script" >&2; exit 2; }
+      ARGS+=("-I" "$p");;
+    *) echo "refused: argument not allowed: $a" >&2; exit 2;;
+  esac
+done
+[ $ok_task -eq 1 ] || { echo "refused: no allowed task" >&2; exit 2; }
+export JAVA_HOME="$TOOLS/jdk" ANDROID_HOME="$TOOLS/android" GRADLE_USER_HOME="$BUILD/gradle-home"
+export PATH="$JAVA_HOME/bin:$TOOLS/gradle/gradle-9.3.1/bin:/usr/bin:/bin"
+export GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx2560m" TMPDIR="$BUILD/tmp"
+cd "$SCRATCH"
+exec ./gradlew "${ARGS[@]}"

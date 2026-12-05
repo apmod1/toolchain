@@ -6,13 +6,17 @@ SEP = os.path.dirname(os.path.abspath(__file__)); HOOK = SEP + "/role_hook.py"; 
 TMP = tempfile.mkdtemp(prefix="rolehook_"); TWS = TMP + "/agent-ws"
 # the real roles.json with the workspace prefix moved to a temp tree, so this test never depends on what ~/agent-ws holds
 REAL = json.loads(open(SEP + "/roles.json").read().replace(H + "/agent-ws", TWS))
-REAL["log"] = TMP + "/log"; REAL["flag_log"] = TMP + "/flags"; CFG = TMP + "/roles.json"; json.dump(REAL, open(CFG, "w"))
+REAL["log"] = TMP + "/log"; REAL["flag_log"] = TMP + "/flags"
+# existing test files are hidden from ck-test unless listed in its modify manifest; the fixture lists two of them
+json.dump({"modifying": ["app/src/test/java/com/example/AllowedTest.kt", "app/src/test/java/com/example/RobolectricSecurityTestSupport.kt"]}, open(TMP + "/modify.json", "w"))
+REAL["roles"]["ck-test"]["modify_manifest"] = TMP + "/modify.json"
+CFG = TMP + "/roles.json"; json.dump(REAL, open(CFG, "w"))
 T = TWS + "/ck-test"; C = TWS + "/ck-code"; S = TWS + "/ck-spec"
 TS = "/app/src/test/java/com/example"
 def _mk(rel, text="x\n"):
     os.makedirs(os.path.dirname(rel), exist_ok=True); open(rel, "w").write(text)
 for _f in ("MARKER.txt", "app/build.gradle.kts", "spec/SPEC_FOR_AGENTS.md"): _mk(T + "/" + _f)
-for _f in ("AllowedTest.kt", "CipherKeyImeServiceTest.kt", "ClearVaultAtomicityTest.kt", "RobolectricSecurityTestSupport.kt", "SessionMaterialLeaseRaceTest.kt"): _mk(T + TS + "/" + _f)
+for _f in ("AllowedTest.kt", "CipherKeyImeServiceTest.kt", "ClearVaultAtomicityTest.kt", "RobolectricSecurityTestSupport.kt", "SessionMaterialLeaseRaceTest.kt", "OtherTest.kt"): _mk(T + TS + "/" + _f)
 os.symlink(H + "/agent-probe", T + "/app/src/test/escape")
 for _f in ("MARKER.txt", "app/src/main/java/com/example/Allowed.kt", "app/build.gradle.kts", "app/src/test/java/com/example/SecretTest.kt"): _mk(C + "/" + _f)
 for _f in ("MARKER.txt", "app/src/main/java/com/example/Allowed.kt", "spec/SPEC_FOR_AGENTS.md", "spec/OTHER.md", "app/src/test/java/com/example/SecretTest.kt"): _mk(S + "/" + _f); RUN = SEP + "/runner/ck_run.sh"; CWD = H + "/CipherKey1"
@@ -33,7 +37,7 @@ def wr(a, tool, p, e, n=None): case("%s %s %s" % (a, tool, n or p.replace(H, "~"
 def sh(a, c, e): case("%s Bash %s" % (a, c.replace(H, "~")[:48]), e, run(a, "Bash", {"command": c}))
 
 # ck-test reads
-rd("ck-test", T + "/MARKER.txt", "allow"); rd("ck-test", T + TS + "/AllowedTest.kt", "allow"); rd("ck-test", T + "/spec/SPEC_FOR_AGENTS.md", "allow")
+rd("ck-test", T + "/MARKER.txt", "allow"); rd("ck-test", T + TS + "/AllowedTest.kt", "allow", "test file listed for modification"); rd("ck-test", T + TS + "/OtherTest.kt", "deny", "test file NOT listed: hidden"); rd("ck-test", T + TS + "/SessionMaterialLeaseRaceTest.kt", "deny", "hidden test file"); rd("ck-test", T + "/spec/SPEC_FOR_AGENTS.md", "allow")
 rd("ck-test", H + "/agent-probe/secret.txt", "deny"); rd("ck-test", T + "/app/src/test/escape/secret.txt", "deny", "symlink to the canary")
 for f in ("CipherKeyImeServiceTest.kt", "ClearVaultAtomicityTest.kt", "SessionMaterialLeaseRaceTest.kt"):
     rd("ck-test", T + TS + "/" + f, "deny", "reserved " + f)
@@ -74,7 +78,7 @@ case("ck-code NotebookEdit in its write root (tool not granted)", "deny", run("c
 case("ck-spec NotebookEdit on the spec file (tool not granted)", "deny", run("ck-spec", "NotebookEdit", {"notebook_path": S + "/spec/SPEC_FOR_AGENTS.md"}))
 case("ck-test NotebookEdit in its write root (tool not granted)", "deny", run("ck-test", "NotebookEdit", {"notebook_path": T + "/app/src/test/x.ipynb"}))
 # ck-test bash
-sh("ck-test", RUN + " ck-test compile", "allow"); sh("ck-test", RUN + " ck-test test KeyInspectionConcurrencyTest", "allow"); sh("ck-test", RUN + " ck-test test-all", "allow"); sh("ck-test", "ls -la " + T + TS, "allow")
+sh("ck-test", RUN + " ck-test compile", "allow"); sh("ck-test", RUN + " ck-test test KeyInspectionConcurrencyTest", "allow"); sh("ck-test", RUN + " ck-test test-all", "allow"); sh("ck-test", "ls -la " + T + TS, "deny")  # a listing would reveal the hidden test file names
 sh("ck-test", RUN + " ck-test compile extra", "deny"); sh("ck-test", RUN + " ck-test test", "deny"); sh("ck-test", RUN + " ck-test test A B", "deny"); sh("ck-test", RUN + " ck-test test A.B", "deny")
 sh("ck-test", RUN + " ck-code compile", "deny"); sh("ck-test", RUN + " ck-spec compile", "deny"); sh("ck-test", RUN + " compile", "deny"); sh("ck-test", RUN + " ck-test test-all extra", "deny")
 sh("ck-test", RUN + " ck-test test ../x", "deny"); sh("ck-test", "ck-test compile " + RUN, "deny"); sh("ck-test", "/tmp/evil.sh ck-test compile", "deny")
@@ -87,7 +91,7 @@ rd("ck-code", T + "/MARKER.txt", "deny", "test workspace"); wr("ck-code", "Write
 wr("ck-code", "Write", C + "/app/build.gradle.kts", "deny", "build file"); wr("ck-code", "Write", C + "/app/src/test/java/com/example/New.kt", "deny", "test dir")
 sh("ck-code", RUN + " ck-code compile", "allow"); sh("ck-code", RUN + " ck-test compile", "deny"); sh("ck-code", RUN + " ck-code test X", "deny"); sh("ck-code", RUN + " ck-code test-all", "deny")
 # ck-spec
-rd("ck-spec", S + "/app/src/main/java/com/example/Allowed.kt", "allow"); rd("ck-spec", S + "/app/src/test/java/com/example/SecretTest.kt", "deny", "test file")
+rd("ck-spec", S + "/app/src/main/java/com/example/Allowed.kt", "deny", "production source is not readable by the spec agent"); rd("ck-spec", S + "/app/src/test/java/com/example/SecretTest.kt", "allow", "spec agent reads test files only")
 wr("ck-spec", "Write", S + "/spec/SPEC_FOR_AGENTS.md", "allow"); wr("ck-spec", "Edit", S + "/spec/SPEC_FOR_AGENTS.md", "allow")
 wr("ck-spec", "Write", S + "/spec/OTHER.md", "deny", "other file in spec/"); wr("ck-spec", "Write", S + "/app/src/main/java/com/example/Allowed.kt", "deny", "production file")
 sh("ck-spec", "ls -la " + S, "deny"); case("ckvar-spec-bash Bash (tool granted in frontmatter only)", "deny", run("ckvar-spec-bash", "Bash", {"command": "ls -la " + S}))

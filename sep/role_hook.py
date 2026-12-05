@@ -4,7 +4,8 @@
 It is attached ONLY to role agents, in each agent's own file. It decides from roles.json by agent_type:
   - unknown or missing agent_type -> deny (the hook exists only for role agents);
   - a tool the role does not list -> deny (the matcher sends every tool here);
-  - Read: absolute path, real path inside read_roots or write_roots, not in deny; a read of a path in flag_reads is
+  - Read: absolute path, real path inside read_roots or write_roots, not in deny; with hidden_reads, existing test files are
+    readable only when listed in the manifest "modifying" list; a read of a path in flag_reads is
     allowed but FLAGGED: the main log line and a separate flag log record the note (for example "the test agent should not
     write this");
   - Write / Edit / NotebookEdit: absolute path, real path inside write_roots, not in deny or deny_write (a symlink that leaves the
@@ -100,6 +101,13 @@ def out_deny(reason):
     sys.exit(0)
 
 
+def modifying_set(role):
+    """Real paths of the existing test files the owner listed for modification. A missing or unreadable manifest raises
+    (the caller treats that as an internal error: deny)."""
+    man = json.load(open(role["modify_manifest"], encoding="utf-8"))
+    return {rp(os.path.join(role["workspace"], r)) for r in man.get("modifying", [])}
+
+
 def check_path(role, path, write):
     if not isinstance(path, str) or path == "" or "\x00" in path:
         return False, "bad path"
@@ -112,6 +120,10 @@ def check_path(role, path, write):
         return False, "path is denied for this role: %s" % real
     if write and under(real, [rp(d) for d in role.get("deny_write", [])]):
         return False, "path may be read but not written by this role: %s" % real
+    if not write and role.get("hidden_reads") and under(real, [rp(h) for h in role["hidden_reads"]]):
+        # existing test files are hidden from the agent unless the owner listed them for modification in the manifest
+        if real not in modifying_set(role):
+            return False, "test files are hidden from this role unless listed for modification: %s" % real
     roots = [rp(r) for r in role.get("write_roots", [])]
     if not write:
         roots += [rp(r) for r in role.get("read_roots", [])]

@@ -118,10 +118,17 @@ def build(a):
     files = walk(dest)
     if "<SYMLINK>" in files.values():
         die("workspace holds a symlink after the build: refused")
+    modifying = set()
+    for rel in a.modify or []:
+        if not rel.startswith("app/src/test/") or ".." in rel.split("/") or rel.startswith("/"):
+            die("--modify must be a relative path under app/src/test/: %s" % rel)
+        if not os.path.isfile(os.path.join(dest, rel)):
+            die("--modify file is not in the workspace: %s" % rel)
+        modifying.add(rel)
     os.makedirs(MANIFESTS, mode=0o700, exist_ok=True)
     mpath = os.path.join(MANIFESTS, a.role + ".json")
     json.dump({"role": a.role, "rev": rev, "built_at": git("log", "-1", "--format=%cI", rev).decode().strip(), "dest": dest,   # the commit time, not the clock: same revision -> same manifest
-               "archive_paths": used, "files": files, "injected": injected}, open(mpath, "w"), indent=1)
+               "archive_paths": used, "files": files, "injected": injected, "modifying": sorted(modifying)}, open(mpath, "w"), indent=1)
     if injected:
         inj_dir = mpath[:-5] + ".injected"; shutil.rmtree(inj_dir, ignore_errors=True)
         for rel in injected:
@@ -233,7 +240,7 @@ def collect(a):
 
 def main():
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest="cmd", required=True)
-    b = sub.add_parser("build"); b.add_argument("role"); b.add_argument("--rev", default="origin/main"); b.add_argument("--dest"); b.add_argument("--force", action="store_true"); b.add_argument("--inject", action="append")
+    b = sub.add_parser("build"); b.add_argument("role"); b.add_argument("--rev", default="origin/main"); b.add_argument("--dest"); b.add_argument("--force", action="store_true"); b.add_argument("--modify", action="append", default=[], help="existing test file (app/src/test/...) the agent may read and modify; repeatable"); b.add_argument("--inject", action="append")
     s = sub.add_parser("status"); s.add_argument("role")
     c = sub.add_parser("collect"); c.add_argument("role"); c.add_argument("--check-against")
     a = ap.parse_args()

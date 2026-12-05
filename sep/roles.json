@@ -67,7 +67,11 @@
       "path_in": "read_roots"
      }
     ]
-   ]
+   ],
+   "hidden_reads": [
+    "/home/vboxuser/agent-ws/ck-test/app/src/test"
+   ],
+   "modify_manifest": "/home/vboxuser/toolchain/sep/manifests/ck-test.json"
   },
   "ck-code": {
    "workspace": "/home/vboxuser/agent-ws/ck-code",
@@ -108,8 +112,7 @@
   "ck-spec": {
    "workspace": "/home/vboxuser/agent-ws/ck-spec",
    "archive_paths": [
-    "app/src/main",
-    "public/assets/aistudio/CipherKey_Security_Spec_B1-B6.md",
+    "app/src/test",
     "build.gradle.kts",
     "settings.gradle.kts",
     "gradle.properties",
@@ -125,13 +128,13 @@
     "Edit"
    ],
    "read_roots": [
-    "/home/vboxuser/agent-ws/ck-spec"
+    "/home/vboxuser/agent-ws/ck-spec/app/src/test"
    ],
    "write_roots": [
     "/home/vboxuser/agent-ws/ck-spec/spec/SPEC_FOR_AGENTS.md"
    ],
    "deny": [
-    "/home/vboxuser/agent-ws/ck-spec/app/src/test"
+    "/home/vboxuser/agent-ws/ck-spec/app/src/main"
    ],
    "bash_forms": []
   },

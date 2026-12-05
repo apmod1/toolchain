@@ -57,9 +57,9 @@ def parse(argv):
 
 
 def prepare_tree(role, ws, rev, accepted, tmp):
-    scratch = tempfile.mkdtemp(prefix="ckrun-%s-" % role.replace("ck-", ""), dir=os.path.join(M, "ck-run")) if os.path.isdir(os.path.join(M, "ck-run")) else None
-    if scratch is None:
-        os.makedirs(os.path.join(M, "ck-run"), exist_ok=True); scratch = tempfile.mkdtemp(prefix="ckrun-%s-" % role.replace("ck-", ""), dir=os.path.join(M, "ck-run"))
+    os.makedirs(os.path.join(M, "ck-run"), exist_ok=True)
+    scratch = tempfile.mkdtemp(prefix="ckrun-%s-" % role.replace("ck-", ""), dir=os.path.join(M, "ck-run"))
+    os.chmod(scratch, 0o770)            # the ckbuild group (ckrunner runs the Gradle tests) must read and write it
     top = [n for n in sb_ws.git("ls-tree", "--name-only", rev).decode().split("\n") if n]
     sb_ws.archive_into(rev, top, scratch)               # the whole revision, no .git
     if role in ("ck-code", "ck-mutant"): shutil.rmtree(os.path.join(scratch, "app/src/test"), ignore_errors=True)
