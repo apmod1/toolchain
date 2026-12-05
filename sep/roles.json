@@ -121,7 +121,10 @@
     "gradlew",
     "gradlew.bat",
     "app/build.gradle.kts",
-    "app/proguard-rules.pro"
+    "app/proguard-rules.pro",
+    "README.md",
+    "docs/SECURITY_REVIEW_B1-B6.md",
+    "docs/SECURITY_REVIEW_HISTORY_B1-B6.md"
    ],
    "tools": [
     "Read",

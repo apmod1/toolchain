@@ -1,7 +1,11 @@
 {
- "_comment": "Policy for the ck-spec output file. spec_document is the specification that rules may cite (SPEC <id>). If it is renamed, update it here AND in roles.json (ck-spec archive_paths); test_spec_gate.py checks that the two agree. If the path is missing at a revision, the single glob match is used; zero or several matches refuse (fail closed).",
- "spec_document": "public/assets/aistudio/CipherKey_Security_Spec_B1-B6.md",
- "spec_document_glob": "public/assets/aistudio/*Security_Spec*.md",
+ "_comment": "Policy for the ck-spec output file. 'documents' are the sources a rule may cite as '<KIND> <id>' (SPEC is the security specification). Each has a path and a glob: if the path is missing at a revision, the single glob match is used; none or several refuse (fail closed). If a document is renamed, update its path here AND ck-spec's archive_paths in roles.json (root-owned); test_spec_gate.py and `sb_ws.py build ck-spec` both check that the two agree.",
+ "documents": {
+  "SPEC": {"path": "public/assets/aistudio/CipherKey_Security_Spec_B1-B6.md", "glob": "public/assets/aistudio/*Security_Spec*.md"},
+  "REVIEW": {"path": "docs/SECURITY_REVIEW_B1-B6.md", "glob": "docs/SECURITY_REVIEW_[!H]*.md"},
+  "HISTORY": {"path": "docs/SECURITY_REVIEW_HISTORY_B1-B6.md", "glob": "docs/SECURITY_REVIEW_HISTORY*.md"},
+  "README": {"path": "README.md", "glob": "README*"}
+ },
  "spec_rel": "spec/SPEC_FOR_AGENTS.md",
  "ngram": 8,
  "max_file_bytes": 65536,

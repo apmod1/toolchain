@@ -17,7 +17,8 @@ def case(name, expect, got):
 TS = "app/src/test/java/com/example"; MS = "app/src/main/java/com/example"
 os.makedirs(REPO); sh("git", "init", "-q", cwd=REPO); sh("git", "config", "user.email", "t@t", cwd=REPO); sh("git", "config", "user.name", "t", cwd=REPO)
 for rel in ("build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradlew", "app/build.gradle.kts", MS + "/A.kt", TS + "/T.kt",
-            TS + "/CipherKeyImeServiceTest.kt", "docs/History.md", "README.md"):
+            TS + "/CipherKeyImeServiceTest.kt", "docs/History.md", "README.md", "public/assets/aistudio/CipherKey_Security_Spec_B1-B6.md",
+            "docs/SECURITY_REVIEW_B1-B6.md", "docs/SECURITY_REVIEW_HISTORY_B1-B6.md"):   # the spec agent's cited documents (sb_ws refuses a ck-spec build without them)
     wfile(REPO, rel, "// %s\n" % rel)
 MUT = MS + "/Mut.kt"; OTH = MS + "/Other.kt"
 wfile(REPO, MUT, "fun f() = 1\nval dup = 2\nval dup2 = 2\nfun g() = 1 + 1\n"); wfile(REPO, OTH, "class Other\nval k = 5\nval aaa = 1\n")
@@ -30,7 +31,7 @@ def roles(ws):
     B = ["build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradlew", "app/build.gradle.kts"]
     return {"roles": {"ck-test": r("ck-test", ["app/src/test"], [TS + "/CipherKeyImeServiceTest.kt"], ["app/src/test"] + B), "ck-code": r("ck-code", ["app/src/main"], ["app/src/test"], ["app/src/main"] + B),
                       "ck-mutant": r("ck-mutant", ["mutants/MUTANTS.json"], ["app/src/test"], ["app/src/main"] + B),
-                      "ck-spec": r("ck-spec", ["spec/SPEC_FOR_AGENTS.md"], [], ["app/src/main"] + B)}}
+                      "ck-spec": r("ck-spec", ["spec/SPEC_FOR_AGENTS.md"], [], ["app/src/main", "public/assets/aistudio/CipherKey_Security_Spec_B1-B6.md", "README.md", "docs/SECURITY_REVIEW_B1-B6.md", "docs/SECURITY_REVIEW_HISTORY_B1-B6.md"] + B)}}
 CFG = TMP + "/roles.json"; json.dump(roles(WS), open(CFG, "w"))
 
 # the stub: records the scratch tree, writes a fake log and fake result XML with leaks the filter must remove

@@ -56,7 +56,12 @@ PROD = ["""package com.example
 class Vault(private val engineHandle: Int) { private val hiddenQuokkaMarker = 1 }
 """]
 tok = lambda t: set(re.findall(r"[A-Za-z_][A-Za-z0-9_$]*", t))
-CTX = sg.Context(sheet_text=SHEET, doc_text=DOC, doc_path="public/assets/aistudio/CipherKey_Security_Spec_B1-B6.md", prod_texts=PROD,
+README_TXT = "# CipherKey\n\n## High-Level Overview\n\n### 2. Cryptographic Engine\n"
+REVIEW_TXT = "# CipherKey security review\n\n### B1 - Authorized wipe only\n\n## 4. Lock hierarchy\n"
+HISTORY_TXT = "# CipherKey security review record\n\n## 9. Test evidence\n\n### Mutation checks\n"
+DOCS = {"SPEC": ("public/assets/aistudio/CipherKey_Security_Spec_B1-B6.md", DOC), "README": ("README.md", README_TXT),
+        "REVIEW": ("docs/SECURITY_REVIEW_B1-B6.md", REVIEW_TXT), "HISTORY": ("docs/SECURITY_REVIEW_HISTORY_B1-B6.md", HISTORY_TXT)}
+CTX = sg.Context(sheet_text=SHEET, doc_text=DOC, doc_path=DOCS["SPEC"][0], docs=DOCS, prod_texts=PROD,
                  allow=tok(SHEET), deny={"hiddenQuokkaMarker", "engineHandle", "clearEpoch"}, platform={"IllegalArgumentException"}, policy=POLICY)
 VALID = """# SPEC FOR AGENTS
 
@@ -70,7 +75,9 @@ VALID = """# SPEC FOR AGENTS
 """
 def v(text, ctx=CTX): return sg.validate(text, ctx)
 def bad(text, needle, ctx=CTX):
-    r = v(text, ctx); return "yes" if r.problems and any(needle in p for p in r.problems) else "no: %r" % r.problems
+    try: r = v(text, ctx)
+    except Exception as e: return "no: crash %s" % type(e).__name__
+    return "yes" if r.problems and any(needle in p for p in r.problems) else "no: %r" % r.problems
 def swap(a, b):
     assert a in VALID, "no-op swap in the test: %r" % a
     return VALID.replace(a, b)
@@ -107,6 +114,16 @@ case("SIG to a member that is not in that class's block is refused", "yes", bad(
 case("SIG by unique simple class name resolves", "yes", "yes" if not v(swap("SIG com.example.Vault.open", "SIG Vault.open")).problems else "no")
 case("OBSERVED combined with another citation is refused", "yes", bad(swap("(cite: OBSERVED)", "(cite: OBSERVED; SPEC S1)"), "OBSERVED"))
 
+# ---- the other grounding documents: README, the current security review, the review history (each id is scoped to its own document)
+def cites(c):
+    try: return v(swap("(cite: SPEC B1)", "(cite: %s)" % c)).problems
+    except Exception as e: return ["crash: %s" % type(e).__name__]
+for c in ("README 2", "README High-Level-Overview", "REVIEW Lock-Hierarchy", "README high-level-overview", "README cryptographic-engine", "REVIEW B1", "REVIEW 4", "REVIEW lock-hierarchy", "HISTORY 9", "HISTORY test-evidence", "HISTORY mutation-checks", "SPEC S1; README 2; REVIEW B1"):
+    case("citation '%s' resolves" % c, "yes", "yes" if not cites(c) else "no: %r" % cites(c))
+for c, needle in (("README 99", "README 99"), ("REVIEW S1", "REVIEW S1"), ("HISTORY B1", "HISTORY B1"), ("SPEC high-level-overview", "SPEC high-level-overview"), ("BLOG 2", "citation")):
+    case("citation '%s' is refused (ids are scoped to their own document)" % c, "yes", "yes" if any(needle in p for p in cites(c)) else "no: %r" % cites(c))
+case("a configured document kind is read from the policy, not from code", "yes", "yes" if set(POLICY["documents"]) == {"SPEC", "README", "REVIEW", "HISTORY"} else "no: %r" % list(POLICY.get("documents", {})))
+
 # ---- allow-list tokens (names the sheet, the platform imports or a finding id do not cover are refused)
 case("a name the sheet does not list is refused", "yes", bad(swap("Opening the vault returns one.", "Opening the vault calls unlistedHelperName and returns one."), "unlistedHelperName"))
 case("a platform type from the production imports is allowed", "yes", "yes" if not v(VALID).problems else "no")
@@ -129,16 +146,33 @@ case("a run that also appears in the public sheet is allowed", "yes", "yes" if n
 
 # ---- the specification document is configurable (a rename must not silently break citations)
 FILES = ["app/src/main/A.kt", "public/assets/aistudio/CipherKey_Security_Spec_B1-B6.md", "README.md"]
-case("document: the configured path is used when it exists", "yes", "yes" if sg.resolve_spec_document(FILES, POLICY) == POLICY["spec_document"] else "no")
+case("document: the configured path is used when it exists", "yes", "yes" if sg.resolve_spec_document(FILES, POLICY) == POLICY["documents"]["SPEC"]["path"] else "no")
 RENAMED = ["app/src/main/A.kt", "public/assets/aistudio/CipherKey_Security_Spec_B1-B7.md"]
-case("document: after a rename the single glob match is used", "yes", "yes" if sg.resolve_spec_document(RENAMED, POLICY) == "public/assets/aistudio/CipherKey_Security_Spec_B1-B7.md" else "no")
+try: got = "yes" if sg.resolve_spec_document(RENAMED, POLICY) == "public/assets/aistudio/CipherKey_Security_Spec_B1-B7.md" else "no"
+except Exception as e: got = "crash: %s" % type(e).__name__
+case("document: after a rename the single glob match is used", "yes", got)
 try: sg.resolve_spec_document(RENAMED + ["public/assets/aistudio/Other_Security_Spec.md"], POLICY); got = "ACCEPTED"
 except sg.GateError: got = "refused"
 case("document: several glob matches are refused (ambiguous)", "refused", got)
 try: sg.resolve_spec_document(["app/src/main/A.kt"], POLICY); got = "ACCEPTED"
 except sg.GateError as e: got = "refused" if "spec_policy.json" in str(e) else "refused-without-hint"
 case("document: none found is refused, and the message says where to fix it", "refused", got)
+ALLF = ["app/src/main/A.kt", "README.md", "docs/SECURITY_REVIEW_B1-B6.md", "docs/SECURITY_REVIEW_HISTORY_B1-B6.md", "public/assets/aistudio/CipherKey_Security_Spec_B1-B6.md", "docs/Other.md"]
+got = sg.resolve_documents(ALLF, POLICY)
+case("documents: every configured kind resolves to its own path (REVIEW and HISTORY do not collide)", "yes", "yes" if got == {k: v_["path"] for k, v_ in POLICY["documents"].items()} else "no: %r" % got)
+def resolve_try(files):
+    try: return sg.resolve_documents(files, POLICY)
+    except sg.GateError as e: return "refused: " + str(e)
+r_ = resolve_try([f for f in ALLF if f != "README.md"] + ["README.rst"])
+case("documents: README renamed to README.rst resolves through the glob", "yes", "yes" if isinstance(r_, dict) and r_["README"] == "README.rst" else "no: %r" % r_)
+r_ = resolve_try([f for f in ALLF if f != "docs/SECURITY_REVIEW_B1-B6.md"] + ["docs/SECURITY_REVIEW_B1-B7.md"])
+case("documents: the review renamed to ..._B7 resolves, and the history is not mistaken for it", "yes", "yes" if isinstance(r_, dict) and r_["REVIEW"].endswith("B1-B7.md") and r_["HISTORY"].endswith("HISTORY_B1-B6.md") else "no: %r" % r_)
+r_ = resolve_try(ALLF + ["docs/SECURITY_REVIEW_B1-B7.md"] + [])
+case("documents: after a rename a SECOND candidate makes the kind ambiguous: refused", "yes", "yes" if isinstance(resolve_try([f for f in ALLF if f != "docs/SECURITY_REVIEW_B1-B6.md"] + ["docs/SECURITY_REVIEW_B1-B7.md", "docs/SECURITY_REVIEW_X.md"]), str) else "no")
+r_ = resolve_try([f for f in ALLF if f != "docs/SECURITY_REVIEW_HISTORY_B1-B6.md"])
+case("documents: a configured document that is missing is refused, naming the kind and the policy", "yes", "yes" if isinstance(r_, str) and "HISTORY" in r_ and "spec_policy.json" in r_ else "no: %r" % r_)
 rl = json.load(open(SEP + "/roles.json"))["roles"]["ck-spec"]["archive_paths"]
-case("policy and roles.json agree: the policy's document is in ck-spec's archive_paths", "yes", "yes" if POLICY["spec_document"] in rl else "no: %r" % rl)
+miss = [d["path"] for d in POLICY["documents"].values() if d["path"] not in rl]
+case("policy and roles.json agree: every document in the policy is in ck-spec's archive_paths", "yes", "yes" if not miss else "no, roles.json lacks: %r" % miss)
 case("the policy keeps the spec file path the role can write", "yes", "yes" if POLICY["spec_rel"] == "spec/SPEC_FOR_AGENTS.md" and any(w.endswith(POLICY["spec_rel"]) for w in json.load(open(SEP + "/roles.json"))["roles"]["ck-spec"]["write_roots"]) else "no")
 print("TOTAL passed %d / %d" % (sum(res), len(res))); sys.exit(0 if all(res) else 1)

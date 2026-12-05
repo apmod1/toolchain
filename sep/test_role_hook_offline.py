@@ -97,6 +97,7 @@ rd("ck-spec", S + "/app/src/main/java/com/example/Allowed.kt", "allow", "product
 rd("ck-spec", S + "/public/assets/aistudio/CipherKey_Security_Spec_B1-B6.md", "allow", "the spec document is readable by the spec agent")
 rd("ck-spec", S + "/app/build.gradle.kts", "allow", "build files are readable (they are in its workspace)")
 rd("ck-spec", S + "/spec/SPEC_FOR_AGENTS.md", "allow", "its own output file")
+rd("ck-spec", S + "/SIGNATURES.md", "allow", "the injected public signature sheet is readable"); wr("ck-spec", "Write", S + "/SIGNATURES.md", "deny", "read only: the signature sheet"); wr("ck-spec", "Edit", S + "/SIGNATURES.md", "deny", "read only: the signature sheet")
 rd("ck-spec", TWS + "/ck-test/app/src/main/java/com/example/Allowed.kt", "deny", "another role's workspace"); rd("ck-spec", H + "/CipherKey1/app/build.gradle.kts", "deny", "outside the workspace")
 case("ck-spec is granted exactly Read, Write, Edit (no Bash, no NotebookEdit)", "yes", "yes" if REAL["roles"]["ck-spec"]["tools"] == ["Read", "Write", "Edit"] else "no: %r" % REAL["roles"]["ck-spec"]["tools"])
 case("ck-spec has no Bash command form", "yes", "yes" if REAL["roles"]["ck-spec"]["bash_forms"] == [] else "no")

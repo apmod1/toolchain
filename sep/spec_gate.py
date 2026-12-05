@@ -32,31 +32,43 @@ class GateError(Exception):
 def load_policy(path=None):
     try:
         pol = json.load(open(path or SEP + "/spec_policy.json", encoding="utf-8"))
-        for k in ("spec_document", "spec_document_glob", "spec_rel", "ngram", "max_file_bytes", "max_rules", "max_statement_chars"):
+        for k in ("spec_rel", "ngram", "max_file_bytes", "max_rules", "max_statement_chars"):
             pol[k]
+        docs = pol["documents"]
+        if "SPEC" not in docs or not all(isinstance(d.get("path"), str) and isinstance(d.get("glob"), str) for d in docs.values()):
+            raise ValueError("documents")
         return pol
     except (OSError, ValueError, KeyError, TypeError) as e:
         raise GateError("spec_policy.json unreadable: %s" % type(e).__name__)
 
 
-def resolve_spec_document(files, policy):
-    """The specification document at a revision: the configured path, else the single glob match. Anything else refuses."""
-    if policy["spec_document"] in files:
-        return policy["spec_document"]
-    hits = sorted(f for f in files if fnmatch.fnmatch(f, policy["spec_document_glob"]))
+def resolve_document(files, entry, kind="SPEC"):
+    """One cited document at a revision: the configured path, else the single glob match. Anything else refuses."""
+    if entry["path"] in files:
+        return entry["path"]
+    hits = sorted(f for f in files if fnmatch.fnmatch(f, entry["glob"]))
     if len(hits) == 1:
         return hits[0]
-    raise GateError("security specification not found: %s is missing and %d file(s) match %s; update sep/spec_policy.json (and roles.json)"
-                    % (policy["spec_document"], len(hits), policy["spec_document_glob"]))
+    raise GateError("%s document not found: %s is missing and %d file(s) match %s; update sep/spec_policy.json (and roles.json)"
+                    % (kind, entry["path"], len(hits), entry["glob"]))
+
+
+def resolve_documents(files, policy):
+    return {kind: resolve_document(files, entry, kind) for kind, entry in policy["documents"].items()}
+
+
+def resolve_spec_document(files, policy):
+    return resolve_document(files, policy["documents"]["SPEC"], "SPEC")
 
 
 def section_ids(doc):
     """Ids a rule may cite: heading numbers (4.1), the first finding id of a heading (B1, A13), and ids that start a table row or list item (S1, T29)."""
     ids = set()
     for line in doc.splitlines():
-        h = re.match(r"#{2,6}\s+(.*)", line)
+        h = re.match(r"#{1,6}\s+(.*)", line)
         if h:
             head = h.group(1)
+            ids.add(re.sub(r"[^a-z0-9]+", "-", re.sub(r"^\d+(?:\.\d+)*\.?\s+", "", head).lower()).strip("-"))   # a heading can also be cited by its slug
             n = re.match(r"(\d+(?:\.\d+)*)\.?(?:\s|$)", head)
             if n: ids.add(n.group(1))
             f = re.search(r"\b([A-Z]{1,2}\d{1,3}[a-z]?)\b", head)
@@ -83,10 +95,11 @@ def grams(text, n):
 
 
 class Context:
-    def __init__(self, sheet_text, doc_text, doc_path, prod_texts, allow, deny, platform, policy, **_derived):
+    def __init__(self, sheet_text, doc_text, doc_path, prod_texts, allow, deny, platform, policy, docs=None, **_derived):
         self.sheet_text, self.doc_text, self.doc_path, self.prod_texts = sheet_text, doc_text, doc_path, prod_texts
+        self.docs = docs or {"SPEC": (doc_path, doc_text)}                      # kind -> (path, text): everything a rule may cite
         self.allow, self.deny, self.platform, self.policy = set(allow), set(deny), set(platform), policy
-        self.blocks, self.ids = sheet_blocks(sheet_text), section_ids(doc_text)
+        self.blocks, self.ids = sheet_blocks(sheet_text), {k: section_ids(t) for k, (_, t) in self.docs.items()}
         n = policy["ngram"]
         self.prod_grams = set().union(*[grams(t, n) for t in prod_texts]) - grams(sheet_text, n) if prod_texts else set()   # the sheet is public: exempt
 
@@ -147,14 +160,14 @@ def validate(text, ctx):
         for c in items:
             if c == "OBSERVED":
                 kinds.append("OBSERVED")
-            elif re.fullmatch(r"SPEC \S+", c):
-                kinds.append("SPEC"); ref = c[5:]
-                if ref not in ctx.ids: P.append("%s: SPEC %s is not a section or invariant id of %s" % (rid, ref, ctx.doc_path))
+            elif re.fullmatch(r"(%s) \S+" % "|".join(re.escape(k) for k in ctx.docs), c):
+                kind, ref = c.split(" ", 1); kinds.append(kind)
+                if ref not in ctx.ids[kind] and ref.lower() not in ctx.ids[kind]: P.append("%s: %s %s is not a section or invariant id of %s" % (rid, kind, ref, ctx.docs[kind][0]))
             elif re.fullmatch(r"SIG \S+", c):
                 kinds.append("SIG"); why = ctx.sig_ok(c[4:])
                 if why: P.append("%s: %s" % (rid, why))
             else:
-                P.append("%s: unknown citation '%s' (use SPEC <id>, SIG <class[.member]> or OBSERVED)" % (rid, c[:40]))
+                P.append("%s: unknown citation '%s' (use <%s> <id>, SIG <class[.member]> or OBSERVED)" % (rid, c[:40], "|".join(ctx.docs)))
         if "OBSERVED" in kinds:
             R.observed.append(rid)
             if len(kinds) > 1: P.append("%s: OBSERVED cannot be combined with another citation" % rid)
@@ -187,11 +200,12 @@ def build_context(rev, git_dir, work, policy=None, lists=None):
     except (redact.GuardError, OSError) as e:
         raise GateError("redaction lists unavailable: %s" % type(e).__name__)
     files = git("ls-tree", "-r", "--name-only", rev).decode("utf-8", "replace").split("\n")
-    doc_path = resolve_spec_document(files, policy)
-    doc = git("show", "%s:%s" % (rev, doc_path)).decode("utf-8", "replace")
+    paths = resolve_documents(files, policy)
+    docs = {k: (pth, git("show", "%s:%s" % (rev, pth)).decode("utf-8", "replace")) for k, pth in paths.items()}
+    doc_path, doc = docs["SPEC"]
     prod, platform = [], set()
     for f in files:
         if f.startswith("app/src/main/") and f.endswith((".kt", ".java")):
             t = git("show", "%s:%s" % (rev, f)).decode("utf-8", "replace"); prod.append(t)
             platform |= {m.group(2) for m in re.finditer(r"^import\s+((?:java|javax|kotlin|kotlinx|android|androidx)[\w.]*)\.(\w+)\s*$", t, re.M)}
-    return Context(sheet, doc, doc_path, prod, allow, deny, platform, policy)
+    return Context(sheet, doc, doc_path, prod, allow, deny, platform, policy, docs=docs)

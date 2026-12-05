@@ -21,9 +21,12 @@ def vault_kt(names):
             + "    fun open(): Int = 1\n    private fun wipeScratchBuffers() {}\n}\n")
 DOC_FIXTURE = "# Security plan\n\n## 0. Executive decision\n\n### Invariants\n\n| ID | Required invariant |\n| --- | --- |\n| S1 - Authorized wipe | text |\n| S2 - Secure lock | text |\n"
 DOC_FIXTURE = DOC_FIXTURE.replace("S1 - ", "S1 \u2014 ").replace("S2 - ", "S2 \u2014 ")
+README_FIXTURE = "# CipherKey\n\n## High-Level Overview\n\n### 2. Cryptographic Engine\n"
+REVIEW_FIXTURE = "# CipherKey security review\n\n### B1 - Authorized wipe only\n\n## 4. Lock hierarchy\n"
+HISTORY_FIXTURE = "# CipherKey security review record\n\n## 9. Test evidence\n\n### Mutation checks\n"
 VALID_SPEC = ("# SPEC FOR AGENTS\n\n## com.example.Vault\n- [R01] Opening the vault returns one. (cite: SIG com.example.Vault.open; SPEC S1)\n\n"
               "## General\n- [R02] A lock invalidates earlier requests. (cite: SPEC S2)\n- [R03] Only the code shows that open returns one today. (cite: OBSERVED)\n")
-def mkrepo(path, names, with_main=True, doc_name="CipherKey_Security_Spec_B1-B6.md", extra_docs=()):
+def mkrepo(path, names, with_main=True, doc_name="CipherKey_Security_Spec_B1-B6.md", extra_docs=(), review_name="SECURITY_REVIEW_B1-B6.md"):
     """A throw-away repository with the usual build files and tests, and (optionally) the Vault.kt above. Returns the commit SHA."""
     os.makedirs(path); sh("git", "init", "-q", cwd=path); sh("git", "config", "user.email", "t@t", cwd=path); sh("git", "config", "user.name", "t", cwd=path)
     for rel in ("build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradle/wrapper/w.properties", "gradlew", "app/build.gradle.kts", "app/src/test/java/com/example/T.kt"):
@@ -31,6 +34,8 @@ def mkrepo(path, names, with_main=True, doc_name="CipherKey_Security_Spec_B1-B6.
     if with_main: wfile(path, "app/src/main/java/com/example/Vault.kt", vault_kt(names))
     if doc_name: wfile(path, "public/assets/aistudio/" + doc_name, DOC_FIXTURE)
     for extra in extra_docs: wfile(path, "public/assets/aistudio/" + extra, DOC_FIXTURE)
+    wfile(path, "README.md", README_FIXTURE); wfile(path, "docs/SECURITY_REVIEW_HISTORY_B1-B6.md", HISTORY_FIXTURE)
+    if review_name: wfile(path, "docs/" + review_name, REVIEW_FIXTURE)
     sh("git", "add", "-A", cwd=path); sh("git", "commit", "-qm", "base", cwd=path)
     return sh("git", "rev-parse", "HEAD", cwd=path).stdout.strip()
 
@@ -43,6 +48,7 @@ for rel in ("build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gra
     wfile(REPO, rel, "// %s\nline2\n" % rel)
 wfile(REPO, "app/src/main/java/com/example/Vault.kt", vault_kt(BASE_NAMES))     # lets the real generators build lists above the size gates
 wfile(REPO, "public/assets/aistudio/CipherKey_Security_Spec_B1-B6.md", DOC_FIXTURE)   # a security spec with citable ids (S1, S2)
+wfile(REPO, "README.md", README_FIXTURE); wfile(REPO, "docs/SECURITY_REVIEW_B1-B6.md", REVIEW_FIXTURE); wfile(REPO, "docs/SECURITY_REVIEW_HISTORY_B1-B6.md", HISTORY_FIXTURE)
 sh("git", "add", "-A", cwd=REPO); sh("git", "commit", "-qm", "base", cwd=REPO)
 REV = sh("git", "rev-parse", "HEAD", cwd=REPO).stdout.strip()
 
@@ -54,7 +60,7 @@ def roles(ws):
     B = ["build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradle", "gradlew", "app/build.gradle.kts"]
     return {"roles": {"ck-test": r("ck-test", ["app/src/test"], [TS + "/CipherKeyImeServiceTest.kt"], [TS + "/RobolectricSecurityTestSupport.kt"], ["app/src/test"] + B),
                       "ck-code": r("ck-code", ["app/src/main"], ["app/src/test"], [], ["app/src/main"] + B),
-                      "ck-spec": r("ck-spec", ["spec/SPEC_FOR_AGENTS.md"], ["app/src/test"], [], ["app/src/main", "public/assets/aistudio/CipherKey_Security_Spec_B1-B6.md"] + B)}}
+                      "ck-spec": r("ck-spec", ["spec/SPEC_FOR_AGENTS.md"], ["app/src/test"], [], ["app/src/main", "public/assets/aistudio/CipherKey_Security_Spec_B1-B6.md", "README.md", "docs/SECURITY_REVIEW_B1-B6.md", "docs/SECURITY_REVIEW_HISTORY_B1-B6.md"] + B)}}
 
 CFG = TMP + "/roles.json"; json.dump(roles(WS), open(CFG, "w"))
 ENV = dict(os.environ, SEP_ROLES=CFG, SEP_GIT_DIR=REPO + "/.git", SEP_MANIFESTS=TMP + "/manifests", SEP_COLLECTED=TMP + "/collected", SEP_WS_ANY_DEST="1", PYTHONDONTWRITEBYTECODE="1")
@@ -82,7 +88,9 @@ case("test ws has NO production, docs, README, HANDOFF, spec, .git", "none", "no
 case("code ws has production and build files", "yes", "yes" if has(C, "app/src/main/java/com/example/A.kt") and has(C, "gradlew") else "no")
 case("code ws has NO tests, docs, README, spec, .git", "none", "none" if not any(has(C, x) for x in ("app/src/test", "docs", "README.md", "public", ".git")) else "LEAK")
 case("spec ws has production and the tracked spec", "yes", "yes" if has(S, "app/src/main") and has(S, "public/assets/aistudio/CipherKey_Security_Spec_B1-B6.md") else "no")
-case("spec ws has NO tests, docs, README, HANDOFF, .git", "none", "none" if not any(has(S, x) for x in ("app/src/test", "docs", "README.md", "HANDOFF.md", ".git")) else "LEAK")
+# Owner decision 2026-12-05: the spec agent also gets README.md and the two security review documents (rules cite them). Everything else stays out.
+case("spec ws has NO tests, other docs, HANDOFF, .git", "none", "none" if not any(has(S, x) for x in ("app/src/test", "docs/History.md", "HANDOFF.md", ".git")) else "LEAK")
+case("spec ws has README and the security review documents (citable)", "yes", "yes" if has(S, "README.md") and has(S, "docs/SECURITY_REVIEW_B1-B6.md") and has(S, "docs/SECURITY_REVIEW_HISTORY_B1-B6.md") else "no")
 m = json.load(open(TMP + "/manifests/ck-test.json"))
 case("manifest records the full revision and every file", "yes", "yes" if m["rev"] == REV and len(m["files"]) == len(files(T)) else "no")
 case("manifest lies outside every workspace", "yes", "yes" if not os.path.realpath(TMP + "/manifests").startswith(WS) else "no")
@@ -153,7 +161,7 @@ import hashlib
 GD = TMP + "/g"; os.makedirs(GD)
 def sha_b(b): return hashlib.sha256(b).hexdigest()
 def tree(d): return hashlib.sha256(json.dumps(sorted((os.path.relpath(os.path.join(a, f), d), sha_b(open(os.path.join(a, f), "rb").read())) for a, _, fs in os.walk(d) for f in fs)).encode()).hexdigest() if os.path.isdir(d) else "absent"
-def genv(repo, mans, collected=None): return dict(ENV, SEP_GIT_DIR=repo + "/.git", SEP_MANIFESTS=mans, SEP_COLLECTED=collected or (GD + "/collected"))
+def genv(repo, mans, collected=None, roles=None): return dict(ENV, SEP_GIT_DIR=repo + "/.git", SEP_MANIFESTS=mans, SEP_COLLECTED=collected or (GD + "/collected"), **({"SEP_ROLES": roles} if roles else {}))
 def gtool(repo, mans, *args): return sh(sys.executable, TOOL, *args, env=genv(repo, mans))
 PATCH_DRIVER = r"""
 import sys
@@ -345,7 +353,7 @@ def spec_inject(f, *extra, repo=None, rev=None, mans=None, dest=None):
     return gtool(repo or REPO, mans or MI, "build", "ck-test", "--rev", rev or REV, "--dest", dest or DI, "--force", "--inject", f + "=" + SPEC_REL, *extra)
 p = spec_inject(spec_f)
 case("S4: injecting the spec file without --spec-approved is refused", "refused", "refused" if p.returncode != 0 and "approv" in (p.stderr + p.stdout).lower() else "ACCEPTED/no hint")
-case("S4: the refusal does not print the expected hash (the owner's hash must be quoted, not copied)", "yes", "yes" if APPR not in (p.stderr + p.stdout) else "PRINTED")
+case("S4: a REFUSAL does not hand out the hash (collect prints it with the command; the real control is the owner reading the file)", "yes", "yes" if APPR not in (p.stderr + p.stdout) else "PRINTED")
 case("S4: ... and touches nothing", "same", "same" if tree(DI) == H0 and open(MI + "/ck-test.json").read() == MB0 else "CHANGED")
 p = spec_inject(spec_f, "--spec-approved", "0" * 64)
 case("S4: a wrong approval hash is refused, nothing touched", "refused", "refused" if p.returncode != 0 and tree(DI) == H0 else "ACCEPTED/CHANGED")
@@ -366,18 +374,42 @@ case("S6: scope pin: the same path injected into ck-code needs no approval", "ac
 
 # --- the specification document is configurable: a rename keeps working, a missing or ambiguous one fails closed (collect and inject)
 REN = mkrepo(GD + "/ren", BASE_NAMES, doc_name="CipherKey_Security_Spec_B1-B7.md"); REN = sh("git", "rev-parse", "HEAD", cwd=GD + "/ren").stdout.strip()
-p, rep, d = spec_collect(VALID_SPEC, "7", repo=GD + "/ren", rev=REN)
+RENDOC = "public/assets/aistudio/CipherKey_Security_Spec_B1-B7.md"
+roles_old = json.load(open(CFG)); roles_new = json.loads(json.dumps(roles_old)); roles_new["roles"]["ck-spec"]["archive_paths"] = roles_old["roles"]["ck-spec"]["archive_paths"] + [RENDOC]
+json.dump(roles_new, open(GD + "/roles_renamed.json", "w"))
+# renamed document, roles.json NOT yet updated: the build must refuse (the spec agent would silently lose the document)
+p = sh(sys.executable, TOOL, "build", "ck-spec", "--rev", REN, "--dest", GD + "/wren0/ck-spec", env=genv(GD + "/ren", GD + "/mren0"))
+case("S7: security spec renamed but ck-spec's archive_paths still name the old path: the build REFUSES", "refused",
+     "refused" if p.returncode != 0 and not has(GD + "/wren0/ck-spec", RENDOC) and "roles.json" in (p.stderr + p.stdout) and "spec_policy" in (p.stderr + p.stdout) else "ACCEPTED/no hint: " + (p.stderr + p.stdout)[-160:])
+case("S7: ... and the refusal built nothing", "none", "none" if not os.path.exists(GD + "/wren0/ck-spec") or not os.listdir(GD + "/wren0/ck-spec") else "BUILT")
+# roles.json updated: the document is in the workspace
+p = sh(sys.executable, TOOL, "build", "ck-spec", "--rev", REN, "--dest", GD + "/wren1/ck-spec", env=genv(GD + "/ren", GD + "/mren1", roles=GD + "/roles_renamed.json"))
+case("S7: with archive_paths updated, the renamed document IS in the spec agent's workspace", "yes", "yes" if p.returncode == 0 and has(GD + "/wren1/ck-spec", RENDOC) else "no: " + (p.stderr + p.stdout)[-160:])
+# collect and inject keep working after a rename (roles updated)
+def spec_collect_r(valid_text, tag, repo, rev, roles):
+    mans = GD + "/ms" + tag; dest = GD + "/ws" + tag + "/ck-spec"; col = GD + "/cols" + tag
+    sh(sys.executable, TOOL, "build", "ck-spec", "--rev", rev, "--dest", dest, env=genv(repo, mans, roles=roles)); wfile(dest, SPEC_REL, valid_text)
+    p = sh(sys.executable, TOOL, "collect", "ck-spec", env=genv(repo, mans, col, roles=roles)); ds = sorted(glob.glob(col + "/ck-spec-*"))
+    return p, acc_json(ds[-1]) if ds else None, (ds[-1] if ds else None)
+p, rep, d = spec_collect_r(VALID_SPEC, "7", GD + "/ren", REN, GD + "/roles_renamed.json")
 case("S7: after a rename of the security spec the single glob match still resolves (collect)", "yes", "yes" if p.returncode == 0 and rep["accepted"] else "no: %r" % (rep and rep["rejected"]))
 p = spec_inject(spec_f, "--spec-approved", APPR, repo=GD + "/ren", rev=REN, mans=GD + "/mi7", dest=GD + "/wi7/ck-test")
 case("S7: ... and at inject", "accepted", "accepted" if p.returncode == 0 else "REFUSED: " + (p.stderr + p.stdout)[-160:])
 NODOC = mkrepo(GD + "/nodoc", BASE_NAMES, doc_name=None); NODOC = sh("git", "rev-parse", "HEAD", cwd=GD + "/nodoc").stdout.strip()
-p, rep, d = spec_collect(VALID_SPEC, "8", repo=GD + "/nodoc", rev=NODOC)
-case("S8: no security spec document at the revision: collect rejects the spec (fail closed)", "yes", "yes" if p.returncode == 1 and rep["accepted"] == [] and "spec_policy" in reasons(rep) + p.stdout + p.stderr else "no: rc=%s %r" % (p.returncode, rep and rep["rejected"]))
+p = sh(sys.executable, TOOL, "build", "ck-spec", "--rev", NODOC, "--dest", GD + "/wnodoc/ck-spec", env=genv(GD + "/nodoc", GD + "/mnodoc"))
+case("S8: no security spec document at the revision: the ck-spec BUILD refuses, pointing at the policy", "refused", "refused" if p.returncode != 0 and "spec_policy" in (p.stderr + p.stdout) and not os.path.exists(GD + "/wnodoc/ck-spec") else "ACCEPTED/no hint: " + (p.stderr + p.stdout)[-160:])
+# collect's own fail-closed path: the document cannot be resolved at collect time (forced), so even a valid spec is rejected and nothing is reviewable
+mans = GD + "/ms8c"; dest = GD + "/ws8c/ck-spec"; col = GD + "/cols8c"
+gtool(REPO, mans, "build", "ck-spec", "--rev", REV, "--dest", dest); wfile(dest, SPEC_REL, VALID_SPEC)
+boom = "import spec_gate\ndef _nodoc(*a, **k): raise spec_gate.GateError('document missing: update sep/spec_policy.json')\nspec_gate.resolve_documents = _nodoc"
+p = sh(sys.executable, "-I", "-c", PATCH_DRIVER % {"sep": SEP, "patch": boom, "args": ["collect", "ck-spec"]}, env=genv(REPO, mans, col)); ds = sorted(glob.glob(col + "/ck-spec-*")); rep = acc_json(ds[-1]) if ds else None
+case("S8: collect when the document cannot be resolved: the valid spec is REJECTED (fail closed), no review packet", "yes",
+     "yes" if p.returncode == 1 and rep["accepted"] == [] and "spec_policy" in reasons(rep) and not os.path.exists(ds[-1] + "/review.txt") else "no: rc=%s %r" % (p.returncode, rep and rep["rejected"]))
 p = spec_inject(spec_f, "--spec-approved", APPR, repo=GD + "/nodoc", rev=NODOC, mans=GD + "/mi8", dest=GD + "/wi8/ck-test")
 case("S8: ... and inject refuses", "refused", "refused" if p.returncode != 0 and not has(GD + "/wi8/ck-test", SPEC_REL) else "ACCEPTED")
 AMB = mkrepo(GD + "/amb", BASE_NAMES, doc_name="X_Security_Spec_A.md", extra_docs=("Y_Security_Spec_B.md",)); AMB = sh("git", "rev-parse", "HEAD", cwd=GD + "/amb").stdout.strip()
-p, rep, d = spec_collect(VALID_SPEC, "9", repo=GD + "/amb", rev=AMB)
-case("S8: two candidate security spec documents: collect rejects (ambiguous)", "yes", "yes" if p.returncode == 1 and rep["accepted"] == [] else "no")
+p = sh(sys.executable, TOOL, "build", "ck-spec", "--rev", AMB, "--dest", GD + "/wamb/ck-spec", env=genv(GD + "/amb", GD + "/mamb"))
+case("S8: two candidate security spec documents: the ck-spec build refuses (ambiguous)", "refused", "refused" if p.returncode != 0 and "spec_policy" in (p.stderr + p.stdout) else "ACCEPTED/no hint")
 
 
 # --- the production invocation is `python3 -I sb_ws.py` (regenerate_sheet.sh); isolated mode drops the script's own folder from the import path
@@ -387,5 +419,38 @@ pI = sh(sys.executable, "-I", TOOL, "build", "ck-test", "--rev", REV, "--dest", 
 case("production invocation (python3 -I): the spec file goes through the structure gate and the approval", "yes", "yes" if pI.returncode == 0 and has(GD + "/wI2/ck-test", SPEC_REL) else "no: " + (pI.stderr + pI.stdout)[-200:])
 pI = sh(sys.executable, "-I", TOOL, "collect", "ck-spec", env=genv(REPO, GD + "/ms1", GD + "/colI"))
 case("production invocation (python3 -I): collect ck-spec runs", "yes", "yes" if "Traceback" not in pI.stderr and pI.returncode in (0, 1) else "no: " + pI.stderr[-200:])
+
+
+# --- the spec agent gets the SAME public signature sheet the test agent gets (the format needs SIG citations and sheet headings), read only
+MSG = GD + "/msig"; DSG = GD + "/wsig/ck-spec"
+sheet_f = lin("SHEET.md", "# CipherKey observable signature sheet\n\n## com.example.Vault\n")
+p = gtool(REPO, MSG, "build", "ck-spec", "--rev", REV, "--dest", DSG, "--inject", sheet_f + "=SIGNATURES.md")
+mm = json.load(open(MSG + "/ck-spec.json")) if os.path.exists(MSG + "/ck-spec.json") else {"injected": {}}
+case("SIG: the signature sheet can be injected into ck-spec and is recorded in its manifest", "yes", "yes" if p.returncode == 0 and has(DSG, "SIGNATURES.md") and "SIGNATURES.md" in mm["injected"] else "no: " + (p.stderr + p.stdout)[-160:])
+colsg = GD + "/colsg"; p = sh(sys.executable, TOOL, "collect", "ck-spec", env=genv(REPO, MSG, colsg)); rs = acc_json(sorted(glob.glob(colsg + "/ck-spec-*"))[-1])
+case("SIG: an untouched injected sheet is not counted as a change by collect", "none", "none" if rs["accepted"] == [] and rs["rejected"] == [] and p.returncode == 0 else "COUNTED: %r %r" % (rs["accepted"], rs["rejected"]))
+open(DSG + "/SIGNATURES.md", "a").write("tamper\n"); p = sh(sys.executable, TOOL, "collect", "ck-spec", env=genv(REPO, MSG, colsg)); rs = acc_json(sorted(glob.glob(colsg + "/ck-spec-*"))[-1])
+case("SIG: an edit of the injected sheet is REJECTED (the spec agent cannot change it)", "yes", "yes" if p.returncode == 1 and any(x[1] == "SIGNATURES.md" for x in rs["rejected"]) and rs["accepted"] == [] else "no: %r" % rs)
+
+
+# --- rules may cite README, the current security review and its history, each with its own ids
+CITE_SPEC = VALID_SPEC.replace("- [R03] Only the code shows that open returns one today. (cite: OBSERVED)\n",
+    "- [R03] Only the code shows that open returns one today. (cite: OBSERVED)\n- [R04] The lock order is documented. (cite: REVIEW lock-hierarchy; README high-level-overview; HISTORY 9)\n- [R05] Wipes need authorization. (cite: REVIEW B1)\n")
+p, rep, d = spec_collect(CITE_SPEC, "c1")
+case("C1: rules citing REVIEW, README and HISTORY are accepted at collect", "yes", "yes" if p.returncode == 0 and rep["accepted"] else "no: %r" % (rep and rep["rejected"]))
+for tag, cite, needle in (("c2", "README S1", "README S1"), ("c3", "REVIEW 99", "REVIEW 99"), ("c4", "HISTORY B1", "HISTORY B1")):
+    p, rep, d = spec_collect(CITE_SPEC.replace("REVIEW B1", cite), tag)
+    case("C2: citing %s is rejected (ids are scoped to their own document)" % cite, "yes", "yes" if p.returncode == 1 and rep["accepted"] == [] and needle in reasons(rep) else "no: rc=%s %r" % (p.returncode, rep and rep["rejected"]))
+# a renamed review document: roles.json must follow, or the ck-spec build refuses (the spec agent would silently lose it)
+RRV = mkrepo(GD + "/rrv", BASE_NAMES, review_name="SECURITY_REVIEW_B1-B7.md"); RRV = sh("git", "rev-parse", "HEAD", cwd=GD + "/rrv").stdout.strip()
+p = sh(sys.executable, TOOL, "build", "ck-spec", "--rev", RRV, "--dest", GD + "/wrrv0/ck-spec", env=genv(GD + "/rrv", GD + "/mrrv0"))
+case("C3: the review renamed but roles.json still names the old path: the ck-spec build REFUSES, naming roles.json", "refused",
+     "refused" if p.returncode != 0 and "roles.json" in (p.stderr + p.stdout) and "SECURITY_REVIEW_B1-B7" in (p.stderr + p.stdout) else "ACCEPTED/no hint: " + (p.stderr + p.stdout)[-160:])
+rr = json.loads(json.dumps(roles_old)); rr["roles"]["ck-spec"]["archive_paths"] += ["docs/SECURITY_REVIEW_B1-B7.md"]; json.dump(rr, open(GD + "/roles_rrv.json", "w"))
+p = sh(sys.executable, TOOL, "build", "ck-spec", "--rev", RRV, "--dest", GD + "/wrrv1/ck-spec", env=genv(GD + "/rrv", GD + "/mrrv1", roles=GD + "/roles_rrv.json"))
+case("C3: ... and with roles.json updated the renamed review IS in the workspace", "yes", "yes" if p.returncode == 0 and has(GD + "/wrrv1/ck-spec", "docs/SECURITY_REVIEW_B1-B7.md") else "no: " + (p.stderr + p.stdout)[-160:])
+NOREAD = mkrepo(GD + "/noread", BASE_NAMES, review_name=None); NOREAD = sh("git", "rev-parse", "HEAD", cwd=GD + "/noread").stdout.strip()
+p = sh(sys.executable, TOOL, "build", "ck-spec", "--rev", NOREAD, "--dest", GD + "/wnoread/ck-spec", env=genv(GD + "/noread", GD + "/mnoread"))
+case("C4: a configured document that is missing at the revision refuses the ck-spec build (fail closed)", "refused", "refused" if p.returncode != 0 and "REVIEW" in (p.stderr + p.stdout) and "spec_policy" in (p.stderr + p.stdout) else "ACCEPTED/no hint")
 
 print("TOTAL passed %d / %d" % (sum(res), len(res))); shutil.rmtree(TMP, ignore_errors=True); sys.exit(0 if all(res) else 1)

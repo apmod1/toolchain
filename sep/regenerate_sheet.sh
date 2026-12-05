@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate the ck-test signature sheet for one revision and re-inject it into the ck-test workspace.
+# Regenerate the signature sheet for one revision and re-inject it into the ck-test and ck-spec workspaces.
 # usage: regenerate_sheet.sh <full-40-hex-SHA>
 # Stops at the first failure. Does not commit anything; it prints the git status at the end.
 set -euo pipefail
@@ -26,6 +26,10 @@ python3 -I "$SEP/leakcheck/leakcheck.py" --forbidden "$WORK/forbidden.json" "$WO
 echo "4. re-inject into the ck-test workspace (rebuilds it from the revision, --force)"
 python3 -I "$SEP/sb_ws.py" build ck-test --rev "$REV" --inject "$WORK/SIGNATURES.md=SIGNATURES.md" --force | tail -1
 chmod 444 "$HOME/agent-ws/ck-test/SIGNATURES.md"
+
+echo "4b. re-inject the same public sheet into the ck-spec workspace (its rules cite it; it can read it and cannot write it)"
+python3 -I "$SEP/sb_ws.py" build ck-spec --rev "$REV" --inject "$WORK/SIGNATURES.md=SIGNATURES.md" --force | tail -1
+chmod 444 "$HOME/agent-ws/ck-spec/SIGNATURES.md"
 
 echo "5. storage check"
 PYTHONDONTWRITEBYTECODE=1 python3 -I "$SEP/verify_storage.py" || { echo "storage check FAILED (see above); nothing committed" >&2; exit 1; }

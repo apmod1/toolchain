@@ -129,6 +129,14 @@ def build(a):
     if not (os.environ.get("SEP_WS_ANY_DEST") == "1" or dest.startswith(AGENT_WS + os.sep)):
         die("dest must lie under %s: %s" % (AGENT_WS, dest))
     rev = git("rev-parse", "--verify", a.rev + "^{commit}").decode().strip()   # resolved once: archive, leak lists and manifest all use this SHA
+    if a.role == "ck-spec":   # every cited document (security spec, README, reviews) must reach the spec agent, even after a rename: archive_into silently skips a pathspec that does not exist
+        try:
+            docs = spec_gate.resolve_documents(git("ls-tree", "-r", "--name-only", rev).decode("utf-8", "replace").split("\n"), spec_gate.load_policy())
+        except spec_gate.GateError as e:
+            die("refused: %s" % e)
+        for kind, doc in docs.items():
+            if not any(doc == q or doc.startswith(q.rstrip("/") + "/") for q in r["archive_paths"]):
+                die("refused: the %s document at %s is not in the archive_paths of role ck-spec, so the spec agent would not get it; update roles.json (root-owned) and sep/spec_policy.json together" % (kind, doc))
     items = []   # (src, rel, bytes): every source is read once; those bytes are checked, written and hashed
     for item in a.inject or []:
         src, _, rel = item.partition("=")

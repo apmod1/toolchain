@@ -13,10 +13,15 @@
   "gradlew",
   "gradlew.bat",
   "app/build.gradle.kts",
-  "app/proguard-rules.pro"
+  "app/proguard-rules.pro",
+  "README.md",
+  "docs/SECURITY_REVIEW_B1-B6.md",
+  "docs/SECURITY_REVIEW_HISTORY_B1-B6.md"
  ],
  "files": {
   "gradlew": "fb68debc1b1acf8ec55dc0d5e5495e1dedd0bd6b61f304bee61613eeb2bd9b92",
+  "README.md": "a9a00c9e0c65afc9e1e7773e9401d8841cb88d248f1da5a21a43ca1be3581241",
+  "SIGNATURES.md": "e5b286c83439518307b0fc7b81447f629735a857c83face3987e6d2e3f6bbc78",
   "gradlew.bat": "fedad02c18e266ec094995a5751b7fe1eb6e74f66bf75db64fae2e50eb22c234",
   "settings.gradle.kts": "ef9d52db8b73f9ea7cee95370373eccbfc280bda0bd31098e8a997f99c0d5f8e",
   "build.gradle.kts": "fd4c80c2c580de61e2692fc64843d1f9037b8dd8a256adc73a46ee653dd7a816",
@@ -69,8 +74,12 @@
   "app/src/main/res/mipmap-hdpi/ic_launcher_round.png": "3c594c80e528cfa38809daac201a8f7005a50165a325fa436f8a7ddea8b4ec80",
   "app/src/main/res/mipmap-hdpi/ic_launcher.png": "3c179781fbe9d4590b8d1e93d22aec387dce50a4f80062d539e0bf44ff617879",
   "app/src/main/res/mipmap-xhdpi/ic_launcher_round.png": "d23840ed482c3c8addc80280c82301b8484e42b5e7364e500c5c8dd0001d5927",
-  "app/src/main/res/mipmap-xhdpi/ic_launcher.png": "6ad19a739be7fab85ae54f6fd105a23aa68f2c51ae33c77ecac597a380c4f6f0"
+  "app/src/main/res/mipmap-xhdpi/ic_launcher.png": "6ad19a739be7fab85ae54f6fd105a23aa68f2c51ae33c77ecac597a380c4f6f0",
+  "docs/SECURITY_REVIEW_B1-B6.md": "9e13014551792cc6a03703571a41e2b18948061449066f0a2342100a1c578a9f",
+  "docs/SECURITY_REVIEW_HISTORY_B1-B6.md": "a08e4df70b84fc144121fbed7459d5305726e7db7e5ecdd68e960f0805adaefb"
  },
- "injected": {},
+ "injected": {
+  "SIGNATURES.md": "e5b286c83439518307b0fc7b81447f629735a857c83face3987e6d2e3f6bbc78"
+ },
  "modifying": []
 }
