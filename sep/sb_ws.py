@@ -120,7 +120,7 @@ def build(a):
         die("workspace holds a symlink after the build: refused")
     os.makedirs(MANIFESTS, mode=0o700, exist_ok=True)
     mpath = os.path.join(MANIFESTS, a.role + ".json")
-    json.dump({"role": a.role, "rev": rev, "built_at": datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None).isoformat(timespec="seconds") + "Z", "dest": dest,
+    json.dump({"role": a.role, "rev": rev, "built_at": git("log", "-1", "--format=%cI", rev).decode().strip(), "dest": dest,   # the commit time, not the clock: same revision -> same manifest
                "archive_paths": used, "files": files, "injected": injected}, open(mpath, "w"), indent=1)
     if injected:
         inj_dir = mpath[:-5] + ".injected"; shutil.rmtree(inj_dir, ignore_errors=True)
