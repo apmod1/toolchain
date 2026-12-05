@@ -35,3 +35,6 @@ Failure messages and `Caused by:` text now pass through `runner/redact.py` befor
 Verified on real Gradle: a private-function require() message `Failures do not sum to failedAttempts` reaches the agent as `Failures do not sum to ‹internal›`; a plain production message `Password must not be empty` is unchanged; `test-all` 491/491. Offline: test_redact.py 16/16, 7 of 7 mutants killed; test_ck_run.py 184/184 (now run with -I, the production invocation; it previously hid an import bug).
 Known: test-file frame lines (`File.kt:NN`) are shown by design and trip leakcheck's line-number pattern, so leakcheck is run on messages, not on frames.
 
+## Accepted residual risk (decided 2026-12-05)
+26 private names that are short (under 6 characters), plain English words or stop-words are NOT on the runner's deny list. They are redacted only when they look like identifiers (camelCase, `_`, `$`, letters mixed with digits). Accepted as LOW severity by the owner: the advisor's assessment, and a straight deny list would redact ordinary words (session, lock, store, value and others) in ordinary messages. The two with a plausible channel (`FAILED`, `prefs`) are now runner-only deny entries. Revisit if a name from this class shows up in agent-facing output.
+
