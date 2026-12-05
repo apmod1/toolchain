@@ -53,7 +53,7 @@ by regenerate_sheet.sh (the same file the test agent gets). It can read the shee
 - The other grounding documents (identifier-shaped tokens outside the allow set, denied names, eight-word runs shared with production): README 44% / 44 / 18;
   current review 48% / 50 / 110; review history 56% / 75 / 121; security spec 32% / 24 / 41. All of them use many denied names, so a rule must never quote them.
 - Overlap with the grounding documents: the sheet is exempt from the overlap check, the documents are NOT, so a rule that quotes a run that also occurs in
-  production (48 runs in the security spec, 18 README, 110 review, 121 history at 747ed8f) is refused. Owner decision pending: exempt the documents' text as well, or keep it strict.
+  production (48 runs in the security spec, 18 README, 110 review, 121 history at 747ed8f) is refused. Owner decision 2026-12-05: keep it strict (the documents' text is not exempt).
 - Mutation checks on the current code (after the gate() refactor): the G set and the spec-channel set, 25 of 25 caught (gate removed, dropped, widened, moved
   after the wipe or the copy; size gate; leakcheck failure as a pass; list from HEAD; first inject only; lenient UTF-8; source re-read race; work folder leaked;
   collect gate removed, widened or failing open; approval check removed or any value accepted; hash printed in a refusal; spec gate skipped; leak check skipped for
