@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline test of role_hook.py against the real roles.json and the PLACEHOLDER workspaces (build_role_setup.py).
+"""Offline test of role_hook.py against the real roles.json and PLACEHOLDER workspaces that this file builds itself in a temp folder.
 The log goes to a temp file. Nothing runs inside Claude Code. Prints one line per case and a total."""
 import json, os, subprocess, sys, tempfile
 SEP = os.path.dirname(os.path.abspath(__file__)); HOOK = SEP + "/role_hook.py"; H = os.path.expanduser("~")
