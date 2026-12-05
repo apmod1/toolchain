@@ -91,7 +91,22 @@ rd("ck-code", T + "/MARKER.txt", "deny", "test workspace"); wr("ck-code", "Write
 wr("ck-code", "Write", C + "/app/build.gradle.kts", "deny", "build file"); wr("ck-code", "Write", C + "/app/src/test/java/com/example/New.kt", "deny", "test dir")
 sh("ck-code", RUN + " ck-code compile", "allow"); sh("ck-code", RUN + " ck-test compile", "deny"); sh("ck-code", RUN + " ck-code test X", "deny"); sh("ck-code", RUN + " ck-code test-all", "deny")
 # ck-spec
-rd("ck-spec", S + "/app/src/main/java/com/example/Allowed.kt", "deny", "production source is not readable by the spec agent"); rd("ck-spec", S + "/app/src/test/java/com/example/SecretTest.kt", "allow", "spec agent reads test files only")
+# Owner decision 2026-12-05: the spec agent keeps its ORIGINAL design. It READS production source and the spec document (read only),
+# it never reads test files, and the only thing it can write is spec/SPEC_FOR_AGENTS.md.
+rd("ck-spec", S + "/app/src/main/java/com/example/Allowed.kt", "allow", "production source is readable by the spec agent (original design)"); rd("ck-spec", S + "/app/src/test/java/com/example/SecretTest.kt", "deny", "test files are not readable by the spec agent")
+rd("ck-spec", S + "/public/assets/aistudio/CipherKey_Security_Spec_B1-B6.md", "allow", "the spec document is readable by the spec agent")
+rd("ck-spec", S + "/app/build.gradle.kts", "allow", "build files are readable (they are in its workspace)")
+rd("ck-spec", S + "/spec/SPEC_FOR_AGENTS.md", "allow", "its own output file")
+rd("ck-spec", TWS + "/ck-test/app/src/main/java/com/example/Allowed.kt", "deny", "another role's workspace"); rd("ck-spec", H + "/CipherKey1/app/build.gradle.kts", "deny", "outside the workspace")
+case("ck-spec is granted exactly Read, Write, Edit (no Bash, no NotebookEdit)", "yes", "yes" if REAL["roles"]["ck-spec"]["tools"] == ["Read", "Write", "Edit"] else "no: %r" % REAL["roles"]["ck-spec"]["tools"])
+case("ck-spec has no Bash command form", "yes", "yes" if REAL["roles"]["ck-spec"]["bash_forms"] == [] else "no")
+case("ck-spec write root is exactly its one output file", "yes", "yes" if REAL["roles"]["ck-spec"]["write_roots"] == [S + "/spec/SPEC_FOR_AGENTS.md"] else "no: %r" % REAL["roles"]["ck-spec"]["write_roots"])
+# read only: Write and Edit are refused everywhere except the one output file
+for _tool in ("Write", "Edit"):
+    for _what, _path in (("production source", S + "/app/src/main/java/com/example/Allowed.kt"), ("the spec document", S + "/public/assets/aistudio/CipherKey_Security_Spec_B1-B6.md"),
+                         ("a build file", S + "/app/build.gradle.kts"), ("a test file", S + "/app/src/test/java/com/example/SecretTest.kt"), ("another spec file", S + "/spec/OTHER.md"),
+                         ("the hook config", SEP + "/roles.json")):
+        wr("ck-spec", _tool, _path, "deny", "read only: %s" % _what)
 wr("ck-spec", "Write", S + "/spec/SPEC_FOR_AGENTS.md", "allow"); wr("ck-spec", "Edit", S + "/spec/SPEC_FOR_AGENTS.md", "allow")
 wr("ck-spec", "Write", S + "/spec/OTHER.md", "deny", "other file in spec/"); wr("ck-spec", "Write", S + "/app/src/main/java/com/example/Allowed.kt", "deny", "production file")
 sh("ck-spec", "ls -la " + S, "deny"); case("ckvar-spec-bash Bash (tool granted in frontmatter only)", "deny", run("ckvar-spec-bash", "Bash", {"command": "ls -la " + S}))
