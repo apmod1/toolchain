@@ -1013,8 +1013,22 @@ def render_prop(d):
     return s + ": " + t
 
 
-def render_ctor(d):
-    return "(" + ", ".join(render_param(p) for p in d.params if not (set(p["mods"]) & {"private", "protected", "internal"})) + ")"
+HIDDEN_TYPE = "\u2039hidden type\u203a"
+NONPUBLIC_MODS = {"private", "protected", "internal"}
+
+
+def render_ctor_param(p, hidden):
+    """A constructor property declared private, protected or internal is still a required constructor ARGUMENT, so a test must be
+    able to pass it. Its TYPE is listed, in position; its NAME is withheld (option C, owner decision 2026-12-05). If the type
+    itself names a class or name that is not public, the type is withheld too and shown as the placeholder."""
+    if not (set(p["mods"]) & NONPUBLIC_MODS):
+        return render_param(p)
+    ty = HIDDEN_TYPE if set(IDENT.findall(p["type"])) & hidden else p["type"]
+    return ("vararg " if p["vararg"] else "") + ty + (" = ..." if p["default"] else "")
+
+
+def render_ctor(d, hidden=frozenset()):
+    return "(" + ", ".join(render_ctor_param(p, hidden) for p in d.params) + ")"
 
 
 def esc(t):
@@ -1122,9 +1136,9 @@ def generate(sources, rev, sha, date):
             out.append("- Type parameters: `%s`" % c.generics)
         cl = []
         if c.params and c.ctor_public and c.ckind.split()[-1] == "class":
-            cl.append("`%s`" % render_ctor(c))
+            cl.append("`%s`" % render_ctor(c, hidden_classes | private_only))
         for k in ctors:
-            cl.append("`%s`" % render_ctor(k))
+            cl.append("`%s`" % render_ctor(k, hidden_classes | private_only))
         for line in cl:
             out.append("- Constructor: " + line)
         if getattr(c, "entries", None):
@@ -1228,7 +1242,9 @@ def generate(sources, rev, sha, date):
             "- Revision: %s (%s)" % (rev, sha),
             "- Generated: %s" % date, "",
             "Scope: public names and signatures, persisted state, documented guarantees. "
-            "Nothing else is observable.", ""]
+            "Nothing else is observable.", "",
+            "Constructor parameters shown as a bare type are positional: pass them in the order listed, their names are not "
+            "part of the sheet. A bare type marked \u2039hidden type\u203a is not public, so that class cannot be constructed from a test.", ""]
     parts = head + body
     parts += ["## Persisted state", "",
               "Preference key strings, preference file names and KeyStore aliases that the code reads or writes. "

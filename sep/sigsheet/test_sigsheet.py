@@ -196,9 +196,10 @@ class SignatureTests(Base):
 
     def test_constructor_params_and_defaults(self):
         s = self.sheet
-        # `private val store` is not part of the public constructor: it must NOT be listed (the old expectation listed it, a bug)
-        self.assertIn("Constructor: `(name: String = ..., timeoutMillis: Long = ...)`", s)
-        self.assertNotIn("store: Map", s)
+        # Option C (owner decision 2026-12-05): `private val store` is a required constructor ARGUMENT, so its TYPE is listed in position
+        # (a test must be able to construct the class), but its NAME is withheld and the property itself is not listed.
+        self.assertIn("Constructor: `(Map<String, String>, name: String = ..., timeoutMillis: Long = ...)`", s)
+        self.assertNotIn("store", s)
         self.assertNotIn('= "x"', s)
         self.assertNotIn("DEFAULT", s)
 
@@ -318,10 +319,15 @@ internal interface HiddenContract {
     fun hiddenOp(): Int
 }
 
+internal class HiddenThing
+
 class Shown(
     private val privateProp: Int,
     val publicProp: Int,
-    publicParam: Int
+    publicParam: Int,
+    protected val protectedProp: Long,
+    internal val internalProp: String = "d",
+    private val hiddenTyped: HiddenThing
 ) : HiddenContract {
     override fun hiddenOp(): Int = 1
     fun visible(): Int = publicParam
@@ -357,6 +363,20 @@ class CtorTests(unittest.TestCase):
 
     def test_internal_supertype_is_not_listed(self):
         self.assertNotIn("HiddenContract", self.sheet)
+
+    def test_nonpublic_ctor_properties_are_listed_by_type_only_in_position(self):
+        # private, protected and internal constructor properties are required arguments: type shown in declared position, name withheld
+        self.assertIn("Constructor: `(Int, publicProp: Int, publicParam: Int, Long, String = ..., \u2039hidden type\u203a)`", self.sheet)
+
+    def test_nonpublic_ctor_property_names_are_not_listed(self):
+        for n in ("privateProp", "protectedProp", "internalProp", "hiddenTyped"):
+            self.assertNotIn(n, self.sheet, n)
+
+    def test_hidden_class_name_is_not_listed_even_as_a_parameter_type(self):
+        self.assertNotIn("HiddenThing", self.sheet)
+
+    def test_sheet_explains_bare_type_parameters(self):
+        self.assertIn("shown as a bare type are positional", self.sheet)
 
     def test_public_class_is_listed(self):
         self.assertIn("Shown", self.sheet)

@@ -32,9 +32,12 @@ or file paths.
    and `internal` members (and everything inside a hidden class) are dropped. Exclusions are counted.
 4. Rendering: signature text only. Default values become `= ...`. Annotations are dropped. A `var` with a
    private setter is shown as `val`. A function with an expression body and no declared return type shows
-   `: (inferred)`; a block body with no return type shows nothing (Unit). Constructor parameters are all
-   listed (names are usable as named arguments) even when declared `private val`; the private property itself
-   is not listed. Constant values are shown for string, char, boolean and number literals, for pure integer
+   `: (inferred)`; a block body with no return type shows nothing (Unit). Constructor parameters declared
+   `val`/`var` or plain are listed with their names (usable as named arguments). A constructor property declared
+   `private`, `protected` or `internal` is still a required argument, so its TYPE is listed in position as a bare type
+   and its name is withheld; the property itself is not listed. If that type is not public the sheet shows
+   `‹hidden type›` (the class cannot be constructed from a test). The sheet header says so (option C, owner decision
+   2026-12-05; earlier versions either listed the private name or dropped the argument entirely). Constant values are shown for string, char, boolean and number literals, for pure integer
    arithmetic (`5 * 60 * 1000L` becomes 300000) and for a reference to another constant of the same file.
 5. Documented guarantees: the first KDoc paragraph (up to a blank line or the first `@tag`) of each public
    class and public function. It is skipped when any word in it equals a name declared private, protected or
@@ -114,7 +117,7 @@ Revision `origin/main`, 17 Kotlin files under `app/src/main`.
 | Constructors listed | 22 |
 | Persisted-state rows | 35 |
 | Documented-guarantee entries | 29 |
-| Excluded private declarations (all depths, incl. members of hidden classes and private constructor properties) | 360 |
+| Excluded private declarations (all depths, incl. members of hidden classes; private constructor properties are excluded as properties, their types are listed as constructor arguments) | 360 |
 | Excluded internal declarations | 50 |
 | Excluded protected declarations | 2 |
 | Sheet size | 37828 bytes, 728 lines |

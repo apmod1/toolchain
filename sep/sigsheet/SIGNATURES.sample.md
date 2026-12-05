@@ -7,6 +7,8 @@ GENERATED FILE - do not edit. Regenerate with gen_signatures.py.
 
 Scope: public names and signatures, persisted state, documented guarantees. Nothing else is observable.
 
+Constructor parameters shown as a bare type are positional: pass them in the order listed, their names are not part of the sheet. A bare type marked ‹hidden type› is not public, so that class cannot be constructed from a test.
+
 ## com.example.AppDestination
 
 - Kind: enum class
@@ -209,7 +211,7 @@ Scope: public names and signatures, persisted state, documented guarantees. Noth
 
 - Kind: class
 - Supertypes: `SodiumCryptoProvider`
-- Constructor: `()`
+- Constructor: `(() -> Sodium = ...)`
 
 ### Functions
 
@@ -259,7 +261,7 @@ Scope: public names and signatures, persisted state, documented guarantees. Noth
 ## com.example.crypto.SecureVaultRepository
 
 - Kind: class
-- Constructor: `()`
+- Constructor: `(Context, SodiumCryptoProvider = ..., HardwareVaultSealer = ..., Long = ..., () -> Long = ..., () -> Long = ..., DataStore<Preferences> = ..., SharedPreferences = ..., CoroutineDispatcher = ..., CoroutineDispatcher = ..., () -> String = ...)`
 
 ### Properties
 
@@ -351,7 +353,7 @@ Scope: public names and signatures, persisted state, documented guarantees. Noth
 
 - Kind: class
 - Supertypes: `HardwareVaultSealer`
-- Constructor: `()`
+- Constructor: `(Context)`
 
 ### Functions
 
@@ -410,7 +412,7 @@ Scope: public names and signatures, persisted state, documented guarantees. Noth
 ## com.example.ime.EphemeralPeekController
 
 - Kind: class
-- Constructor: `(clockMillis: (() -> Long)? = ...)`
+- Constructor: `(CoroutineScope, SecureVaultRepository, Long = ..., clockMillis: (() -> Long)? = ...)`
 
 ### Properties
 
@@ -538,7 +540,7 @@ Scope: public names and signatures, persisted state, documented guarantees. Noth
 
 - Kind: class
 - Supertypes: `AndroidViewModel`
-- Constructor: `(application: Application)`
+- Constructor: `(application: Application, SecureVaultRepository)`
 - Constructor: `(application: Application)`
 
 ### Properties
