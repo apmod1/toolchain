@@ -94,3 +94,25 @@ Changed test expectations (for sign-off, review item 12):
 - test_sigsheet.py: constructor line now omits the private property store (was: listed it; the old expectation encoded the bug).
 - test_role_hook_offline.py: ck-spec production read now expects deny; ck-spec test read expects allow; ck-test ls of its
   test folder now expects deny. These follow the new read rules you asked for.
+
+## Correction (2026-12-05, after the advisor's second review)
+
+Do not rely on the separation guarantee beyond what is listed here.
+
+**Closed:** the separate Gradle user cannot change the guard files (hook, roles, agent definitions), and it cannot read
+the repo, `sep/` or the owner's home folder.
+
+**Still open:**
+- Test code running as `ckrunner` can read production internals through the scratch sources, and can reach private
+  names by reflection (see `ZzPrivateNameProbeTest`). Part B does not stop that: the tests need the classes.
+- The shared Gradle home (`/media/temp_storage/gradle-home`) is group-writable by `ckbuild`, which `ckrunner` belongs to.
+  `env.sh` points the owner's manual Gradle runs at that same home, so test code could plant an init script in
+  `init.d/` or a `gradle.properties` entry that runs as the owner on a later manual build. Fix: a separate owner-only
+  Gradle home for manual builds, plus a wrapper check that refuses a shared home containing `init.d` or
+  `gradle.properties`.
+- `redirect-build.init.gradle` is group-writable by `ckbuild`, so one run's test code can change later runs. Fix:
+  root-owned, mode 644.
+- Digit-encoded output (review item D): accepted as a limitation under this threat model. It matters only if the test
+  code deliberately exfiltrates data, which the separation does not prevent. Optional: flag agent test files that read
+  files or use reflection, the way `flag_reads` already logs reads. A byte-run filter was rejected: real crypto failures
+  print byte arrays, so it would withhold the output the agent needs.
