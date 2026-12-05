@@ -310,5 +310,64 @@ class SelfcheckTests(Base):
         self.assertEqual(r.returncode, 0)
 
 
+
+
+CTOR_FIXTURE = '''package fx2
+
+internal interface HiddenContract {
+    fun hiddenOp(): Int
+}
+
+class Shown(
+    private val privateProp: Int,
+    val publicProp: Int,
+    publicParam: Int
+) : HiddenContract {
+    override fun hiddenOp(): Int = 1
+    fun visible(): Int = publicParam
+}
+'''
+
+
+class CtorTests(unittest.TestCase):
+    """The sheet must not list an internal supertype, must list public constructor parameters, and must not list
+    private constructor properties. Own fixture repository, so the Base counts are unaffected."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.repo = os.path.join(cls.tmp.name, "repo")
+        d = os.path.join(cls.repo, "app", "src", "main", "java", "fx2")
+        os.makedirs(d)
+        with open(os.path.join(d, "Shown.kt"), "w") as f:
+            f.write(CTOR_FIXTURE)
+        sh("git", "init", "-q", cls.repo)
+        sh("git", "add", "-A", cwd=cls.repo)
+        sh("git", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "fixture", cwd=cls.repo)
+        out = os.path.join(cls.tmp.name, "sheet.md")
+        r = subprocess.run([sys.executable, "-I", GEN, "--git-dir", os.path.join(cls.repo, ".git"), "--rev", "HEAD",
+                            "--out", out, "--date", "2026-01-01"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        assert r.returncode == 0, r.stderr.decode()
+        with open(out) as f:
+            cls.sheet = f.read()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_internal_supertype_is_not_listed(self):
+        self.assertNotIn("HiddenContract", self.sheet)
+
+    def test_public_class_is_listed(self):
+        self.assertIn("Shown", self.sheet)
+
+    def test_public_constructor_parameters_are_listed(self):
+        self.assertIn("publicProp", self.sheet)
+        self.assertIn("publicParam", self.sheet)
+
+    def test_private_constructor_property_is_not_listed(self):
+        self.assertNotIn("privateProp", self.sheet)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

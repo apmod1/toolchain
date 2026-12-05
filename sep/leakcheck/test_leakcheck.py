@@ -320,6 +320,60 @@ def mutation_check():
     return 1 if bad else 0
 
 
+CTOR_LEAK_MAIN = '''package com.example.ctor
+
+class Shown(private val hiddenCtorProp: Int, sharedCtorParam: Int) {   # plain parameter: only the constructor rule makes it public
+    fun use(): Int = sharedCtorParam + hiddenCtorProp
+}
+'''
+
+CTOR_LEAK_OTHER = '''package com.example.ctor
+
+class Other {
+    private fun sharedCtorParam(): Int = 3
+    private fun lonelyHelper(): Int = 4
+}
+'''
+
+
+class CtorLeakTests(unittest.TestCase):
+    """A public constructor parameter is part of the public signature: its name must not be forbidden, even when a
+    private member elsewhere has the same name. A private constructor property must be forbidden."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.repo = os.path.join(cls.tmp.name, "repo")
+        d = os.path.join(cls.repo, "app", "src", "main", "java", "com", "example", "ctor")
+        os.makedirs(d)
+        for fn, body in (("Shown.kt", CTOR_LEAK_MAIN), ("Other.kt", CTOR_LEAK_OTHER)):
+            with open(os.path.join(d, fn), "w") as f:
+                f.write(body)
+        subprocess.run(["git", "init", "-q", cls.repo], check=True)
+        subprocess.run(["git", "add", "-A"], cwd=cls.repo, check=True)
+        subprocess.run(["git", "-c", "commit.gpgsign=false", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "fixture"], cwd=cls.repo, check=True)
+        out = os.path.join(cls.tmp.name, "forbidden.json")
+        r = subprocess.run([sys.executable, "-I", GEN, "--git-dir", os.path.join(cls.repo, ".git"), "--rev", "HEAD",
+                            "--out", out], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        assert r.returncode == 0, r.stderr.decode()
+        with open(out) as f:
+            cls.tokens = {t["token"] for t in json.load(f)["tokens"]}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_public_constructor_parameter_is_not_forbidden(self):
+        self.assertNotIn("sharedCtorParam", self.tokens)
+
+    def test_private_constructor_property_is_forbidden(self):
+        self.assertIn("hiddenCtorProp", self.tokens)
+
+    def test_unrelated_private_helper_is_still_forbidden(self):
+        self.assertIn("lonelyHelper", self.tokens)
+
+
+
 if __name__ == "__main__":
     if "--mutants" in sys.argv:
         sys.exit(mutation_check())
