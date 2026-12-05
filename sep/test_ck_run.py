@@ -51,7 +51,9 @@ log = []
 if mode == "fail":
     log += ["e: file://" + scratch + "/@TS@/T.kt:12:5 Cannot access 'secretField': it is private in 'SecureVaultRepository'",
             "e: file://" + scratch + "/@MS@/A.kt:3:1 production problem mentionsPrivateName",
-            "e: " + scratch + "/@TS@/T.kt:20:1 Unresolved reference 'foo'", "BUILD FAILED in 3s"]
+            "e: " + scratch + "/@TS@/T.kt:20:1 Unresolved reference 'foo'",
+            "e: " + scratch + "/@TS@/T.kt:30:1 Type mismatch: inferred type is SecureVaultRepository but Foo was expected",
+            "e: " + scratch + "/@TS@/T.kt:40:1 Unresolved reference 'sneakyword'", "BUILD FAILED in 3s"]
 else:
     log += ["BUILD SUCCESSFUL in 3s"]
 logname = ("compile-" if cmd == "compile" else "build-") + name + ".log"
@@ -70,6 +72,7 @@ if cmd != "compile":
           '\tat com.example.T.breaks(T.kt:42)\n' \
           '\tat org.junit.Assert.fail(Assert.java:89)\n' \
           'Caused by: java.lang.IllegalStateException: Failed to persist telemetry\n' \
+          'Caused by: java.lang.RuntimeException: sneakyword escaped\n' \
           '\tat com.example.StrongBoxKeyStoreManager.recordProtectionStatus(StrongBoxKeyStoreManager.kt:401)\n' \
           '</failure><system-out>SECRET-PRODUCTION-LOG-LINE</system-out></testcase></testsuite>'
     open(d + "/TEST-com.example.T.xml", "w").write(xml.replace("FAILS", "1" if mode == "fail" else "0"))
@@ -82,6 +85,24 @@ ENV0 = dict(os.environ, SEP_ROLES=CFG, SEP_GIT_DIR=REPO + "/.git", SEP_MANIFESTS
             CK_RUN_M=Mdir, CK_RUN_RUNS=TMP + "/runs", CK_RUN_STUB=STUB, STUB_RECORD=TMP + "/record.json", PYTHONDONTWRITEBYTECODE="1")
 def tool(*a, **kw): return sh(sys.executable, SEP + "/sb_ws.py", *a, env=ENV0)
 def run(*a, mode="fail"): return sh(sys.executable, "-I", RUNNER, *a, env=dict(ENV0, STUB_MODE=mode))   # -I: the production invocation (ck_run.sh)
+LISTS_DENY = ["SecureVaultRepository", "secretField", "recordProtectionStatus", "StrongBoxKeyStoreManager", "telemetry"] + ["denyFiller%02d" % i for i in range(20)]
+LISTS_DRIVER = r"""
+import sys, os, json
+sys.path.insert(0, %(runner)r); sys.path.insert(0, %(sep)r)
+import redact
+DENY = %(deny)r
+def fake_build_lists(rev, git_dir, work):                      # stands in for the generators, which the small fixture cannot satisfy (review item Advisor 5)
+    open(os.path.join(work, "forbidden.json"), "w").write(json.dumps({"tokens": [{"token": t} for t in DENY + ["sneakyword"]]}))   # leakcheck runs for real on this; "sneakyword" is forbidden but NOT in the deny set, so only leakcheck can stop it
+    return {"T", "Foo", "expected", "but", "was", "Type", "mismatch", "inferred", "type", "is", "Unresolved", "reference"}, {"com.example.T"}, set(DENY)
+redact.build_lists = fake_build_lists
+import ck_run
+sys.argv = ["ck_run.py"] + %(args)r
+ck_run.main()
+"""
+def run_lists(*a, mode="fail"):
+    """The production main() with real-shaped redaction lists: the success path of the redaction wiring (compile diagnostics and test results)."""
+    code = LISTS_DRIVER % {"runner": os.path.dirname(RUNNER), "sep": SEP, "deny": LISTS_DENY, "args": list(a)}
+    return sh(sys.executable, "-I", "-c", code, env=dict(ENV0, STUB_MODE=mode))
 for r in ("ck-test", "ck-code", "ck-spec", "ck-mutant"): assert tool("build", r, "--rev", REV).returncode == 0
 
 def tree_hash(d): return hashlib.sha256(json.dumps(sorted((os.path.relpath(os.path.join(a, f), d), hashlib.sha256(open(os.path.join(a, f), "rb").read()).hexdigest()) for a, _, fs in os.walk(d) for f in fs)).encode()).hexdigest()
@@ -131,6 +152,22 @@ case("compile: failure shows only test-file diagnostics, no test counts", "yes",
 case("14 compile: with no redaction lists (small fixture) the test diagnostic text is withheld, its location is shown", "yes", "yes" if "app/src/test/java/com/example/T.kt:20:1 message withheld (redaction lists unavailable)" in p.stdout and "Unresolved reference" not in p.stdout and "secretField" not in p.stdout else "no")
 case("14 compile: the runner says the lists were unavailable", "yes", "yes" if "(redaction lists unavailable:" in p.stdout else "no")
 case("14 compile: no redaction work folder is left on the build disk", "none", "none" if not glob.glob(Mdir + "/ckguard_*") else "LEFT")
+# --- the success path of the redaction wiring in main(): real-shaped lists (fake build_lists), real leakcheck, stub build output
+p = run_lists("ck-test", "compile"); o = p.stdout
+case("lists: compile runs to the end", "yes", "yes" if "BUILD FAILED" in o and "Traceback" not in p.stderr else "no: " + p.stderr[-200:])
+case("lists: compile has no 'lists unavailable' note", "absent", "absent" if "unavailable" not in o else "PRESENT")
+case("lists: compile diagnostic with no private name passes through", "yes", "yes" if "T.kt:20:1 Unresolved reference 'foo'" in o else "no")
+case("lists: compile private-access message is masked", "yes", "yes" if "T.kt:12:5 member is not accessible" in o and "secretField" not in o else "no")
+case("lists: compile diagnostic echoing a denied type is redacted", "yes", "yes" if "T.kt:30:1 Type mismatch: inferred type is \u2039internal\u203a but Foo was expected" in o and "SecureVaultRepository" not in o else "no: " + o[-300:])
+case("lists: compile text that redaction keeps but leakcheck flags is withheld", "yes", "yes" if "T.kt:40:1 message withheld (ref " in o and "sneakyword" not in o else "no: " + o[-300:])
+case("lists: compile leaves no redaction work folder", "none", "none" if not glob.glob(Mdir + "/ckguard_*") else "LEFT")
+p = run_lists("ck-test", "test", "T"); o = p.stdout
+case("lists: test run has no 'lists unavailable' note", "absent", "absent" if "unavailable" not in o else "PRESENT")
+case("lists: failing test message with no private name is shown", "yes", "yes" if "FAIL T > breaks: expected:<1> but was:<2>" in o else "no: " + o[-300:])
+case("lists: cause message has the denied word redacted, the rest kept", "yes", "yes" if "Caused by: java.lang.IllegalStateException: Failed to persist \u2039internal\u203a" in o and "telemetry" not in o else "no: " + o[-300:])
+case("lists: cause text that redaction keeps but leakcheck flags is withheld", "yes", "yes" if "Caused by: message withheld (ref " in o and "sneakyword" not in o else "no: " + o[-300:])
+case("lists: test run leaks no private name or production frame", "absent", "absent" if not any(x in o for x in ("SecureVaultRepository", "recordProtectionStatus", "StrongBoxKeyStoreManager", "SECRET-PRODUCTION-LOG-LINE", ":777", ":401")) else "LEAKED")
+case("lists: test run leaves no redaction work folder", "none", "none" if not glob.glob(Mdir + "/ckguard_*") else "LEFT")
 p = run("ck-test", "test-all", mode="pass"); case("test-all works", "0", str(p.returncode))
 # --- ck-code
 wfile(WS + "/ck-code", MS + "/B.kt", "class B\n"); wfile(WS + "/ck-code", TS + "/Evil.kt", "class Evil\n")
