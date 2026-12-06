@@ -102,6 +102,28 @@ victim = TMP + "/victim2"; w(victim + "/test-results/keep", "keep"); os.makedirs
 p = sh("sb_build.sh", wt, env)
 case("sb_build.sh refuses a symlinked out/app and deletes nothing behind it", p.returncode != 0 and os.path.exists(victim + "/test-results/keep"), p.stdout + p.stderr)
 
+# --- the shared lock: a script given the parent's descriptor does not block on it; a bogus descriptor is not trusted
+import fcntl
+def lock_try(extra, fds):
+    env, m, wt = script_env("lk%d" % len(res))
+    os.makedirs(env["SB_LOCK_DIR"], mode=0o700, exist_ok=True)
+    held = os.open(env["SB_LOCK_DIR"] + "/lock", os.O_WRONLY | os.O_CREAT, 0o600); fcntl.flock(held, fcntl.LOCK_EX)
+    other = os.open(wt, os.O_RDONLY)
+    n = {"parent": held, "bogus": other, "none": None}[extra]
+    if n is not None: env["SB_LOCK_FD"] = str(n)
+    try:
+        subprocess.run(["bash", TOOL + "/sb_compile.sh", wt], env=env, capture_output=True, timeout=5, pass_fds=(held, other)); return "ran"
+    except subprocess.TimeoutExpired:
+        return "waited"
+    finally:
+        os.close(held); os.close(other)
+case("lock: with the parent's descriptor the script runs", lock_try("parent", 1) == "ran")
+case("lock: without it the script waits", lock_try("none", 1) == "waited")
+case("lock: a descriptor of another file is not trusted", lock_try("bogus", 1) == "waited")
+
+env, m, wt = script_env("keep"); old = w(m + "/" + REL + "/TEST-prev.xml"); sh("sb_build.sh", wt, env)
+case("sb_build.sh itself deletes nothing under out/app (the wrapper does, as ckrunner)", os.path.exists(old))
+
 # --- the wrapper's scratch-folder check (copy with BUILD pointed at a temp folder)
 B = TMP + "/wb"; os.makedirs(B + "/ck-run/good"); os.makedirs(B + "/ck-run/good/nested"); os.makedirs(B + "/elsewhere"); os.symlink(B + "/elsewhere", B + "/ck-run/link")
 src = open(SEP + "/ckrunner/ck-run-gradle").read()
@@ -109,6 +131,10 @@ wr = w(B + "/wrapper", src.replace("BUILD=/media/temp_storage/strongbox-build", 
 w(B + "/ck-run/good/gradlew", "#!/bin/sh\necho RAN umask=$(umask)\n"); os.chmod(B + "/ck-run/good/gradlew", 0o755)
 def wrap(s): return subprocess.run(["bash", "-c", 'umask 022; exec bash "$0" "$1" :app:compileDebugKotlin', wr, s], capture_output=True, text=True, timeout=30)
 p = wrap(B + "/ck-run/good")
+stale = w(B + "/out/app/test-results/old.xml")
+def wrap_task(t): return subprocess.run(["bash", wr, B + "/ck-run/good", t], capture_output=True, text=True, timeout=30)
+wrap_task(":app:compileDebugKotlin"); kept = os.path.exists(stale); wrap_task(":app:testDebugUnitTest")
+case("wrapper: old results are removed before a test run only", kept and not os.path.exists(stale))
 case("wrapper: a real scratch folder runs, with group-writable umask", p.returncode == 0 and "RAN umask=0002" in p.stdout, p.stdout + p.stderr)
 for label, s in (("'..' escape", B + "/ck-run/../elsewhere"), ("symlink", B + "/ck-run/link"), ("nested folder", B + "/ck-run/good/nested"), ("the ck-run folder itself", B + "/ck-run/")):
     p = wrap(s)

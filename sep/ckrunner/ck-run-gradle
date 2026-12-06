@@ -41,5 +41,7 @@ export GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx2560m" TMPDIR="$BUILD/tmp"
 # ckrunner has no real home: give the Android plugin and Gradle writable directories on the build disk
 export HOME="$BUILD/ck-home" ANDROID_USER_HOME="$BUILD/android-user"
 mkdir -p "$HOME" "$ANDROID_USER_HOME" 2>/dev/null || true
+# old results go before a test run; done here, as ckrunner, so the owner never deletes inside a ckrunner folder
+case " ${ARGS[*]} " in *" :app:testDebugUnitTest "*) rm -rf -- "$BUILD/out/app/test-results" ;; esac
 cd "$SCRATCH"
 exec ./gradlew "${ARGS[@]}"

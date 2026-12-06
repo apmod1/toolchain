@@ -365,12 +365,53 @@ for a in (["ck-test", "test", "T"], ["ck-mutant", "compile", "M1"]):
     p = sh(sys.executable, "-I", "-c", LATE % (os.path.dirname(RUNNER), SEP, a), env=dict(ENV0, STUB_MODE="pass"))
     case("hand-off: %s: a survivor after the build -> nothing is reported" % a[0], "yes", "yes" if p.returncode == 3 and "REFUSED" in p.stdout and "BUILD " not in p.stdout and "TESTS:" not in p.stdout else "no: %s %s %s" % (p.returncode, p.stdout[-300:], p.stderr[-200:]))
 case("hand-off: refused runs leave no scratch tree", "none", "none" if not os.listdir(Mdir + "/ck-run") else str(os.listdir(Mdir + "/ck-run")))
-held = os.open(TMP + "/lock/ck_run.lock", os.O_WRONLY | os.O_CREAT, 0o600); fcntl.flock(held, fcntl.LOCK_EX)
+held = os.open(TMP + "/lock/lock", os.O_WRONLY | os.O_CREAT, 0o600); fcntl.flock(held, fcntl.LOCK_EX)
 try:
     subprocess.run([sys.executable, "-I", RUNNER, "ck-test", "compile"], capture_output=True, env=dict(ENV0, STUB_MODE="pass"), timeout=6); got = "ran"
 except subprocess.TimeoutExpired:
     got = "waited"
 os.close(held)
 case("hand-off: a second runner waits for the run lock", "waited", got)
+ORDER = """
+import sys, os
+sys.path.insert(0, %r); sys.path.insert(0, %r)
+import ck_run, sb_ws
+seen = []
+def mode(s): return oct(os.stat(s).st_mode & 0o7777)
+root = os.path.join(ck_run.M, "ck-run")
+def cur(): return [mode(os.path.join(root, n)) for n in os.listdir(root)]
+cb, am, rc = sb_ws.checked_bytes, ck_run.apply_mutant, ck_run.runner_clear
+sb_ws.checked_bytes = lambda *a: (seen.extend(("fill", m) for m in cur()), cb(*a))[1]
+ck_run.apply_mutant = lambda *a: (seen.extend(("mutant", m) for m in cur()), am(*a))[1]
+def clear():
+    import fcntl
+    fd = os.open(os.environ["SB_LOCK_DIR"] + "/lock", os.O_WRONLY)
+    try: fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB); seen.append(("reap", "UNLOCKED"))
+    except OSError: seen.append(("reap", "locked"))
+    os.close(fd); return rc()
+ck_run.runner_clear = clear
+sys.argv = ["ck_run.py"] + %r
+try: ck_run.main()
+finally: print("SEEN", sorted(set(seen)))
+"""
+wfile(WS + "/ck-test", TS + "/Fresh.kt", "class Fresh\n")
+for a, step in ((["ck-test", "compile"], "fill"), (["ck-mutant", "compile", "M1"], "mutant")):
+    o = sh(sys.executable, "-I", "-c", ORDER % (os.path.dirname(RUNNER), SEP, a), env=dict(ENV0, STUB_MODE="pass")).stdout
+    case("hand-off: %s: the tree is still owner-only while it is written" % a[0], "yes", "yes" if "('%s', '0o700')" % step in o and "('%s', '0o2770')" % step not in o else "no: " + o[-200:])
+    case("hand-off: %s: every reap happens while the build lock is held" % a[0], "yes", "yes" if "('reap', 'locked')" in o and "UNLOCKED" not in o else "no: " + o[-200:])
+
+PASS_DOWN = """
+import sys, os
+sys.path.insert(0, %r); sys.path.insert(0, %r)
+import ck_run
+ck_run.STUB = None
+probe = os.environ["SB_LOCK_DIR"] + "/probe.sh"
+open(probe, "w").write('#!/bin/sh\\n[ -e /proc/$$/fd/$SB_LOCK_FD ] && [ /proc/$$/fd/$SB_LOCK_FD -ef "$SB_LOCK_DIR/lock" ]\\n'); os.chmod(probe, 0o755)
+ck_run.script_for = lambda *a: [probe]
+ck_run.run_lock()
+print("RC", ck_run.run_build("ck-code", "compile", None, "/s", "r")[0])
+"""
+o = sh(sys.executable, "-I", "-c", PASS_DOWN % (os.path.dirname(RUNNER), SEP), env=ENV0)
+case("hand-off: the real build launch passes the lock descriptor to the script", "RC 0", o.stdout.strip() or o.stderr[-200:])
 
 print("TOTAL passed %d / %d" % (sum(res), len(res))); shutil.rmtree(TMP, ignore_errors=True); sys.exit(0 if all(res) else 1)

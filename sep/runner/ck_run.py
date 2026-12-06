@@ -78,12 +78,17 @@ def refuse_survivors(when):
     sys.exit(3)
 
 
+LOCK_FDS = []
+
+
 def run_lock():
-    """One runner at a time, from tree preparation to the last read (the build scripts' own lock covers only the build)."""
+    """Takes the SAME lock as the build scripts and keeps it from before the first reap to the last read, so a reap can never kill
+    another build and no other build can start while this run's files are handled. run_build passes the descriptor down."""
     d = os.environ.get("SB_LOCK_DIR") or os.path.join(os.environ.get("XDG_RUNTIME_DIR") or os.path.expanduser("~/.cache"), "sb_build")
     os.makedirs(d, mode=0o700, exist_ok=True)
-    fh = os.open(os.path.join(d, "ck_run.lock"), os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    fh = os.open(os.path.join(d, "lock"), os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     fcntl.flock(fh, fcntl.LOCK_EX)
+    os.environ["SB_LOCK_FD"] = str(fh); LOCK_FDS[:] = [fh]
     return fh
 
 
@@ -128,8 +133,11 @@ def prepare_tree(role, ws, rev, accepted, tmp):
     for kind, rel, _ in accepted:   # the bytes that passed classify, not a second read of the workspace
         dst = os.path.join(scratch, rel); os.makedirs(os.path.dirname(dst), exist_ok=True)
         with open(dst, "wb") as fh: fh.write(sb_ws.checked_bytes(ws, rel))
-    os.chmod(scratch, 0o2770)           # last: the ckbuild group (ckrunner runs the Gradle tests) must read and write it
-    return scratch
+    return scratch                      # still 0700: call open_to_build once nothing more will be written
+
+
+def open_to_build(scratch):
+    os.chmod(scratch, 0o2770)           # the ckbuild group (ckrunner runs the Gradle tests) must read and write it
 
 
 def script_for(role, cmd, cls, scratch):
@@ -147,7 +155,7 @@ def run_build(role, cmd, cls, scratch, runid):
         return p.returncode, os.path.join(M, "compile-%s.log" % name), os.path.join(M, "build-%s.log" % name), os.path.join(M, "results", name)
     script = script_for(role, cmd, cls, scratch)
     try:
-        p = subprocess.run(script, capture_output=True, text=True, env=env, timeout=TIMEOUT)
+        p = subprocess.run(script, capture_output=True, text=True, env=env, timeout=TIMEOUT, pass_fds=tuple(LOCK_FDS))
         rc = p.returncode                      # the script exits with the build's own status; its stdout is never parsed for it
     except subprocess.TimeoutExpired:
         rc = 124
@@ -357,6 +365,7 @@ def mutant_main(cmd, mid):
         if not runner_clear(): refuse_survivors("before the build")
         scratch = prepare_tree("ck-mutant", ws, man["rev"], [], base_tmp)          # the revision without app/src/test; the workspace is not overlaid
         apply_mutant(sel[0], scratch)
+        open_to_build(scratch)
         rc, clog, blog, resdir = run_build("ck-mutant", "compile", mid, scratch, runid)
         if not runner_clear(): refuse_survivors("after the build")
         clog, blog = collect_outputs(clog, blog, None, rundir)
@@ -392,6 +401,7 @@ def main():
         lock = run_lock()
         if not runner_clear(): refuse_survivors("before the build")
         scratch = prepare_tree(role, ws, man["rev"], acc, base_tmp)
+        open_to_build(scratch)
         rc, clog, blog, resdir = run_build(role, cmd, cls, scratch, runid)
         if not runner_clear(): refuse_survivors("after the build")
         clog, blog = collect_outputs(clog, blog, None if rc == 124 else resdir, rundir)   # H5: no results after a timeout

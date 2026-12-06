@@ -8,7 +8,7 @@ N=$(basename "$W")
 cd "$W" && . ~/toolchain/env.sh && export GRADLE_USER_HOME=/media/temp_storage/gradle-home-owner
 # H1: ckrunner can write below $M. Never delete through a linked folder, never redirect into an existing path.
 for p in "$M/out" "$M/out/app"; do [ ! -L "$p" ] || { echo "refused: $p is a symlink" >&2; exit 3; }; done
-rm -rf /tmp/resource-loader* $M/tmp $M/out/app/test-results; mkdir -p $M/tmp
+rm -rf /tmp/resource-loader* $M/tmp; mkdir -p $M/tmp   # old test-results are removed by ck-run-gradle, as ckrunner
 start=$(date +%s)
 log="$M/build-$N.log"; rm -f "$log"; set -C      # noclobber: the redirect creates the file and refuses anything planted there
 sudo -n -u ckrunner /usr/local/bin/ck-run-gradle "$W" -I $M/redirect-build.init.gradle :app:testDebugUnitTest "$@" --no-build-cache --no-daemon --console=plain > "$log" 2>&1
