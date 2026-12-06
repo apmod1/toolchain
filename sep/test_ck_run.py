@@ -46,6 +46,7 @@ rec["T"] = open(tpath).read() if os.path.exists(tpath) else None
 mp = os.path.join(scratch, "@MS@/Mut.kt"); rec["Mut"] = open(mp).read() if os.path.exists(mp) else None
 rec["build"] = open(os.path.join(scratch, "app/build.gradle.kts")).read()
 rec["guard_dirs_during_build"] = sorted(glob.glob(os.path.join(M, "ckguard_*")))   # the redaction lists must not exist while the separated build runs
+rec["scratch_mode"] = oct(os.stat(scratch).st_mode & 0o7777)
 json.dump(rec, open(os.environ["STUB_RECORD"], "w"))
 mode = os.environ.get("STUB_MODE", "fail")
 log = []
@@ -81,13 +82,15 @@ if cmd != "compile":
           '\tat com.example.StrongBoxKeyStoreManager.recordProtectionStatus(StrongBoxKeyStoreManager.kt:401)\n' \
           '</failure><system-out>SECRET-PRODUCTION-LOG-LINE</system-out></testcase></testsuite>'
     open(d + "/TEST-com.example.T.xml", "w").write(xml.replace("FAILS", "1" if mode == "fail" else "0"))
+if os.environ.get("STUB_PLANT") and cmd != "compile":   # H1: a result "file" that is really a link to an owner file
+    os.symlink(os.environ["STUB_PLANT"], os.path.join(M, "results", name, "TEST-zz.xml"))
 sys.exit(1 if mode == "fail" else 0)
 """
 open(STUB, "w").write(STUB_SRC.replace("@TS@", TS).replace("@MS@", MS))
 os.chmod(STUB, 0o755)
 
 ENV0 = dict(os.environ, SEP_ROLES=CFG, SEP_GIT_DIR=REPO + "/.git", SEP_MANIFESTS=TMP + "/manifests", SEP_COLLECTED=TMP + "/collected", SEP_WS_ANY_DEST="1",
-            CK_RUN_M=Mdir, CK_RUN_RUNS=TMP + "/runs", CK_RUN_STUB=STUB, STUB_RECORD=TMP + "/record.json", PYTHONDONTWRITEBYTECODE="1")
+            CK_RUN_M=Mdir, CK_RUN_RUNS=TMP + "/runs", SB_LOCK_DIR=TMP + "/lock", CK_RUN_STUB=STUB, STUB_RECORD=TMP + "/record.json", PYTHONDONTWRITEBYTECODE="1")
 def tool(*a, **kw): return sh(sys.executable, SEP + "/sb_ws.py", *a, env=ENV0)
 def run(*a, mode="fail"): return sh(sys.executable, "-I", RUNNER, *a, env=dict(ENV0, STUB_MODE=mode))   # -I: the production invocation (ck_run.sh)
 LISTS_DENY = ["SecureVaultRepository", "secretField", "recordProtectionStatus", "StrongBoxKeyStoreManager", "telemetry"] + ["denyFiller%02d" % i for i in range(20)]
@@ -335,5 +338,39 @@ p = run_real("ck-test", "test", "T"); o = p.stdout
 case("real lists: test run has no 'lists unavailable' note", "absent", "absent" if "unavailable" not in o else "PRESENT: " + o[-300:])
 case("real lists: failing test message with no private name is shown", "yes", "yes" if "FAIL T > breaks: expected:<1> but was:<2>" in o else "no: " + o[-300:])
 case("real lists: test run leaks no private name or production frame", "absent", "absent" if not any(x in o for x in ("SecureVaultRepository", "recordProtectionStatus", "StrongBoxKeyStoreManager", "SECRET-PRODUCTION-LOG-LINE", ":777", ":401")) else "LEAKED")
+
+# --- hand-off hardening (H1, H5): survivors, planted results, the run lock, scratch permissions
+import pwd, fcntl
+ME = pwd.getpwuid(os.getuid()).pw_name
+owner_file = wfile(TMP, "owner_only.xml", '<testsuite tests="1"><testcase name="OWNERLEAK" classname="x"><failure message="m"/></testcase></testsuite>')
+p = sh(sys.executable, "-I", RUNNER, "ck-test", "test", "T", env=dict(ENV0, STUB_MODE="fail", STUB_PLANT=owner_file))
+case("hand-off: a linked result file is not read", "yes", "yes" if "OWNERLEAK" not in p.stdout and "TESTS: run 2, failed 1" in p.stdout else "no: " + p.stdout[-300:])
+case("hand-off: the scratch tree is group-writable with setgid when the build starts", "0o2770", json.load(open(TMP + "/record.json"))["scratch_mode"])
+fake = TMP + "/proc"; wfile(fake, "77/status", "Uid:\t%d\t%d\t%d\t%d\n" % ((os.getuid(),) * 4))
+alive = dict(ENV0, STUB_MODE="pass", CK_RUN_PROC=fake, CK_RUN_PROC_USER=ME, CK_RUN_WAIT="0")
+os.remove(TMP + "/record.json")
+p = sh(sys.executable, "-I", RUNNER, "ck-test", "test", "T", env=alive)
+case("hand-off: a surviving build-user process before the build -> refused, exit 3", "yes", "yes" if p.returncode == 3 and "REFUSED" in p.stdout and not os.path.exists(TMP + "/record.json") else "no: %s %s" % (p.returncode, p.stdout[-200:]))
+LATE = """
+import sys
+sys.path.insert(0, %r); sys.path.insert(0, %r)
+import ck_run
+seq = iter([True, False]); ck_run.runner_clear = lambda: next(seq)      # clear before the build, a survivor after it
+sys.argv = ["ck_run.py"] + %r
+ck_run.main()
+"""
+for a in (["ck-test", "test", "T"], ["ck-mutant", "compile", "M1"]):
+    if a[0] == "ck-mutant":
+        wfile(WS + "/ck-mutant", "mutants/MUTANTS.json", json.dumps([{"id": "M1", "description": "d", "expected_effect": "e", "edits": [{"file": MUT, "old": "fun f() = 1", "new": "fun f() = 2"}]}]))
+    p = sh(sys.executable, "-I", "-c", LATE % (os.path.dirname(RUNNER), SEP, a), env=dict(ENV0, STUB_MODE="pass"))
+    case("hand-off: %s: a survivor after the build -> nothing is reported" % a[0], "yes", "yes" if p.returncode == 3 and "REFUSED" in p.stdout and "BUILD " not in p.stdout and "TESTS:" not in p.stdout else "no: %s %s %s" % (p.returncode, p.stdout[-300:], p.stderr[-200:]))
+case("hand-off: refused runs leave no scratch tree", "none", "none" if not os.listdir(Mdir + "/ck-run") else str(os.listdir(Mdir + "/ck-run")))
+held = os.open(TMP + "/lock/ck_run.lock", os.O_WRONLY | os.O_CREAT, 0o600); fcntl.flock(held, fcntl.LOCK_EX)
+try:
+    subprocess.run([sys.executable, "-I", RUNNER, "ck-test", "compile"], capture_output=True, env=dict(ENV0, STUB_MODE="pass"), timeout=6); got = "ran"
+except subprocess.TimeoutExpired:
+    got = "waited"
+os.close(held)
+case("hand-off: a second runner waits for the run lock", "waited", got)
 
 print("TOTAL passed %d / %d" % (sum(res), len(res))); shutil.rmtree(TMP, ignore_errors=True); sys.exit(0 if all(res) else 1)

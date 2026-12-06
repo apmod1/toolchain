@@ -3,11 +3,19 @@
 # usage: ck-run-gradle <scratch-dir> <gradle args...>
 # Accepts only the task names and flags the runner uses; anything else is refused.
 set -euo pipefail
+# --reap: kill every process left over from a build (H1/H5). kill -1 means "everything this user may signal", so check the user FIRST.
+if [ "${1:-}" = "--reap" ]; then
+  [ "$(id -un)" = ckrunner ] || { echo "refused: --reap runs only as ckrunner" >&2; exit 2; }
+  kill -KILL -1 2>/dev/null || true
+  exit 0
+fi
 SCRATCH="${1:-}"; shift || true
 BUILD=/media/temp_storage/strongbox-build
 TOOLS=/media/temp_storage/cktools
-case "$SCRATCH" in "$BUILD"/ck-run/*) ;; *) echo "refused: scratch dir outside $BUILD/ck-run" >&2; exit 2;; esac
-[ -d "$SCRATCH" ] || { echo "refused: no scratch dir" >&2; exit 2; }
+# H4: only a real folder directly inside ck-run (no "..", no link, no nesting)
+[ -d "$SCRATCH" ] && [ ! -L "$SCRATCH" ] && [ "$(dirname -- "$SCRATCH")" = "$BUILD/ck-run" ] && [ "$(realpath -e -- "$SCRATCH")" = "$SCRATCH" ] \
+  || { echo "refused: scratch dir must be a folder directly inside $BUILD/ck-run" >&2; exit 2; }
+umask 002   # H2: what the build creates stays removable by the ckbuild group
 ARGS=()
 ok_task=0
 while [ $# -gt 0 ]; do

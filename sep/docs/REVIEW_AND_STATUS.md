@@ -157,11 +157,11 @@ Letters are from the owner-facing review table. "Advisor #" is the advisor's num
 
 | Label | Item | Status |
 |---|---|---|
-| H1 | `vboxuser` writes and copies through paths `ckrunner` can modify (build log redirects, `results/` copy in `sb_build.sh`, `copytree` and `prepare_tree` in `ck_run.py`); planted symlinks could be followed. `vboxuser` is in `docker`. | Open. |
-| H2 | Cleanup fails silently: leftover `ck-run/` trees and `out/app/test-results` owned by `ckrunner`; a run failing before tests could report an older XML. | Open (leftover folders observed). |
+| H1 | `vboxuser` writes and copies through paths `ckrunner` can modify; planted symlinks could be followed. `vboxuser` is in `docker`. | **Mostly fixed in code 2026-12-06; sudo part pending.** Reproduced: a detached child of a test outlives its build as `ckrunner`; offline, the old scripts wrote through a planted log link and copied a linked result file and a `.bashrc`. Not attempted: an actual attack as `ckrunner`. Fix: `runner/handoff.py` (fd walk with `O_NOFOLLOW`, plain fresh `TEST-*.xml` only, caps), noclobber log creation, refusal of a linked `out`/`out/app`, scratch tree opened to the group last, `ck_run.py` run lock and refusal while any `ckrunner` process is alive. Pending: wrapper reinstall (`--reap`), sticky `ck-run/`, cron/at deny. Owner drivers that call `sb_*.sh` directly get the file fixes but not the process guard. `test_handoff.py` 28 cases; mutation run 18 of 19, the survivor is a redundant size check. |
+| H2 | Cleanup fails silently; a stale XML could be reported. | **Partly fixed.** Results older than the run are rejected and a scratch tree that cannot be deleted is now reported. Deletion itself needs the new wrapper's `umask 002` (pending install); old leftover trees need sudo. |
 | H3 | A3 is wider than the Gradle home: `out/`, `ck-home`, `android-user`, `results/`, `ck-run/`, `/tmp`, cron and leftover processes persist across runs and roles; the build has network access. | Open. |
-| H4 | `ck-run-gradle` scratch-dir pattern accepts `..` and nested paths. | Open (by reading). |
-| H5 | A timeout kills only the script; Gradle under sudo may keep running. | Open. |
+| H4 | `ck-run-gradle` scratch-dir pattern accepts `..` and nested paths. | Fixed in the repo copy, tested offline; **pending install**. |
+| H5 | A timeout kills only the script; Gradle under sudo may keep running. | **Partly fixed:** results are not read after a timeout and the runner refuses while build processes live. Killing them needs the new wrapper (pending install). |
 | H6 | `ck_run.py` rereads `MUTANTS.json` from the workspace instead of the checked bytes. | Open (from the study). |
 
 **K, the hygiene items (2026-12-05; `test_repo_hygiene.py` pins most of them):**

@@ -18,13 +18,14 @@ What the agent sees (ck-test): compile diagnostics from test files only (private
 same lists as test results and withheld when the lists cannot be built),
 per test pass/fail with the assertion message and only stack frames from test files, counts. Never stdout/stderr, never a path,
 line or name from a non-test file. For ck-code: diagnostics of production files (the code agent works on them), nothing about tests."""
-import sys, os, re, json, subprocess, shutil, datetime, tempfile, glob, xml.etree.ElementTree as ET
+import sys, os, re, json, subprocess, shutil, datetime, tempfile, glob, fcntl, time, xml.etree.ElementTree as ET
 
 SEP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, SEP)
 import sb_ws                                            # classification and git helpers shared with the collector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I ignores the script folder, so add it explicitly
 import redact                                          # message redaction for the agent-facing test output
+import handoff                                         # link-safe copies from the build user's folders, and the leftover-process check
 
 TOOLCHAIN = os.path.expanduser("~/toolchain")
 M = os.environ.get("CK_RUN_M", "/media/temp_storage/strongbox-build")
@@ -32,6 +33,8 @@ RUNS = os.environ.get("CK_RUN_RUNS", SEP + "/runs")
 STUB = os.environ.get("CK_RUN_STUB")                    # OFFLINE TEST ONLY: replaces the Gradle scripts
 TIMEOUT = int(os.environ.get("CK_RUN_TIMEOUT", "1800"))
 MAX_LINES = 120
+PROC = os.environ.get("CK_RUN_PROC", "/nonexistent") if STUB else "/proc"     # only the offline tests may point elsewhere
+WAIT = float(os.environ.get("CK_RUN_WAIT", "30")) if STUB else 30.0
 MUTANT_ID_RE = re.compile(r"[A-Za-z0-9_]{1,60}")
 MUTANT_FILE = "mutants/MUTANTS.json"
 MUTANT_ROOT = "app/src/main/"
@@ -57,10 +60,53 @@ def parse(argv):
     usage()
 
 
+def runner_clear():
+    """True when no process of the build user is left. Asks the root-owned wrapper to kill leftovers first (an older wrapper
+    refuses that argument, which is fine: the check below then decides). A survivor could swap files while the owner handles them."""
+    if not STUB:
+        try: subprocess.run(["sudo", "-n", "-u", "ckrunner", "/usr/local/bin/ck-run-gradle", "--reap"], capture_output=True, timeout=60)
+        except (OSError, subprocess.TimeoutExpired): pass
+    end = time.time() + WAIT
+    while handoff.runner_pids("ckrunner" if not STUB else os.environ.get("CK_RUN_PROC_USER", "ckrunner"), PROC):
+        if time.time() >= end: return False
+        time.sleep(0.5)
+    return True
+
+
+def refuse_survivors(when):
+    print("RUNNER REFUSED: processes of the build user are still running %s; nothing was read. Tell the owner." % when)
+    sys.exit(3)
+
+
+def run_lock():
+    """One runner at a time, from tree preparation to the last read (the build scripts' own lock covers only the build)."""
+    d = os.environ.get("SB_LOCK_DIR") or os.path.join(os.environ.get("XDG_RUNTIME_DIR") or os.path.expanduser("~/.cache"), "sb_build")
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    fh = os.open(os.path.join(d, "ck_run.lock"), os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    fcntl.flock(fh, fcntl.LOCK_EX)
+    return fh
+
+
+def collect_outputs(clog, blog, resdir, rundir):
+    """Link-safe copies of the logs and results into the run folder. Returns (compile log, build log) paths there."""
+    out = []
+    for src in (clog, blog):
+        dst = os.path.join(rundir, os.path.basename(src))
+        handoff.copy_file(M, os.path.basename(src), dst)
+        out.append(dst)
+    if resdir and os.path.lexists(resdir):
+        handoff.copy_results(M, os.path.relpath(resdir, M), os.path.join(rundir, "results"))
+    return out
+
+
+def report_leftover(scratch):
+    if os.path.exists(scratch): sys.stderr.write("RUNNER warning: could not delete the scratch tree %s\n" % os.path.basename(scratch))
+
+
 def prepare_tree(role, ws, rev, accepted, tmp):
     os.makedirs(os.path.join(M, "ck-run"), exist_ok=True)
     scratch = tempfile.mkdtemp(prefix="ckrun-%s-" % role.replace("ck-", ""), dir=os.path.join(M, "ck-run"))
-    os.chmod(scratch, 0o770)            # the ckbuild group (ckrunner runs the Gradle tests) must read and write it
+    # H1: the folder stays 0700 (mkdtemp) while it is filled; the group gets in only as the last step below
     top = [n for n in sb_ws.git("ls-tree", "--name-only", rev).decode().split("\n") if n]
     sb_ws.archive_into(rev, top, scratch)               # the whole revision, no .git
     import grp
@@ -71,7 +117,7 @@ def prepare_tree(role, ws, rev, accepted, tmp):
         for name in dirs + files + [""]:
             p = os.path.join(root, name)
             if not os.path.islink(p) and os.path.exists(p): os.chown(p, -1, gid)
-        for d in dirs + [""]:
+        for d in dirs:
             p = os.path.join(root, d)
             if os.path.isdir(p) and not os.path.islink(p):
                 os.chmod(p, (os.stat(p).st_mode | 0o2070) & 0o7777)   # group rwx, setgid so new entries join ckbuild
@@ -82,6 +128,7 @@ def prepare_tree(role, ws, rev, accepted, tmp):
     for kind, rel, _ in accepted:   # the bytes that passed classify, not a second read of the workspace
         dst = os.path.join(scratch, rel); os.makedirs(os.path.dirname(dst), exist_ok=True)
         with open(dst, "wb") as fh: fh.write(sb_ws.checked_bytes(ws, rel))
+    os.chmod(scratch, 0o2770)           # last: the ckbuild group (ckrunner runs the Gradle tests) must read and write it
     return scratch
 
 
@@ -306,11 +353,13 @@ def mutant_main(cmd, mid):
             print(head + "\nCOMPILE REFUSED: mutant %s is invalid: %s (run `check`)" % (mid, prob)); sys.exit(1)
         runid = "ck-mutant-%s-%s" % (mid, datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
         rundir = os.path.join(RUNS, runid); os.makedirs(rundir, exist_ok=True)
+        lock = run_lock()
+        if not runner_clear(): refuse_survivors("before the build")
         scratch = prepare_tree("ck-mutant", ws, man["rev"], [], base_tmp)          # the revision without app/src/test; the workspace is not overlaid
         apply_mutant(sel[0], scratch)
         rc, clog, blog, resdir = run_build("ck-mutant", "compile", mid, scratch, runid)
-        for src in (clog, blog):
-            if os.path.exists(src): shutil.copyfile(src, os.path.join(rundir, os.path.basename(src)))
+        if not runner_clear(): refuse_survivors("after the build")
+        clog, blog = collect_outputs(clog, blog, None, rundir)
         diags, omitted = filter_diagnostics(clog, scratch, "ck-mutant")
         text = open(clog, errors="replace").read() if os.path.exists(clog) else ""
         ok = ("BUILD SUCCESSFUL" in text) and rc == 0
@@ -328,6 +377,7 @@ def mutant_main(cmd, mid):
                 except OSError: pass
             shutil.rmtree(os.path.join(M, "results", name), ignore_errors=True)
             shutil.rmtree(scratch, ignore_errors=True)
+            report_leftover(scratch)
 
 
 def main():
@@ -339,11 +389,12 @@ def main():
     rundir = os.path.join(RUNS, runid); os.makedirs(rundir, exist_ok=True)
     scratch = None; work = None
     try:
+        lock = run_lock()
+        if not runner_clear(): refuse_survivors("before the build")
         scratch = prepare_tree(role, ws, man["rev"], acc, base_tmp)
         rc, clog, blog, resdir = run_build(role, cmd, cls, scratch, runid)
-        for src in (clog, blog):
-            if os.path.exists(src): shutil.copyfile(src, os.path.join(rundir, os.path.basename(src)))
-        if os.path.isdir(resdir): shutil.copytree(resdir, os.path.join(rundir, "results"), dirs_exist_ok=True)
+        if not runner_clear(): refuse_survivors("after the build")
+        clog, blog = collect_outputs(clog, blog, None if rc == 124 else resdir, rundir)   # H5: no results after a timeout
         guard, guard_note, cleaner = None, None, None
         if role == "ck-test":
             work = tempfile.mkdtemp(prefix="ckguard_", dir=M)     # on the build disk, never in /tmp; created only AFTER the ckrunner build has finished (it holds the full forbidden list); removed in the finally below
@@ -381,6 +432,7 @@ def main():
                 except OSError: pass
             shutil.rmtree(os.path.join(M, "results", name), ignore_errors=True)
             shutil.rmtree(scratch, ignore_errors=True)
+            report_leftover(scratch)
 
 
 if __name__ == "__main__":
