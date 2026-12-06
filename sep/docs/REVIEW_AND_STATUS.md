@@ -153,6 +153,17 @@ Letters are from the owner-facing review table. "Advisor #" is the advisor's num
 | Owner build | Prove the owner-run path with a real build | | **Closed 2026-12-06.** Owner-run build of 747ed8f passed on 2026-12-06 (Maven Central answered 200; `:app:testDebugUnitTest --tests SealedBlobEqualityTest`, BUILD SUCCESSFUL in 6m 17s, 9 run, 0 failed, 0 skipped, outputs under `/media/temp_storage/owner-build/out/`). Nothing under `strongbox-build` was modified (`find -newer` marker: 0 hits; permission errors only inside `ckrunner`'s own folders). Owner Gradle home `gradle-home-owner` filled to 1.6 GB, mode 700. |
 | build_role_setup | `sep/build_role_setup.py` still described the old role design and wrote `roles.json` | | **Closed 2026-12-05.** The script is deleted; nothing ran it (the hook test builds its own fixtures). `roles.json` is edited only by the sudo install procedure. |
 
+**Findings from the read-only Docker study, 2026-12-06** (read from code and folder modes; NOT reproduced unless a row says so):
+
+| Label | Item | Status |
+|---|---|---|
+| H1 | `vboxuser` writes and copies through paths `ckrunner` can modify (build log redirects, `results/` copy in `sb_build.sh`, `copytree` and `prepare_tree` in `ck_run.py`); planted symlinks could be followed. `vboxuser` is in `docker`. | Open. |
+| H2 | Cleanup fails silently: leftover `ck-run/` trees and `out/app/test-results` owned by `ckrunner`; a run failing before tests could report an older XML. | Open (leftover folders observed). |
+| H3 | A3 is wider than the Gradle home: `out/`, `ck-home`, `android-user`, `results/`, `ck-run/`, `/tmp`, cron and leftover processes persist across runs and roles; the build has network access. | Open. |
+| H4 | `ck-run-gradle` scratch-dir pattern accepts `..` and nested paths. | Open (by reading). |
+| H5 | A timeout kills only the script; Gradle under sudo may keep running. | Open. |
+| H6 | `ck_run.py` rereads `MUTANTS.json` from the workspace instead of the checked bytes. | Open (from the study). |
+
 **K, the hygiene items (2026-12-05; `test_repo_hygiene.py` pins most of them):**
 - Done: tracked noise. `sep/hook.log`, `sep/role_flags.log` and the 4 files of `sep/runs/` (offline-test run logs from the first commit, 16 KB) were tracked although `.gitignore` listed them; they are untracked now (the local files stay) and the ignore list covers all three. A test fails if any tracked file matches an ignore rule. They stay in the git history of the private repo; no history rewrite was done.
 - Done: `built_at` in the manifests held the revision's commit time. It is now `rev_committed_at` (writer and the four stored manifests).
