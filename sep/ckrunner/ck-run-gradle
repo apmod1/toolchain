@@ -43,5 +43,7 @@ export HOME="$BUILD/ck-home" ANDROID_USER_HOME="$BUILD/android-user"
 mkdir -p "$HOME" "$ANDROID_USER_HOME" 2>/dev/null || true
 # old results go before a test run; done here, as ckrunner, so the owner never deletes inside a ckrunner folder
 case " ${ARGS[*]} " in *" :app:testDebugUnitTest "*) rm -rf -- "$BUILD/out/app/test-results" ;; esac
+# H2: Gradle makes its configuration-cache folder mode 700, which the owner could not delete; useless in a fresh tree anyway
+ARGS+=(--no-configuration-cache)
 cd "$SCRATCH"
 exec ./gradlew "${ARGS[@]}"

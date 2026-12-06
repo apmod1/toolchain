@@ -4,7 +4,8 @@ The wrapper's --reap path is never mutated or executed. "no per-file cap" is exp
 import os, shutil, subprocess, sys, tempfile
 SRC=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # (name, file, old, new, test)
-EXTRA=[("tree opened while filling","sep/runner/ck_run.py",'    top = [n for n in sb_ws.git','    os.chmod(scratch, 0o2770)\n    top = [n for n in sb_ws.git',"test_ck_run.py"),
+EXTRA=[("config cache left on","sep/ckrunner/ck-run-gradle","ARGS+=(--no-configuration-cache)\n","\n","test_handoff.py"),
+("tree opened while filling","sep/runner/ck_run.py",'    top = [n for n in sb_ws.git','    os.chmod(scratch, 0o2770)\n    top = [n for n in sb_ws.git',"test_ck_run.py"),
 ("lock not passed down","sep/runner/ck_run.py",'timeout=TIMEOUT, pass_fds=tuple(LOCK_FDS))','timeout=TIMEOUT)',"test_ck_run.py"),
 ("lock fd trusted blindly","sb_lock.sh",' && [ "/proc/$$/fd/$SB_LOCK_FD" -ef "$SB_LOCK_DIR/lock" ]','',"test_handoff.py"),
 ("owner deletes old results","sb_build.sh","rm -rf /tmp/resource-loader* $M/tmp;","rm -rf /tmp/resource-loader* $M/tmp $M/out/app/test-results;","test_handoff.py")]

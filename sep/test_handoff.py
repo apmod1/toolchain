@@ -136,6 +136,8 @@ def wrap_task(t): return subprocess.run(["bash", wr, B + "/ck-run/good", t], cap
 wrap_task(":app:compileDebugKotlin"); kept = os.path.exists(stale); wrap_task(":app:testDebugUnitTest")
 case("wrapper: old results are removed before a test run only", kept and not os.path.exists(stale))
 case("wrapper: a real scratch folder runs, with group-writable umask", p.returncode == 0 and "RAN umask=0002" in p.stdout, p.stdout + p.stderr)
+a = w(B + "/ck-run/good/gradlew", "#!/bin/sh\necho ARGS \"$@\"\n"); p = wrap(B + "/ck-run/good")
+case("wrapper: turns the configuration cache off (its folder is mode 700, so the scratch tree could not be deleted)", "--no-configuration-cache" in p.stdout, p.stdout + p.stderr)
 for label, s in (("'..' escape", B + "/ck-run/../elsewhere"), ("symlink", B + "/ck-run/link"), ("nested folder", B + "/ck-run/good/nested"), ("the ck-run folder itself", B + "/ck-run/")):
     p = wrap(s)
     case("wrapper: refuses %s" % label, p.returncode == 2 and "refused" in p.stderr, "%s %s" % (p.returncode, p.stderr))
