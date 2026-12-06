@@ -68,7 +68,7 @@ Done and pushed earlier:
 - Deterministic signature sheet: built_at and sheet date come from the commit; regenerate_sheet.sh added.
 - Hook tests for ck-mutant: symlink, Bash cat, Grep/Glob aimed at test folder added (suite was 203, now more).
 
-In progress (this turn), NOT committed yet:
+Historical snapshot from 2026-12-04 (since committed or superseded; the tracker below is current):
 - Part A (done by the owner): role_hook.py and roles.json made root-owned, read-only to the agent user.
 - Test read rules (item 2 of the owner's request): ck-spec is restricted to app/src/test only (archive, read root, deny of
   app/src/main). ck-test: existing test files are hidden from reads unless listed in the manifest "modifying" list
@@ -81,7 +81,7 @@ In progress (this turn), NOT committed yet:
   NOT yet done: switching sb_build.sh / sb_compile*.sh to run Gradle through the wrapper. That waits for the owner to
   confirm SETUP.md is complete, then needs a real build run to verify.
 
-Still open from the review (not yet fixed):
+Open at the time of that snapshot (see the tracker below for current state):
 - Items 3 (--force guard in regenerate_sheet.sh), 4 (test names redaction), 5 (runner fixture coverage), 6 (generator tests),
   7 (verify_storage gate), 8-11 (diagnostics, truncation order, hygiene, durability).
 - General-purpose review findings that are design decisions: spec agent reads (now test-only, done), test agent reads
@@ -119,7 +119,7 @@ the repo, `sep/` or the owner's home folder.
   directories or the root-owned `redirect-build.init.gradle` (so A2 is not closed until the sticky bit is set).
   Remaining weaker spot: subdirectories such as `ck-run/` are not sticky, so `ckrunner` can delete or rename another
   run's scratch tree. That affects run integrity, not the owner's builds.
-- `redirect-build.init.gradle` is group-writable by `ckbuild`, so one run's test code can change later runs. Fix:
+- (Fixed since, item A2) `redirect-build.init.gradle` was group-writable by `ckbuild`, so one run's test code could change later runs. Fix applied:
   root-owned, mode 644.
 - Membership oracle and digit-encoded output (D): the owner chose to cover these by instruction, not by another hook. `sep/briefs/CK_TEST_DO_NOT.md` is a standing DO NOT block that goes into every ck-test brief (no guessing names, no re-routing withheld output, no reflection, no reading outside the workspace). This is a soft control: it stops a cooperative agent, not a determined one. The enforced controls remain the hook, the runner filter and the user separation.
 - Membership oracle (accepted, no new capability from item E): an agent can type a guessed name into a test and see whether the message
@@ -129,14 +129,14 @@ the repo, `sep/` or the owner's home folder.
   files or use reflection, the way `flag_reads` already logs reads. A byte-run filter was rejected: real crypto failures
   print byte arrays, so it would withhold the output the agent needs.
 
-## Review item tracker (as of 2026-12-05)
+## Review item tracker (last updated 2026-12-06)
 
 Letters are from the owner-facing review table. "Advisor #" is the advisor's numbered suggestion, where it has one.
 
 | Label | Item | Advisor # | Status |
 |---|---|---|---|
-| A | Test code runs unsandboxed as the owner; can change guard files | (second review) | **Partly closed.** Guard files are root-owned (Part A). Gradle test JVMs run as `ckrunner` (Part B). Still open: the shared Gradle home and the init script are writable by `ckbuild`, which `ckrunner` belongs to. Needs the sudo steps in the chat. |
-| B | Spec agent can read all of production | (second review) | **Decided 2026-12-05: keep the original design.** The spec agent reads production source and the spec document, READ ONLY, and never reads test files. Its one write target is `spec/SPEC_FOR_AGENTS.md`; `app/` and `public/` are also in `deny_write` (belt and braces). The 2026-12-04 test-only variant (commit 7257cd8) is reverted. Done 2026-12-05: restored `roles.json` installed by the owner, ck-spec workspace rebuilt (54 files, 0 test files on disk, storage check passes). **Consequence: item G is now the live risk.** The spec agent reads production and its output file is read by the test agent, so the injection/collect path for that file is the channel production names could travel through; it has no leak check yet. |
+| A | Test code runs unsandboxed as the owner; can change guard files | (second review) | **Partly closed.** Guard files are root-owned (Part A). Gradle test JVMs run as `ckrunner` (Part B). The init script is fixed (A2). Still open: the runner's shared Gradle home (A3). |
+| B | Spec agent can read all of production | (second review) | **Decided 2026-12-05: keep the original design.** The spec agent reads production source and the spec document, READ ONLY, and never reads test files. Its one write target is `spec/SPEC_FOR_AGENTS.md`; `app/` and `public/` are also in `deny_write` (belt and braces). The 2026-12-04 test-only variant (commit 7257cd8) is reverted. Done 2026-12-05: restored `roles.json` installed by the owner, ck-spec workspace rebuilt (54 files at that time, 0 test files on disk, storage check passes). **Consequence: item G is now the live risk.** The spec agent reads production and its output file is read by the test agent, so the injection/collect path for that file is the channel production names could travel through; it has no leak check yet. |
 | C | Test agent can read existing test files | (second review) | **Closed.** Hidden unless listed in the manifest's `modifying` list (`sb_ws build --modify`). |
 | D | Digit-encoded output passes redaction | (second review) | **Accepted limitation, not fixed.** Byte-run filter rejected by the advisor. The optional detection flag is not built. |
 | E | Compile diagnostics skip allow/deny redaction | 8 | **Closed 2026-12-05 (owner sign-off after the restored success-path tests; advisor reviewed).** ck-test diagnostic messages now go through `mask()`, then `redact()` (names the agent typed itself are allowed, the deny list always wins), withhold above 3 redactions or on a leakcheck hit, cut to 400 chars only after redaction, and are withheld entirely when the lists cannot be built. ck-code and ck-mutant are unchanged on purpose: they work on the production source and see no tests, so the test agent's deny list does not apply. Tests: `test_ck_diag.py` (14) and 5 wiring cases in `test_ck_run.py` (including: the guard folder must not exist while the separated build runs); 11 of 12 mutations caught plus the ordering mutation. **Owner decisions 2026-12-05:** ck-code and ck-mutant stay unchanged (accepted). The old expectations (private-access message masked, plain unresolved reference passed through) were replaced because they asserted the leak; the same behaviours are now asserted on the success path with real-shaped lists (`lists:` cases in `test_ck_run.py`, which run the production `main()` with `build_lists` replaced by a fake and leakcheck real). That closed the earlier gap: M5, M5b, M4, M10 and the other wiring mutants are all caught (8 of 8 on the wiring set). Two older expectations changed with it, see below. |
@@ -147,10 +147,11 @@ Letters are from the owner-facing review table. "Advisor #" is the advisor's num
 | J | Test names printed unredacted | 4 | **Closed.** The `[...]` suffix is redacted like a message. Test added. |
 | K | Hygiene (see list below) | 10 | **Closed 2026-12-05** (the owner installed the `roles.json` without the dormant role). |
 | L | Repo visibility and tracked production copies | 2 | **Closed.** Repo is private. 43 production source copies untracked. |
+| A2 | `redirect-build.init.gradle` writable by `ckbuild` | | **Closed** (root-owned 644, parent sticky). |
 | A3 | Planted init scripts in the runner's Gradle home | **Partly fixed 2026-12-06, still open.** The earlier 'Closed' was wrong: `ckrunner` owned `gradle-home` (2755) and could replace the root-owned entries. Now `gradle-home` is `root:ckbuild` 3775 with root-owned 644 `gradle.properties`, `init.gradle`, `init.gradle.kts` and root:root 755 `init.d/` (owner applied; checked with `stat`; separated build 9 run, 0 failed). Remaining (from ownership, not exploited): `ckrunner` still owns `wrapper/dists` (including the Gradle distribution's own `init.d/`) and `caches/`, and all roles share this home, so test code run for one role could affect later builds of another. | |
-| Diag | `--stacktrace` allowed in the wrapper | **Closed 2026-12-05.** `--stacktrace` removed from the allow-list (line 17); the owner reinstalled the wrapper (root:root 755, identical to `ckrunner/ck-run-gradle`); separated-user run `ck-test test SealedBlobEqualityTest` afterwards: 9 run, 0 failed. |
-| Owner build | Prove the owner-run path with a real build | **Closed 2026-12-06.** Owner-run build of 747ed8f passed on 2026-12-06 (Maven Central answered 200; `:app:testDebugUnitTest --tests SealedBlobEqualityTest`, BUILD SUCCESSFUL in 6m 17s, 9 run, 0 failed, 0 skipped, outputs under `/media/temp_storage/owner-build/out/`). Nothing under `strongbox-build` was modified (`find -newer` marker: 0 hits; permission errors only inside `ckrunner`'s own folders). Owner Gradle home `gradle-home-owner` filled to 1.6 GB, mode 700. |
-| build_role_setup | `sep/build_role_setup.py` still described the old role design and wrote `roles.json` | **Closed 2026-12-05.** The script is deleted; nothing ran it (the hook test builds its own fixtures). `roles.json` is edited only by the sudo install procedure. |
+| Diag | `--stacktrace` allowed in the wrapper | | **Closed 2026-12-05.** `--stacktrace` removed from the allow-list (line 17); the owner reinstalled the wrapper (root:root 755, identical to `ckrunner/ck-run-gradle`); separated-user run `ck-test test SealedBlobEqualityTest` afterwards: 9 run, 0 failed. |
+| Owner build | Prove the owner-run path with a real build | | **Closed 2026-12-06.** Owner-run build of 747ed8f passed on 2026-12-06 (Maven Central answered 200; `:app:testDebugUnitTest --tests SealedBlobEqualityTest`, BUILD SUCCESSFUL in 6m 17s, 9 run, 0 failed, 0 skipped, outputs under `/media/temp_storage/owner-build/out/`). Nothing under `strongbox-build` was modified (`find -newer` marker: 0 hits; permission errors only inside `ckrunner`'s own folders). Owner Gradle home `gradle-home-owner` filled to 1.6 GB, mode 700. |
+| build_role_setup | `sep/build_role_setup.py` still described the old role design and wrote `roles.json` | | **Closed 2026-12-05.** The script is deleted; nothing ran it (the hook test builds its own fixtures). `roles.json` is edited only by the sudo install procedure. |
 
 **K, the hygiene items (2026-12-05; `test_repo_hygiene.py` pins most of them):**
 - Done: tracked noise. `sep/hook.log`, `sep/role_flags.log` and the 4 files of `sep/runs/` (offline-test run logs from the first commit, 16 KB) were tracked although `.gitignore` listed them; they are untracked now (the local files stay) and the ignore list covers all three. A test fails if any tracked file matches an ignore rule. They stay in the git history of the private repo; no history rewrite was done.
@@ -166,6 +167,6 @@ Letters are from the owner-facing review table. "Advisor #" is the advisor's num
 **Advisor suggestions not in the table above:**
 - **5 (runner test fixture too small):** **Closed 2026-12-05.** The old small fixture still fails closed (owner-signed expectations kept). New: `test_redact.py` builds a Kotlin repo with 22 public and 24 private members and runs the REAL `build_lists` (no fake): private name denied, public name allowed, `EXTRA_DENY` present in the returned deny set, redact keeps one public name and replaces one private name, a failed generator refuses even with valid stale lists in the work folder, and the deny size guard is pinned at 18 private names accepted / 17 refused. `test_ck_run.py` runs the production `main()` with the real generators on a manifest revision that is not the repository HEAD (public name kept, private name redacted, a name public only at a later commit redacted). Mutation checks on scratch copies, tests unchanged: 12 of 12 `redact.py` mutants killed (4 new: no EXTRA_DENY merge, size guard raised and lowered, allow/deny swapped); runner wiring: HEAD instead of the manifest rev, wrong git dir, lists discarded, all caught. Not covered: the `allow < 20` guard (the sheet header alone supplies more than 20 identifiers). Side fix: `test_redact.py` now points the generator and leakcheck paths at the repo, because a mutant copy in another folder made leakcheck calls fail and counted as false kills (the old 'generator failure ignored' kill was one of those; it is now killed for the right reason).
 - **6 (generator tests):** done (`c82d8e1`).
-- **7 (storage gate):** done (`6b7d5da`).
+- **7 (storage gate):** done (`6b7d5da`). Not done from that item: `verify_storage.py` still does not check the ck-mutant workspace.
 - **11 (durability):** done 2026-12-05. `~/.claude` is its own private repo (SHA-256 format, whitelist `.gitignore`, pushed): `CLAUDE.md`, `settings.json`, the agent definitions and the project memory notes. Credentials, history and transcripts are not tracked.
 - **12 (changed tests):** signed off 2026-12-05. Independent review: KEEP all three; the redaction-wiring gap and the protected/internal constructor cases were then covered by new tests, and the sheet constructor line was changed again by the owner's option C. The three `test_role_hook_offline.py` flips were decided separately (see below).

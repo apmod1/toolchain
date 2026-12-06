@@ -1,5 +1,7 @@
 # Part B: Gradle test JVMs as a separate user (run these yourself; each sudo needs your password)
 
+> **Outdated in part (2026-12-06).** Step 2 copies the toolchain into a real `/media/temp_storage/cktools` folder; the current layout is a symlink to the root-owned `/opt/cktools`. Run chained `&&` commands one at a time. For the current disk and Gradle-home steps see `~/SESSION_HANDOFF_AGENT_BUILDING.md` section 7.
+
 Goal: the test code Gradle runs cannot read ~/CipherKey1, ~/toolchain/sep, the agent workspaces, or the hook files.
 
 1. Create the user and the shared group:
