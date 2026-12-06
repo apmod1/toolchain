@@ -1,0 +1,11 @@
+// PROTOTYPE init script for the offline sandbox (installed root-owned in /opt/ck-sandbox). Same output paths as
+// redirect-build.init.gradle (inside the sandbox they are per-run folders), plus offline Robolectric.
+allprojects {
+    layout.buildDirectory.set(new File("/media/temp_storage/strongbox-build/out", project.path == ":" ? "root" : project.path.substring(1).replace(':', '_')))
+    tasks.withType(org.gradle.api.tasks.testing.Test).configureEach {
+        systemProperty 'java.io.tmpdir', '/media/temp_storage/strongbox-build/tmp'
+        systemProperty 'robolectric.offline', 'true'
+        systemProperty 'robolectric.dependency.dir', '/opt/ck-robolectric'
+        testLogging { events 'passed', 'failed', 'skipped'; exceptionFormat 'full' }
+    }
+}
