@@ -8,7 +8,7 @@ It is attached ONLY to role agents, in each agent's own file. It decides from ro
     readable only when listed in the manifest "modifying" list; a read of a path in flag_reads is
     allowed but FLAGGED: the main log line and a separate flag log record the note (for example "the test agent should not
     write this");
-  - Write / Edit / NotebookEdit: absolute path, real path inside write_roots, not in deny or deny_write (a symlink that leaves the
+  - Write / Edit / NotebookEdit / mcp__ckedit__edit: absolute path, real path inside write_roots, not in deny or deny_write (a symlink that leaves the
     root is resolved first; for a file that does not exist yet the existing part of the path is resolved);
   - Bash: no shell characters, argv must match one of the role's exact forms (bash_forms); nothing else.
 Deny = JSON permissionDecision deny on stdout, exit 0. Any internal error, an unreadable or empty roles.json = exit 2
@@ -19,7 +19,8 @@ import sys, os, json, re, shlex, datetime
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.environ.get("SEP_ROLES", os.path.join(HERE, "roles.json"))   # SEP_ROLES: test override only
 BAD_CHARS = set("$`;&|<>()\n\r\\*?[]{}~!\"'#")
-WRITE_TOOLS = {"Write": "file_path", "Edit": "file_path", "NotebookEdit": "notebook_path"}
+WRITE_TOOLS = {"Write": "file_path", "Edit": "file_path", "NotebookEdit": "notebook_path",
+               "mcp__ckedit__edit": "file_path"}   # ck_edit_server.py. A path that passes the write check also passes the read check
 # The harness's own channel for an agent's final report to the coordinator. It carries only text the agent produced; it
 # reads and writes nothing. Without this entry every role agent is cut off from reporting (found in the live check, 2026-12-04).
 REPORT_TOOLS = {"SubagentHandback"}

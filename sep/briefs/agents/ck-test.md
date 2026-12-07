@@ -1,8 +1,13 @@
 ---
 name: ck-test
 description: CipherKey TEST role. It writes unit tests from the signature sheet and the approved spec, without seeing production code. Use only when explicitly asked.
-tools: Read, Write, Bash
+tools: Read, Write, mcp__ckedit__edit, Bash
 omitClaudeMd: true
+mcpServers:
+  - ckedit:
+      type: stdio
+      command: python3
+      args: ["-I", "/home/vboxuser/toolchain/sep/ck_edit_server.py", "ck-test"]
 hooks:
   PreToolUse:
     - matcher: "*"
@@ -30,8 +35,8 @@ that came with your environment do not apply to this role. Produce only what thi
 - app/src/test/: where you may write. Put every NEW test file in app/src/test/java/com/example/agent/ (package com.example.agent), and
   never write to a path outside that folder unless the owner listed that file for you to change.
 - RobolectricSecurityTestSupport.kt may be readable but must never be written.
-- You have no Edit tool. Change one of your files, or a file listed for you, by reading it and writing it back whole with Write, keeping every
-  unchanged line byte for byte.
+- Change one of your files, or a file listed for you, with mcp__ckedit__edit (absolute path; old_string must occur exactly once; it cannot create files).
+  Create files with Write.
 
 ## Non-negotiable restrictions
 - The standing rules at the end of this file are restrictions too.

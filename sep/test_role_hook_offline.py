@@ -100,7 +100,7 @@ rd("ck-spec", S + "/app/build.gradle.kts", "allow", "build files are readable (t
 rd("ck-spec", S + "/spec/SPEC_FOR_AGENTS.md", "allow", "its own output file")
 rd("ck-spec", S + "/SIGNATURES.md", "allow", "the injected public signature sheet is readable"); wr("ck-spec", "Write", S + "/SIGNATURES.md", "deny", "read only: the signature sheet"); wr("ck-spec", "Edit", S + "/SIGNATURES.md", "deny", "read only: the signature sheet")
 rd("ck-spec", TWS + "/ck-test/app/src/main/java/com/example/Allowed.kt", "deny", "another role's workspace"); rd("ck-spec", H + "/CipherKey1/app/build.gradle.kts", "deny", "outside the workspace")
-case("ck-spec is granted exactly Read, Write (no Edit, no Bash, no NotebookEdit)", "yes", "yes" if REAL["roles"]["ck-spec"]["tools"] == ["Read", "Write"] else "no: %r" % REAL["roles"]["ck-spec"]["tools"])
+case("ck-spec is granted exactly Read, Write, ckedit (no Edit, no Bash, no NotebookEdit)", "yes", "yes" if REAL["roles"]["ck-spec"]["tools"] == ["Read", "Write", "mcp__ckedit__edit"] else "no: %r" % REAL["roles"]["ck-spec"]["tools"])
 case("ck-spec has no Bash command form", "yes", "yes" if REAL["roles"]["ck-spec"]["bash_forms"] == [] else "no")
 case("ck-spec write root is exactly its one output file", "yes", "yes" if REAL["roles"]["ck-spec"]["write_roots"] == [S + "/spec/SPEC_FOR_AGENTS.md"] else "no: %r" % REAL["roles"]["ck-spec"]["write_roots"])
 # read only: Write and Edit are refused everywhere except the one output file

@@ -10,6 +10,7 @@ SEP = os.path.dirname(os.path.abspath(__file__)); AG = sys.argv[1] if len(sys.ar
 cfg = json.load(open(SEP + "/roles.json")); problems = []
 FORBIDDEN = ("Agent", "Skill", "ToolSearch", "SendMessage", "Task", "WebFetch", "WebSearch",
              "Edit", "MultiEdit", "NotebookEdit")   # H9: these check the file's CONTENT before the PreToolUse hook runs, so no hook can guard them
+EDIT_TOOL = "mcp__ckedit__edit"
 def real(p): return os.path.realpath(p)
 for f in sorted(glob.glob(AG + "/ck-*.md")):
     name = os.path.basename(f)[:-3]; txt = open(f).read(); m = re.match(r"---\n(.*?)\n---", txt, re.S); fm = m.group(1) if m else ""
@@ -35,8 +36,21 @@ for f in sorted(glob.glob(AG + "/ck-*.md")):
     else:
         tools = [x.strip() for x in tl.group(1).split(",") if x.strip()]
         for x in tools:
-            if x in FORBIDDEN or x.startswith("mcp__"): bad("forbidden tool %s" % x)
+            if x in FORBIDDEN or (x.startswith("mcp__") and x != EDIT_TOOL): bad("forbidden tool %s" % x)
             if x not in role["tools"]: bad("tool %s is not granted by roles.json" % x)
+    blocks = re.findall(r"^mcpServers:[^\n]*\n(?:[ \t][^\n]*\n)*", fm + "\n", re.M)   # exactly our one server for this role, or none
+    want = ['mcpServers:\n  - ckedit:\n      type: stdio\n      command: python3\n      args: ["-I", "%s/ck_edit_server.py", "%s"]\n' % (SEP, name)] if EDIT_TOOL in role["tools"] else []
+    if blocks != want: bad("mcpServers is not exactly the ckedit server for this role")
+    try:                                                   # the parsed value too: a blank or comment line ends the pattern above, not YAML
+        import yaml
+        servers = (yaml.safe_load(fm) or {}).get("mcpServers")
+        exp = [{"ckedit": {"type": "stdio", "command": "python3", "args": ["-I", SEP + "/ck_edit_server.py", name]}}] if want else None
+        if servers != exp: bad("parsed mcpServers is not exactly the ckedit server for this role")
+    except ImportError:
+        bad("PyYAML is missing: mcpServers cannot be checked")
+    except Exception:
+        bad("mcpServers cannot be parsed")
+    if want and not os.path.isfile(SEP + "/ck_edit_server.py"): bad("ckedit server missing")
     if "PreToolUse" not in fm: bad("no PreToolUse hook")
     mt = re.search(r'matcher:\s*"([^"]*)"', fm)
     if not mt or mt.group(1) != "*": bad("matcher is not \"*\" (some tools would run unchecked): %r" % (mt.group(1) if mt else None))
@@ -55,7 +69,7 @@ for f in sorted(glob.glob(AG + "/ck-*.md")):
         if not any(len(f) == len(argv) and all((a == w) if isinstance(w, str) else bool(re.fullmatch(w.get("re", "(?!)"), a)) for a, w in zip(argv, f)) for f in role["bash_forms"]):
             bad("command not allowed by roles.json: %s" % cmd)
     wr = [real(r) for r in role["write_roots"]]
-    for prot in (SEP + "/role_hook.py", SEP + "/roles.json", SEP + "/runner", SEP + "/role_hook.log", SEP + "/role_flags.log", SEP + "/sb_ws.py", SEP + "/manifests", SEP + "/collected"):
+    for prot in (SEP + "/role_hook.py", SEP + "/ck_edit_server.py", SEP + "/roles.json", SEP + "/runner", SEP + "/role_hook.log", SEP + "/role_flags.log", SEP + "/sb_ws.py", SEP + "/manifests", SEP + "/collected"):
         if any(real(prot) == w or real(prot).startswith(w + os.sep) for w in wr): bad("%s lies inside a write root" % prot)
 print("agents checked:", len(glob.glob(AG + "/ck-*.md")), "| problems:", len(problems))
 for p in problems: print("  FAIL", p)

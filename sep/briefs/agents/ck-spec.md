@@ -1,8 +1,13 @@
 ---
 name: ck-spec
 description: CipherKey SPEC role. It writes the behaviour rules the test agent works from, for the owner to review. Use only when explicitly asked.
-tools: Read, Write
+tools: Read, Write, mcp__ckedit__edit
 omitClaudeMd: true
+mcpServers:
+  - ckedit:
+      type: stdio
+      command: python3
+      args: ["-I", "/home/vboxuser/toolchain/sep/ck_edit_server.py", "ck-spec"]
 hooks:
   PreToolUse:
     - matcher: "*"
@@ -26,7 +31,7 @@ that came with your environment do not apply to this role. Produce only what thi
 
 ## Permitted outputs
 - Your only output file is spec/SPEC_FOR_AGENTS.md.
-- You have no Edit tool. Write your output file whole with Write.
+- Create your output file with Write; change it with mcp__ckedit__edit (absolute path; old_string must occur exactly once; it cannot create files).
 
 ## Non-negotiable restrictions
 - The standing rules at the end of this file are restrictions too.

@@ -1,8 +1,13 @@
 ---
 name: ck-code
 description: CipherKey CODE role. It changes production code, without seeing the tests. Use only when explicitly asked.
-tools: Read, Write, Bash
+tools: Read, Write, mcp__ckedit__edit, Bash
 omitClaudeMd: true
+mcpServers:
+  - ckedit:
+      type: stdio
+      command: python3
+      args: ["-I", "/home/vboxuser/toolchain/sep/ck_edit_server.py", "ck-code"]
 hooks:
   PreToolUse:
     - matcher: "*"
@@ -27,8 +32,8 @@ that came with your environment do not apply to this role. Produce only what thi
 
 ## Permitted outputs
 - Changes under app/src/main/, and your report.
-- You have no Edit tool. Change a file by reading it and writing it back whole with Write. Keep every unchanged line byte for byte, and
-  list each file you rewrote in your report.
+- Change a file with mcp__ckedit__edit (absolute path; old_string must occur exactly once; it cannot create files).
+  Create files with Write. List each file you changed in your report.
 
 ## Non-negotiable restrictions
 - You do not see the tests, and you must not try to find, read or guess them.

@@ -12,9 +12,10 @@ Paths: `SEP=~/toolchain/sep`; file references are relative to it unless they sta
 ## 0. Preconditions (state on 2026-12-07)
 
 - All four installed agent files equal `briefs/agents/` and `lint_agents.py` reports no problems. Check both again before a session [P].
-- No role agent may have the Edit tool (H9): it checks a file's content before the hook runs. `lint_agents.py` fails on it.
+- No role agent may have the built-in Edit tool (H9): it checks a file's content before the hook runs. `lint_agents.py` fails on it. Roles edit with
+  `mcp__ckedit__edit` (`ck_edit_server.py`), which the hook checks first.
 - `omitClaudeMd: true` is set; live `ck-test` runs then received neither `CLAUDE.md` nor the memory index. Not shown for the other roles.
-- The hook was shown to bind to subagents on 2026-12-04 (`ROLE_CHECK_PROCEDURE.md`, RESULT). Shown again on 2026-12-07 for the installed `ck-test` hook; not for the other three roles.
+- The hook was shown to bind to subagents on 2026-12-04 (`ROLE_CHECK_PROCEDURE.md`, RESULT). Shown again on 2026-12-07 for the installed `ck-test` hook; not for the other three roles. 2026-12-07 (ckedit install): shown for all four roles, see `REVIEW_AND_STATUS.md` H9.
 
 ## 1. Principles [P]
 
@@ -125,7 +126,7 @@ every role [P].
 - `--modify` (existing tests that ck-test may read and change) is the owner's list [B] `ck-test.md:20-21`. The tool accepts any file under
   `app/src/test` [E] `sb_ws.py:202-208`.
 - **H7 (closed 2026-12-07):** `collect` and the hook allow a test path only if it is listed in `modifying` or lies in
-  `com/example/agent/`. **H9 (closed for the role setup):** an editing tool validates a file's content before the hook runs; role agents must have no Edit tool.
+  `com/example/agent/`. **H9 (closed for the role setup):** an editing tool validates a file's content before the hook runs; role agents must have no built-in Edit tool; they use `mcp__ckedit__edit`. Repeat the live check after any Claude Code upgrade.
 - The first KDoc paragraph of public classes and functions is copied into the signature sheet (`sigsheet/README.md:42`). Text written by
   ck-code can therefore reach ck-test. Show the owner the sheet diff after any production change [P].
 

@@ -17,7 +17,7 @@
    ],
    "tools": [
     "Read",
-    "Write",
+    "Write", "mcp__ckedit__edit",
     "Bash"
    ],
    "read_roots": [
@@ -90,7 +90,7 @@
    ],
    "tools": [
     "Read",
-    "Write",
+    "Write", "mcp__ckedit__edit",
     "Bash"
    ],
    "read_roots": [
@@ -129,7 +129,7 @@
    ],
    "tools": [
     "Read",
-    "Write"
+    "Write", "mcp__ckedit__edit"
    ],
    "read_roots": [
     "/home/vboxuser/agent-ws/ck-spec"
@@ -161,7 +161,7 @@
    ],
    "tools": [
     "Read",
-    "Write",
+    "Write", "mcp__ckedit__edit",
     "Bash"
    ],
    "read_roots": [

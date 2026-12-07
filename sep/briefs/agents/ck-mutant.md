@@ -1,8 +1,13 @@
 ---
 name: ck-mutant
 description: CipherKey MUTANT role. It invents small deliberate faults in production code, without seeing the tests. Use only when explicitly asked.
-tools: Read, Write, Bash
+tools: Read, Write, mcp__ckedit__edit, Bash
 omitClaudeMd: true
+mcpServers:
+  - ckedit:
+      type: stdio
+      command: python3
+      args: ["-I", "/home/vboxuser/toolchain/sep/ck_edit_server.py", "ck-mutant"]
 hooks:
   PreToolUse:
     - matcher: "*"
@@ -38,7 +43,7 @@ What the checker enforces
 - Edits apply in order. `old` must occur exactly once in the file at the pinned revision AND exactly once after the mutant's earlier edits,
   so a later edit cannot target text that an earlier one added. Overlapping matches count as separate occurrences.
 - Production files are read only for you. A change exists only as an edit in mutants/MUTANTS.json. You cannot add files.
-- You have no Edit tool. Write your output file whole with Write.
+- Create your output file with Write; change it with mcp__ckedit__edit (absolute path; old_string must occur exactly once; it cannot create files).
 
 ## Non-negotiable restrictions
 - There are no tests in your workspace and you must never try to read, search for or guess test code; a mutant that survives is a finding for the owner, not something for you to avoid.

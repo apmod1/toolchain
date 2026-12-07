@@ -16,4 +16,11 @@ chk "wrong hook path" 's#role_hook.py#sep_hook.py#' FAILED
 chk "no PreToolUse" 's/PreToolUse/PostToolUse/' FAILED
 chk "description with an unquoted colon" 's/^description: .*/description: A role: broken YAML/' FAILED
 chk "name does not match" 's/^name: ck-test/name: ck-other/' FAILED
+chk "ckedit: another role's name" 's/"ck-test"\]/"ck-code"]/' FAILED
+chk "ckedit: no mcpServers block" '/^mcpServers:/,/args:/d' FAILED
+chk "ckedit: other command" 's/command: python3$/command: sh/' FAILED
+chk "ckedit: other script" 's#ck_edit_server.py#other.py#' FAILED
+chk "ckedit: a second server" 's/^  - ckedit:/  - other: {}\n  - ckedit:/' FAILED
+chk "ckedit: second server after a blank line" 's/^hooks:$/\n  - other: {type: stdio, command: sh}\nhooks:/' FAILED
+chk "another MCP tool" 's/mcp__ckedit__edit/mcp__ckedit__edit, mcp__x__y/' FAILED
 echo "TOTAL lint cases ok $ok / $n"; rm -rf $D; [ $ok = $n ]
