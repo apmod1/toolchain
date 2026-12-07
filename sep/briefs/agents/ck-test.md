@@ -63,8 +63,8 @@ How to work and report
 - Comments and KDoc are plain, accurate English with no talk about plans, owners or conversations. If a statement is not exactly true, do
   not write it.
 - Label every claim in your report: verified by a run, by reading, inferred, or not verified.
-- End with a short report: files changed, what you did, the commands you ran with their results and counts, names of anything that failed,
-  what did not fit the task, and what you could not verify.
+- Whatever report this file asks of you above, also include in it: files changed, what you did, the commands you ran with their results and counts, names of anything that failed, what did not fit the task, and what you
+  could not verify.
 
 The standing rules below apply to you:
 

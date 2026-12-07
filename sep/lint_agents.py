@@ -17,6 +17,14 @@ for f in sorted(glob.glob(AG + "/ck-*.md")):
     for key, val in re.findall(r"^([A-Za-z_]+):[ \t]+([^\"'\n][^\n]*)$", fm, re.M):     # unquoted top-level values: ": " or " #" breaks or cuts YAML,
         if ": " in val or " #" in val or val.endswith(":"):                              # and frontmatter that does not parse may load no hooks
             bad("frontmatter value of %s is not safe unquoted YAML" % key)
+    try:                                                   # a real parse when PyYAML is present; the pattern above is the fallback
+        import yaml
+        parsed = yaml.safe_load(fm)
+        if not isinstance(parsed, dict) or "hooks" not in parsed: bad("frontmatter does not parse to a mapping with hooks")
+    except ImportError:
+        pass
+    except Exception as e:
+        bad("frontmatter is not valid YAML: %s" % str(e).split("\n")[0][:80])
     nm = re.search(r"^name:\s*(\S+)", fm, re.M)
     if not nm or nm.group(1) != name: bad("name field does not match the file name")
     role = cfg["roles"].get(name)
