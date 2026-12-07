@@ -414,4 +414,29 @@ print("RC", ck_run.run_build("ck-code", "compile", None, "/s", "r")[0])
 o = sh(sys.executable, "-I", "-c", PASS_DOWN % (os.path.dirname(RUNNER), SEP), env=ENV0)
 case("hand-off: the real build launch passes the lock descriptor to the script", "RC 0", o.stdout.strip() or o.stderr[-200:])
 
+# H6: MUTANTS.json swapped after classify: the runner must keep using the bytes that passed the checks
+def mutants(new): return json.dumps([{"id": "M1", "description": "d", "expected_effect": "e", "edits": [{"file": MUT, "old": "fun f() = 1", "new": new}]}])
+SWAP = """
+import sys, os
+sys.path.insert(0, %r); sys.path.insert(0, %r)
+import sb_ws
+_c = sb_ws.classify
+def _sw(role):
+    r = _c(role)
+    open(os.path.join(r[1], "mutants/MUTANTS.json"), "w").write(%r)
+    return r
+sb_ws.classify = _sw
+import ck_run
+sys.argv = ["ck_run.py", "ck-mutant"] + %r
+ck_run.main()
+"""
+def swapped(args, after):
+    wfile(WS + "/ck-mutant", "mutants/MUTANTS.json", mutants("fun f() = 2"))
+    return sh(sys.executable, "-I", "-c", SWAP % (os.path.dirname(RUNNER), SEP, after, args), env=dict(ENV0, STUB_MODE="pass"))
+p = swapped(["check"], "not json")
+case("H6: check judges the bytes that passed classify, not a second read", "yes", "yes" if "CHECK OK: 1 mutant(s)" in p.stdout else "no: " + p.stdout[-200:] + p.stderr[-200:])
+p = swapped(["compile", "M1"], mutants("fun f() = 999"))
+got = json.load(open(TMP + "/record.json"))["Mut"]
+case("H6: compile applies the checked mutant, not the swapped one", "yes", "yes" if "fun f() = 2" in got and "999" not in got else "no: %r %s" % (got, p.stdout[-200:]))
+
 print("TOTAL passed %d / %d" % (sum(res), len(res))); shutil.rmtree(TMP, ignore_errors=True); sys.exit(0 if all(res) else 1)

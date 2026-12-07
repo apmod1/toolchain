@@ -316,7 +316,7 @@ def check_mutants(ws, rev, acc):
     """(list of (id or None, problem or None), fatal message or None) for the accepted mutants/MUTANTS.json."""
     if MUTANT_FILE not in [a[1] for a in acc]:
         return [], "no %s among the accepted changes (write it with the Write tool; nothing else is accepted)" % MUTANT_FILE
-    try: data = json.loads(open(os.path.join(ws, MUTANT_FILE), encoding="utf-8").read())
+    try: data = json.loads(sb_ws.checked_bytes(ws, MUTANT_FILE).decode("utf-8"))
     except ValueError as e: return [], "%s is not valid JSON: %s" % (MUTANT_FILE, str(e)[:200])
     if not isinstance(data, list) or not data: return [], "%s must be a non-empty JSON list of mutants" % MUTANT_FILE
     ids = [m.get("id") for m in data if isinstance(m, dict)]
@@ -352,7 +352,7 @@ def mutant_main(cmd, mid):
             out = [head] + ["  %s: %s" % (n, "OK" if p is None else "FAILED: " + p) for n, p in results]
             out.append("CHECK %s: %d mutant(s), %d OK, %d failed" % ("FAILED" if bad else "OK", len(results), len(results) - len(bad), len(bad)))
             print("\n".join(out)); sys.exit(1 if bad else 0)
-        data = json.loads(open(os.path.join(ws, MUTANT_FILE), encoding="utf-8").read())
+        data = json.loads(sb_ws.checked_bytes(ws, MUTANT_FILE).decode("utf-8"))
         sel = [m for m in data if isinstance(m, dict) and m.get("id") == mid]
         if not sel:
             print(head + "\nCOMPILE REFUSED: no mutant with id %s in %s" % (mid, MUTANT_FILE)); sys.exit(1)

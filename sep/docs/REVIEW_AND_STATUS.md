@@ -162,7 +162,7 @@ Letters are from the owner-facing review table. "Advisor #" is the advisor's num
 | H3 | A3 is wider than the Gradle home: `out/`, `ck-home`, `android-user`, `results/`, `ck-run/`, `/tmp`, cron and leftover processes persist across runs and roles; the build has network access. | Open. |
 | H4 | `ck-run-gradle` scratch-dir pattern accepts `..` and nested paths. | **Closed 2026-12-06:** tested offline; installed by the owner. |
 | H5 | A timeout kills only the script; Gradle under sudo may keep running. | **Fixed:** nothing is read after a timeout or while build processes live; the installed wrapper's `--reap` killed a probe survivor. A real timeout was not exercised. |
-| H6 | `ck_run.py` rereads `MUTANTS.json` from the workspace instead of the checked bytes. | Open (from the study). |
+| H6 | `ck_run.py` rereads `MUTANTS.json` from the workspace instead of the checked bytes. | **Closed 2026-12-07:** both reads use `sb_ws.checked_bytes`. Two cases swap the file after classify; before the fix the runner compiled the swapped mutant. |
 
 **Sandbox prototype, first run (2026-12-07 UTC, `sep/sandbox/`, owner ran it; criteria NOT fully met):** offline compile passed from the read-only cache (322 s); first test run passed, including a Robolectric class loading libsodium and the four probes (365 s); the broken-file compile reported its error under the scratch path; no `ckrunner` process or file outside the run folders in any of the four runs; peak 2.8 GB memory, 1.1 GB per-run disk. **The second test run timed out** (1500 s limit; CPU time 11 min 40 s over 25 min 17 s wall, no test result printed): cause not established, and the carry-over check therefore has not happened.
 
