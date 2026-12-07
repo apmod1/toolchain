@@ -1,10 +1,10 @@
 # CipherKey coordinator policy
 
-Status: DRAFT of 2026-12-07 for the owner. Not approved, not installed.
+Status: written 2026-12-07; the owner reviewed the draft the same day and said it looks good. The [P] rules are proposals until followed or changed by the owner.
 
 Labels: **[E]** a tool enforces it (file and line given; established by reading the code, not by a run made for this document).
 **[R]** an owner rule or decision already on record.
-**[D]** written in a project procedure, not recorded there as an owner rule. **[B]** written in a role brief that is still a draft and not installed.
+**[D]** written in a project procedure, not recorded there as an owner rule. **[B]** written in a role brief (approved and installed 2026-12-07; line numbers refer to the earlier draft).
 **[P]** PROPOSED here. Anything marked [R], [D], [B] or [P] without [E] rests on the coordinator's or an agent's discipline.
 
 Paths: `SEP=~/toolchain/sep`; file references are relative to it unless they start with `~`.
@@ -124,8 +124,8 @@ every role [P].
   the main checkout or `-tests` (`WORKSPACE_PROCEDURE.md:14`).
 - `--modify` (existing tests that ck-test may read and change) is the owner's list [B] `ck-test.md:20-21`. The tool accepts any file under
   `app/src/test` [E] `sb_ws.py:202-208`.
-- **H7 (open until its live check passes):** `collect` and the hook allow a test path only if it is listed in `modifying` or lies in
-  `com/example/agent/`. **H9 (open):** an editing tool validates a file's content before the hook runs; role agents must have no Edit tool.
+- **H7 (closed 2026-12-07):** `collect` and the hook allow a test path only if it is listed in `modifying` or lies in
+  `com/example/agent/`. **H9 (closed for the role setup):** an editing tool validates a file's content before the hook runs; role agents must have no Edit tool.
 - The first KDoc paragraph of public classes and functions is copied into the signature sheet (`sigsheet/README.md:42`). Text written by
   ck-code can therefore reach ck-test. Show the owner the sheet diff after any production change [P].
 
@@ -137,7 +137,7 @@ every role [P].
 - [P] Launch roles only from a session started in `~`, not in `CipherKey1`, a worktree or a workspace.
 - [P] Before each launch read the index that session will pass on. It must hold no test names, results, production names or behaviour.
 - [P] Treat any memory write by the coordinator in that project as a message to every later role.
-- The draft briefs tell roles to ignore such material [B] (`ck-code.md:40`, `ck-test.md:55`). That is an instruction, not a barrier.
+- The briefs tell roles to ignore such material [B] (`ck-code.md:40`, `ck-test.md:55`). That is an instruction, not a barrier.
 - The coordinator's advisor sees the coordinator's whole conversation. Its output is coordinator material [P].
 - Roles share one runner Gradle home and other runner state (items A3 and H3, open): test code run for one role could affect a later
   build of another. Nothing in this policy closes that.
@@ -233,7 +233,7 @@ Commands were checked to exist by reading their sources; only `lint_agents.py` a
 ### Build time limit
 
 A role's Bash call cannot exceed 600 s, while the runner allows 1800 s (6000 s with `CK_SANDBOX=1`) [E] `runner/ck_run.py:35`. Recorded real
-runs: 8m29s cold compile, 4m35s test compile, 7m13s full suite; the sandbox prototype took far longer than 600 s. The draft briefs say:
+runs: 8m29s cold compile, 4m35s test compile, 7m13s full suite; the sandbox prototype took far longer than 600 s. The briefs say:
 foreground, report a cut-off once, start no further run [B].
 [P] If a run does not fit, the coordinator runs it, `sg ckbuild -c "$SEP/runner/ck_run.sh <role> <command>"`, in the background, and returns
 that stdout unchanged to the same role only. Raw logs are never returned. After any cut-off check `pgrep -u ckrunner`; on

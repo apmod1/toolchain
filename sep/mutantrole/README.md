@@ -6,7 +6,7 @@ a test support file, a test diagnostic or a test result. Mutation RUNS happen el
 
 ## Pieces
 - `roles.json` role `ck-mutant` (in the root-owned `roles.json`; edit it only through the sudo install procedure): workspace ~/agent-ws/ck-mutant, archive_paths = app/src/main + build files,
-  tools Read/Write/Edit/Bash, read root = the workspace, write root = ONLY `mutants/MUTANTS.json`, app/src/test denied, Bash = `ck_run.sh ck-mutant check`,
+  tools Read/Write/Bash, read root = the workspace, write root = ONLY `mutants/MUTANTS.json`, app/src/test denied, Bash = `ck_run.sh ck-mutant check`,
   `ck_run.sh ck-mutant compile <MutantId>` (id regex `[A-Za-z0-9_]{1,60}`) and `ls -la <path in the workspace>`.
 - `~/.claude/agents/ck-mutant.md`: the agent file (hook on every tool, timeout 10, onFailure block); `lint_agents.py` lints it like the other roles (no lint change needed).
 - `runner/ck_run.py`: the two commands. `check` never builds; `compile` builds one mutant with the main-only script (sb_compile.sh) in a tree with no app/src/test.

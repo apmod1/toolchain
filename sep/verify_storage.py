@@ -48,7 +48,7 @@ for r in ("CipherKey1", "toolchain", "agent-ws", ".claude/projects", ".claude/ag
                 if os.path.islink(p) or os.path.getsize(p) > 3000000: continue
                 b = open(p, "rb").read()
             except OSError: continue
-            if p.endswith(".jsonl"): continue                 # transcripts legitimately mention the marker text; their damage is checked by the recovery notes
+            if p.endswith(".jsonl") or "/tool-results/" in p: continue   # transcripts and saved tool outputs may hold the marker or raw binaries
             if MARK in b or (p.endswith((".md", ".py", ".sh", ".json", ".kt", ".txt", ".kts", ".yml", ".toml")) and b"\x00" in b): hits.append(p)
 bad += bool(hits); print("%s  marker/NUL scan: %d suspicious file(s)%s" % ("FAIL" if hits else "PASS", len(hits), "".join("\n      " + h for h in hits[:10])))
 sys.exit(1 if bad else 0)

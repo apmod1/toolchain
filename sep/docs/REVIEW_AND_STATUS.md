@@ -129,7 +129,7 @@ the repo, `sep/` or the owner's home folder.
   files or use reflection, the way `flag_reads` already logs reads. A byte-run filter was rejected: real crypto failures
   print byte arrays, so it would withhold the output the agent needs.
 
-## Review item tracker (last updated 2026-12-06)
+## Review item tracker (last updated 2026-12-07)
 
 Letters are from the owner-facing review table. "Advisor #" is the advisor's numbered suggestion, where it has one.
 
@@ -157,7 +157,7 @@ Letters are from the owner-facing review table. "Advisor #" is the advisor's num
 
 | Label | Item | Status |
 |---|---|---|
-| H1 | `vboxuser` writes and copies through paths `ckrunner` can modify; planted symlinks could be followed. `vboxuser` is in `docker`. | **Fixed 2026-12-06** (owner installed the wrapper, set `ck-run/` and `results/` to `vboxuser:ckbuild` 2750 and added `ckrunner` to `/etc/cron.deny`). Reproduced live: a detached child of a test outlives its build as `ckrunner`, and the new guard then refuses to read anything (exit 3). Offline, the old scripts wrote through a planted log link and copied a linked result file and a `.bashrc`. No actual attack as `ckrunner` was attempted. Fix: `runner/handoff.py`, noclobber log creation (does not refuse a link to a FIFO or device), refusal of a linked `out`/`out/app`, old results deleted by the wrapper as `ckrunner`, tree opened to the group last, `ck_run.py` holds the build lock for the whole run and refuses while any `ckrunner` process lives. Live after install: the probe's detached `sleep 300` was gone after the run and the run completed. Owner drivers calling `sb_*.sh` get the file fixes, not the process guard. Evidence: `test_handoff.py`, `mutate_handoff.py` 22 of 23 (survivor: redundant size check). |
+| H1 | `vboxuser` writes and copies through paths `ckrunner` can modify; planted symlinks could be followed. `vboxuser` is in `docker`. | **Fixed 2026-12-06** (owner installed the wrapper, set `ck-run/` and `results/` to `vboxuser:ckbuild` 2750 and added `ckrunner` to `/etc/cron.deny`). Reproduced live: a detached child of a test outlives its build as `ckrunner`, and the new guard then refuses to read anything (exit 3). Offline, the old scripts wrote through a planted log link and copied a linked result file and a `.bashrc`. No actual attack as `ckrunner` was attempted. Fix: `runner/handoff.py`, noclobber log creation (does not refuse a link to a FIFO or device), refusal of a linked `out`/`out/app`, old results deleted by the wrapper as `ckrunner`, tree opened to the group last, `ck_run.py` holds the build lock for the whole run and refuses while any `ckrunner` process lives. Live after install: the probe's detached `sleep 300` was gone after the run and the run completed. Owner drivers calling `sb_*.sh` get the file fixes, not the process guard. Evidence: `test_handoff.py`, `mutate_handoff.py` 23 of 24 (survivor: redundant size check). |
 | H2 | Cleanup fails silently; a stale XML could be reported. | **Closed 2026-12-06:** stale results are rejected, an undeletable scratch tree is reported, and with the wrapper's `umask 002` plus `--no-configuration-cache` (installed by the owner) a separated run (9 run, 0 failed) left `ck-run/` empty. |
 | H3 | A3 is wider than the Gradle home: `out/`, `ck-home`, `android-user`, `results/`, `ck-run/`, `/tmp`, cron and leftover processes persist across runs and roles; the build has network access. | Open. |
 | H4 | `ck-run-gradle` scratch-dir pattern accepts `..` and nested paths. | **Closed 2026-12-06:** tested offline; installed by the owner. |
