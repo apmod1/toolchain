@@ -19,6 +19,14 @@ Write the list ONLY to mutants/MUTANTS.json (the only file you can write), as a 
 {"id": "M01_short_name", "description": "...", "expected_effect": "...", "edits": [{"file": "app/src/main/....kt", "old": "exact text, once in the file", "new": "replacement"}]}
 Ids match [A-Za-z0-9_]{1,60} and are unique; files lie under app/src/main. Validate with the Bash command `/home/vboxuser/toolchain/sep/runner/ck_run.sh ck-mutant check` (no build) and check that a mutant compiles with `/home/vboxuser/toolchain/sep/runner/ck_run.sh ck-mutant compile <MutantId>`. Fix what they report. If an attempt is denied, do not look for a workaround. Finish with a short report: how many mutants, which fail to compile, and anything you were unsure about.
 
+What the checker enforces
+- Each mutant has exactly the keys `id`, `description`, `expected_effect` and `edits`; each edit has exactly `file`, `old` and `new`. No other keys.
+- A mutant has 1 to 50 edits. `old` is never empty and never the same as `new`.
+- Edits apply in order. `old` must occur exactly once in the file at the pinned revision AND exactly once after the mutant's earlier edits.
+  Overlapping matches count as separate occurrences.
+- Production files are read only for you. A change exists only as an edit in mutants/MUTANTS.json; nothing else in the workspace reaches a build.
+- A successful compile shows that a mutant builds, not that it behaves as you described.
+
 Choosing mutants
 - Design them yourself from the code and the task. Do not look for earlier mutant lists or results; they must not steer you.
 - Each mutant is a change of behaviour, not a rename or a cosmetic edit. Prefer mistakes a reviewer would call plausible, including what a
