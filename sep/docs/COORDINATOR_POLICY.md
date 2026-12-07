@@ -11,11 +11,10 @@ Paths: `SEP=~/toolchain/sep`; file references are relative to it unless they sta
 
 ## 0. Preconditions (state on 2026-12-07)
 
-- **No role agent may be launched while its `tools:` list holds Edit** (H9). `lint_agents.py` fails on it. The drafts also set `omitClaudeMd: true`;
-  whether that also removes the memory index has not been shown.
-- The installed `~/.claude/agents/ck-{spec,code,test}.md` are placeholder briefs, and all four installed files differ from `briefs/agents/`.
-  `lint_agents.py` reports 5 problems. **No real role work until the owner has reviewed and installed the briefs** [P].
-- The hook was shown to bind to subagents on 2026-12-04 (`ROLE_CHECK_PROCEDURE.md`, RESULT). It has not been shown for the new briefs.
+- All four installed agent files equal `briefs/agents/` and `lint_agents.py` reports no problems. Check both again before a session [P].
+- No role agent may have the Edit tool (H9): it checks a file's content before the hook runs. `lint_agents.py` fails on it.
+- `omitClaudeMd: true` is set; live `ck-test` runs then received neither `CLAUDE.md` nor the memory index. Not shown for the other roles.
+- The hook was shown to bind to subagents on 2026-12-04 (`ROLE_CHECK_PROCEDURE.md`, RESULT). Shown again on 2026-12-07 for the installed `ck-test` hook; not for the other three roles.
 
 ## 1. Principles [P]
 
