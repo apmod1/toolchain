@@ -160,6 +160,20 @@ def prune_for_test_role(scratch, rule):
         if dp != top and not os.listdir(dp): os.rmdir(dp)                     # no folder names of hidden packages either
 
 
+def new_run_dir(base):
+    """(run id, folder), the folder newly created: the id has one-second resolution, and a shared folder would let a run report an
+    earlier run's results."""
+    os.makedirs(RUNS, exist_ok=True)
+    runid, n = base, 1
+    while True:
+        path = os.path.join(RUNS, runid)
+        try:
+            os.mkdir(path)
+            return runid, path
+        except FileExistsError:
+            n += 1; runid = "%s-%d" % (base, n)
+
+
 def prepare_tree(role, ws, rev, accepted, tmp, rule=None):
     os.makedirs(os.path.join(M, "ck-run"), exist_ok=True)
     scratch = tempfile.mkdtemp(prefix="ckrun-%s-" % role.replace("ck-", ""), dir=os.path.join(M, "ck-run"))
@@ -426,8 +440,7 @@ def mutant_main(cmd, mid):
         prob = [p for n, p in results if n == mid][0]
         if prob:
             print(head + "\nCOMPILE REFUSED: mutant %s is invalid: %s (run `check`)" % (mid, prob)); sys.exit(1)
-        runid = "ck-mutant-%s-%s" % (mid, datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
-        rundir = os.path.join(RUNS, runid); os.makedirs(rundir, exist_ok=True)
+        runid, rundir = new_run_dir("ck-mutant-%s-%s" % (mid, datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")))
         lock = run_lock()
         if not runner_clear(): refuse_survivors("before the build")
         scratch = prepare_tree("ck-mutant", ws, man["rev"], [], base_tmp)          # the revision without app/src/test; the workspace is not overlaid
@@ -461,8 +474,7 @@ def main():
     if role == "ck-mutant": return mutant_main(cmd, cls)
     man, ws, base_tmp, base, acc, rej, dele = sb_ws.classify(role)
     assert re.fullmatch(r"[0-9a-f]{40}", man["rev"]), "revision is not a full commit SHA"   # the lists and the tree must share one exact revision
-    runid = "%s-%s" % (role, datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
-    rundir = os.path.join(RUNS, runid); os.makedirs(rundir, exist_ok=True)
+    runid, rundir = new_run_dir("%s-%s" % (role, datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")))
     scratch = None; work = None
     try:
         rule = test_read_rule(man) if role == "ck-test" else None

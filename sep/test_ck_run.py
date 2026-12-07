@@ -597,4 +597,33 @@ p, rec = h_run("ck-test", "compile")
 case("H8: control: that revision builds with a good manifest", "yes", yn(p.returncode == 0 and rec, p.stdout + p.stderr))
 h_refused("no test source and the modify manifest is not an object", "open(%r, 'w').write('[]')" % MPATH)
 
+# two runs started in the same second must not share a run folder: the later one would report the earlier one's results
+FROZEN_CLOCK = """
+import sys, datetime
+sys.path.insert(0, %(runner)r); sys.path.insert(0, %(sep)r)
+import ck_run
+class _D(datetime.datetime):
+    @classmethod
+    def now(cls, tz=None): return cls(2030, 1, 2, 3, 4, 5, tzinfo=tz)
+_tz = datetime.timezone
+class _M: datetime = _D; timezone = _tz
+ck_run.datetime = _M
+sys.argv = ["ck_run.py"] + %(args)r
+ck_run.main()
+"""
+def frozen(args, mode):
+    code = FROZEN_CLOCK % {"runner": os.path.dirname(RUNNER), "sep": SEP, "args": list(args)}
+    return sh(sys.executable, "-I", "-c", code, env=dict(HENV, STUB_MODE=mode, STUB_BY_CLASS="1"))
+def folders(prefix): return sorted(glob.glob(TMP + "/runs/" + prefix + "*"))
+wfile(HW, AG + "/MineTest.kt", "// agent's own test\n")
+a = frozen(["ck-test", "test", "MineTest"], "fail"); b = frozen(["ck-test", "test", "NoSuchClassTest"], "fail")
+case("run folders: control: the first run reports its result", "yes", yn("TESTS: run 1" in a.stdout or "TESTS: run 2" in a.stdout, a.stdout + a.stderr))
+case("run folders: a second run in the same second does not report the first one's results", "yes", yn("TESTS: run 0, failed 0" in b.stdout, b.stdout + b.stderr))
+case("run folders: each run has its own folder and record", "2", str(len([f for f in folders("ck-test-20300102T030405Z") if os.path.exists(f + "/record.json")])))
+wfile(HWS + "/ck-mutant", "mutants/MUTANTS.json", json.dumps([{"id": "M1", "description": "d", "expected_effect": "e", "edits": [{"file": MUT, "old": "fun f() = 1", "new": "fun f() = 2"}]}]))
+bp = sh(sys.executable, SEP + "/sb_ws.py", "build", "ck-mutant", "--rev", NREV, "--force", "--discard-uncollected", env=HENV)
+wfile(HWS + "/ck-mutant", "mutants/MUTANTS.json", json.dumps([{"id": "M1", "description": "d", "expected_effect": "e", "edits": [{"file": MUT, "old": "fun f() = 1", "new": "fun f() = 2"}]}]))
+a = frozen(["ck-mutant", "compile", "M1"], "pass"); b = frozen(["ck-mutant", "compile", "M1"], "pass")
+case("run folders: ck-mutant compiles in the same second get separate folders", "2", str(len(folders("ck-mutant-M1-20300102T030405Z"))) if bp.returncode == 0 else bp.stderr[-200:])
+
 print("TOTAL passed %d / %d" % (sum(res), len(res))); shutil.rmtree(TMP, ignore_errors=True); sys.exit(0 if all(res) else 1)
