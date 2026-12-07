@@ -12,7 +12,7 @@ Collect:  sb_ws.py collect <role> [--check-against WORKTREE]
     outside its deny and deny_write lists; rejects everything else (symlink, binary, outside the roots, denied path); a deletion is listed, never in the patch.
   - writes patch.diff (accepted files only), report.txt, accepted.json to ~/toolchain/sep/collected/<role>-<UTC>/ ; never applies; exit 1 if anything was rejected.
   - the coordinator reviews the patch, applies it in a real worktree (never the main checkout or -tests), runs the build, commits with explicit paths.
-Built now (from origin/main 747ed8f, which does NOT yet contain the P13 PR): ck-test 68 files, ck-code 53, ck-spec 54, all leak-checked (no forbidden path present, 0 symlinks), status = no changes.
+Built from origin/main 747ed8f (file counts change with each rebuild; `verify_storage.py` prints the current ones), all leak-checked at build time.
 Rebuild after any change of main:  sb_ws.py build <role> --force   (this wipes the workspace: collect first).
-Not built: the real runner (compile and run behind the output filter), the leak-check script, the signature sheet generator, the mutant role.
-Role ck-mutant (added 2026-12-04, not built yet): archive = app/src/main + build files, plus an injected TEST_NAMES.txt; write root = mutants/MUTANTS.json only. See RUNNER_PROCEDURE.md and mutantrole/README.md.
+Built since (see RUNNER_PROCEDURE.md, docs/ and sigsheet/, leakcheck/, mutantrole/): the runner, the output filter, the leak check, the signature sheet generator and the mutant role.
+Role ck-mutant (added 2026-12-04; workspace built): archive = app/src/main + build files, plus an injected TEST_NAMES.txt; write root = mutants/MUTANTS.json only. See RUNNER_PROCEDURE.md and mutantrole/README.md.

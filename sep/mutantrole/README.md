@@ -27,8 +27,16 @@ and again exactly once after the mutant's earlier edits. A file outside app/src/
 
 ## Coordinator steps
 1. `python3 -I mutantrole/gen_test_names.py --rev origin/main --out /tmp/TEST_NAMES.txt` (default git dir is the CipherKey repository; read-only git).
-2. `python3 -I sb_ws.py build ck-mutant --inject /tmp/TEST_NAMES.txt=TEST_NAMES.txt` (the role is built like the others; not built yet).
-3. Run the agent; then `sb_ws.py collect ck-mutant` yields patch.diff holding only mutants/MUTANTS.json. Feed that file to the GitHub Actions mutation run.
+2. `python3 -I sb_ws.py build ck-mutant --inject /tmp/TEST_NAMES.txt=TEST_NAMES.txt` (the role is built like the others; a workspace exists).
+3. Run the agent; then `sb_ws.py collect ck-mutant` yields patch.diff holding only mutants/MUTANTS.json.
+4. Have the advisor review the mutants (coverage, equivalents, non-compiling ones, missed areas) BEFORE any run (owner rule, 2026-12-01).
+5. Run them on GitHub Actions, on a throw-away `ci/mutation-<name>` branch (owner rule, 2026-12-01; examples: the `ci/mutation-round*` branches of the
+   CipherKey repository). The branch holds the reviewed tip, a workflow that triggers only on that branch (`contents: read`, no secrets, no PR) and
+   `scripts/ci/mutation/` with the frozen mutants file and driver. A baseline job checks the frozen hashes and must be green before the shards run.
+   A mutant that survives the targeted classes is run against the full suite before a verdict. Push such a branch only on the owner's word; never merge it.
+
+**Gap:** the existing CI driver (`sb17_ci.py` on `ci/mutation-round4b`) reads Python mutant tuples `(id, description, [(old, new), ...])`, not
+MUTANTS.json (`file`, `old`, `new` per edit). No converter exists yet, so step 5 cannot consume this role's output as it is.
 
 ## Tests and limits
 test_role_hook_offline.py (ck-mutant cases), test_ck_run.py (check, compile with a stub), test_mutantrole.py (names only, no bodies; build with inject).

@@ -11,11 +11,10 @@ frames from test files only, up to 3 "Caused by" lines (observable messages), co
 line or name of a non-test file; a count of what was omitted. Agent sees (ck-code): production diagnostics, nothing about tests.
 Raw logs and result XML: ~/toolchain/sep/runs/<role>-<UTC>/ (outside every role's roots). Writes in prod: none (no checkout, worktree, ref or index is touched;
 the workspace is only read). Mutation: none (that is the mutant role; mutation rounds run on GitHub Actions).
-Limits: 30 min per call (CK_RUN_TIMEOUT); the filter is a regex filter, so the leak-check script on its output (not built) is still needed; the first real run
-downloads ~2 GB into GRADLE_USER_HOME on the build disk (2.7 GB free).
+Limits: 30 min per call by default (CK_RUN_TIMEOUT; 6000 s with CK_SANDBOX=1). ck-test output is redacted and leak-checked before it is shown.
 Note: ROLE_CHECK_PROCEDURE.md and check_role_log.py describe the earlier STUB runner (ck_run_stub.sh forms); roles.json no longer has those forms.
 
-## Mutant role (added 2026-12-04; offline-tested only, NOT yet run against real Gradle; details in mutantrole/README.md)
+## Mutant role (added 2026-12-04; real Gradle: two `compile` runs on 2026-12-04, one BUILD SUCCESSFUL and one failing as intended; no full agent session yet; details in mutantrole/README.md)
 ck_run.sh ck-mutant check (validate mutants/MUTANTS.json: schema, ids unique, every `old` exactly once in the file at the manifest revision read from git, files only under app/src/main; no build)
 and ck_run.sh ck-mutant compile <MutantId> (git archive without app/src/test, that mutant's edits, sb_compile.sh; prints BUILD SUCCESSFUL/FAILED and production diagnostics only).
 Role ck-mutant: reads app/src/main + build files + TEST_NAMES.txt (class and test names from mutantrole/gen_test_names.py, injected with `sb_ws.py build ck-mutant --inject FILE=TEST_NAMES.txt`);
