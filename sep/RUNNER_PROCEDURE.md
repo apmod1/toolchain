@@ -17,8 +17,7 @@ Note: ROLE_CHECK_PROCEDURE.md and check_role_log.py describe the earlier STUB ru
 ## Mutant role (added 2026-12-04; real Gradle: two `compile` runs on 2026-12-04, one BUILD SUCCESSFUL and one failing as intended; no full agent session yet; details in mutantrole/README.md)
 ck_run.sh ck-mutant check (validate mutants/MUTANTS.json: schema, ids unique, every `old` exactly once in the file at the manifest revision read from git, files only under app/src/main; no build)
 and ck_run.sh ck-mutant compile <MutantId> (git archive without app/src/test, that mutant's edits, sb_compile.sh; prints BUILD SUCCESSFUL/FAILED and production diagnostics only).
-Role ck-mutant: reads app/src/main + build files + TEST_NAMES.txt (class and test names from mutantrole/gen_test_names.py, injected with `sb_ws.py build ck-mutant --inject FILE=TEST_NAMES.txt`);
-writes only mutants/MUTANTS.json. Mutation runs stay on GitHub Actions.
+Role ck-mutant: reads app/src/main + build files only; since 2026-12-07 it gets no test names (owner decision). Writes only mutants/MUTANTS.json. Mutation runs stay on GitHub Actions.
 
 ## Real-Gradle results (2026-12-04, rev 747ed8f)
 ck-code compile OK (8m29s cold, first run downloads into the Gradle home on /media/temp_storage); ck-test compile OK (4m35s); ck-test test SealedBlobEqualityTest 9/9 and AuthLockDecisionTest 3/3 OK (about 4-5 min per call, every call builds a fresh scratch tree). The class filter is `--tests *.<ClassName>` (was `com.example.<ClassName>`, which could not reach `com.example.crypto.*`). Needs `redirect-build.init.gradle` on the build disk (copy in the repo root). Gradle home after these runs: 1.3 GB.

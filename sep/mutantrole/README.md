@@ -1,7 +1,7 @@
 # The mutant role (ck-mutant)
 
 A mutant agent invents mutants (small deliberate production changes) so a later mutation run can show which ones no test notices.
-It sees ALL of app/src/main, the build files and TEST_NAMES.txt (test class and test function names only). It never sees a test body,
+It sees ALL of app/src/main and the build files. Since 2026-12-07 (owner decision) it gets NO test names. It never sees a test name, a test body,
 a test support file, a test diagnostic or a test result. Mutation RUNS happen elsewhere (GitHub Actions); this role only produces and validates the list.
 
 ## Pieces
@@ -10,7 +10,7 @@ a test support file, a test diagnostic or a test result. Mutation RUNS happen el
   `ck_run.sh ck-mutant compile <MutantId>` (id regex `[A-Za-z0-9_]{1,60}`) and `ls -la <path in the workspace>`.
 - `~/.claude/agents/ck-mutant.md`: the agent file (hook on every tool, timeout 10, onFailure block); `lint_agents.py` lints it like the other roles (no lint change needed).
 - `runner/ck_run.py`: the two commands. `check` never builds; `compile` builds one mutant with the main-only script (sb_compile.sh) in a tree with no app/src/test.
-- `mutantrole/gen_test_names.py`: writes TEST_NAMES.txt from a git revision. `test_mutantrole.py`: its tests plus the `sb_ws build ck-mutant --inject` path.
+- `mutantrole/gen_test_names.py`: no longer part of the role (kept, with `test_mutantrole.py`, in case the decision is revisited).
 
 ## MUTANTS.json
 A non-empty JSON list. Each mutant has exactly the keys `id`, `description`, `expected_effect`, `edits`; ids match `[A-Za-z0-9_]{1,60}` and are unique;
@@ -26,8 +26,8 @@ and again exactly once after the mutant's earlier edits. A file outside app/src/
   so a production file the agent edited by hand never reaches the build. Raw logs go to ~/toolchain/sep/runs/ck-mutant-<id>-<UTC>/.
 
 ## Coordinator steps
-1. `python3 -I mutantrole/gen_test_names.py --rev origin/main --out /tmp/TEST_NAMES.txt` (default git dir is the CipherKey repository; read-only git).
-2. `python3 -I sb_ws.py build ck-mutant --inject /tmp/TEST_NAMES.txt=TEST_NAMES.txt` (the role is built like the others; a workspace exists).
+1. `python3 -I sb_ws.py build ck-mutant --rev <full sha>` (inject nothing).
+2. Check that the workspace has no TEST_NAMES.txt; a workspace built before 2026-12-07 needs `--force --drop-injected TEST_NAMES.txt` once.
 3. Run the agent; then `sb_ws.py collect ck-mutant` yields patch.diff holding only mutants/MUTANTS.json.
 4. STOP FOR REVIEW. The agent ends with its report. Read mutants/MUTANTS.json yourself, then have the advisor review it (coverage, equivalents,
    non-compiling ones, missed areas) BEFORE any run (owner rule, 2026-12-01). Send the agent the findings and let it revise. Pass on only

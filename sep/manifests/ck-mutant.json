@@ -1,7 +1,7 @@
 {
  "role": "ck-mutant",
  "rev": "747ed8f8357431e645f80166f4da08d3f7336568",
- "rev_committed_at": "2026-12-04T23:05:24Z",
+ "rev_committed_at": "2026-12-03T14:28:12-08:00",
  "dest": "/home/vboxuser/agent-ws/ck-mutant",
  "archive_paths": [
   "app/src/main",
@@ -16,7 +16,6 @@
  ],
  "files": {
   "gradlew": "fb68debc1b1acf8ec55dc0d5e5495e1dedd0bd6b61f304bee61613eeb2bd9b92",
-  "TEST_NAMES.txt": "ad25b6c2e4aa22d82263c30a7f06b61aadc82754368f054ce6418f776bcc045d",
   "gradlew.bat": "fedad02c18e266ec094995a5751b7fe1eb6e74f66bf75db64fae2e50eb22c234",
   "settings.gradle.kts": "ef9d52db8b73f9ea7cee95370373eccbfc280bda0bd31098e8a997f99c0d5f8e",
   "build.gradle.kts": "fd4c80c2c580de61e2692fc64843d1f9037b8dd8a256adc73a46ee653dd7a816",
@@ -70,7 +69,6 @@
   "app/src/main/res/mipmap-xhdpi/ic_launcher_round.png": "d23840ed482c3c8addc80280c82301b8484e42b5e7364e500c5c8dd0001d5927",
   "app/src/main/res/mipmap-xhdpi/ic_launcher.png": "6ad19a739be7fab85ae54f6fd105a23aa68f2c51ae33c77ecac597a380c4f6f0"
  },
- "injected": {
-  "TEST_NAMES.txt": "ad25b6c2e4aa22d82263c30a7f06b61aadc82754368f054ce6418f776bcc045d"
- }
+ "injected": {},
+ "modifying": []
 }

@@ -15,4 +15,4 @@ Collect:  sb_ws.py collect <role> [--check-against WORKTREE]
 Built from origin/main 747ed8f (file counts change with each rebuild; `verify_storage.py` prints the current ones), all leak-checked at build time.
 Rebuild after any change of main:  sb_ws.py build <role> --force   (this wipes the workspace: collect first).
 Built since (see RUNNER_PROCEDURE.md, docs/ and sigsheet/, leakcheck/, mutantrole/): the runner, the output filter, the leak check, the signature sheet generator and the mutant role.
-Role ck-mutant (added 2026-12-04; workspace built): archive = app/src/main + build files, plus an injected TEST_NAMES.txt; write root = mutants/MUTANTS.json only. See RUNNER_PROCEDURE.md and mutantrole/README.md.
+Role ck-mutant (added 2026-12-04; workspace built): archive = app/src/main + build files, with no injected test names (owner decision 2026-12-07); write root = mutants/MUTANTS.json only. See RUNNER_PROCEDURE.md and mutantrole/README.md.
