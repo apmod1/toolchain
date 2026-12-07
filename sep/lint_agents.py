@@ -3,7 +3,8 @@
 Fails (exit 1) if a role agent: has no tools list or a tool outside roles.json for its role (or a forbidden tool such as
 Agent, Skill, ToolSearch, SendMessage, an mcp__ tool); has no PreToolUse hook; has a matcher that is not '*'; hook command
 is not 'python3 <this dir>/role_hook.py' or the script is missing; has no timeout (or above 30); has no onFailure "block";
-has no role in roles.json; or if the hook, roles.json or the runner lie inside any role's write roots."""
+has no role in roles.json; its tools differ from roles.json; it is still the placeholder brief; its standing rules sheet is not
+included byte for byte; it names a ck_run.sh command that roles.json does not allow; or if the hook, roles.json or the runner lie inside any role's write roots."""
 import sys, os, re, json, glob
 SEP = os.path.dirname(os.path.abspath(__file__)); AG = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/.claude/agents")
 cfg = json.load(open(SEP + "/roles.json")); problems = []
@@ -33,6 +34,14 @@ for f in sorted(glob.glob(AG + "/ck-*.md")):
     to = re.search(r"timeout:\s*(\d+)", fm)
     if not to or int(to.group(1)) > 30: bad("timeout missing or above 30 s")
     if not re.search(r'onFailure:\s*"block"', fm): bad('no onFailure: "block" (a crashing or slow hook would let every call through)')
+    if tl and set(tools) != set(role["tools"]): bad("tools differ from roles.json: %s" % sorted(set(role["tools"]) ^ set(tools)))
+    if "CHECK of the separation hook" in txt: bad("still the placeholder hook-check brief")
+    sheet = {"ck-test": "CK_TEST_DO_NOT.md", "ck-spec": "CK_SPEC_DO_NOT.md"}.get(name)
+    if sheet and open(SEP + "/briefs/" + sheet, encoding="utf-8").read() not in txt: bad("standing rules %s not included byte for byte" % sheet)
+    for cmd in re.findall(r"`(/\S*ck_run\.sh [^`\n]*)`", txt):
+        argv = re.sub(r"<[^>]*>", "X1", cmd).split()
+        if not any(len(f) == len(argv) and all((a == w) if isinstance(w, str) else bool(re.fullmatch(w.get("re", "(?!)"), a)) for a, w in zip(argv, f)) for f in role["bash_forms"]):
+            bad("command not allowed by roles.json: %s" % cmd)
     wr = [real(r) for r in role["write_roots"]]
     for prot in (SEP + "/role_hook.py", SEP + "/roles.json", SEP + "/runner", SEP + "/role_hook.log", SEP + "/role_flags.log", SEP + "/sb_ws.py", SEP + "/manifests", SEP + "/collected"):
         if any(real(prot) == w or real(prot).startswith(w + os.sep) for w in wr): bad("%s lies inside a write root" % prot)

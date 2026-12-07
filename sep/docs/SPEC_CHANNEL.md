@@ -9,6 +9,7 @@ tests that pass on the code's bugs. The controls therefore aim at grounding, not
 
 ## Flow (owner review is mandatory)
 1. ck-spec writes spec/SPEC_FOR_AGENTS.md in its workspace (brief: briefs/CK_SPEC_DO_NOT.md, pasted unchanged).
+   (The ck-spec agent file now contains that sheet byte for byte, checked by `lint_agents.py`; pasting it again is optional.)
 2. `sb_ws.py collect ck-spec` runs the gates (below). A rejected file gets a reason per problem and exit 1. An accepted file is copied to
    collected/<run>/SPEC_FOR_AGENTS.md with review.txt (revision, sha256, rule count, the OBSERVED rules, the rules grounded only in README/REVIEW/HISTORY)
    and a REVIEW REQUIRED line.
