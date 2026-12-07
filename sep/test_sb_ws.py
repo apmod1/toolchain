@@ -524,4 +524,23 @@ patch_q = open(dq[-1] + "/patch.diff").read() if dq and os.path.exists(dq[-1] + 
 case("K: collect ck-spec: the file that was CHECKED is the one reviewed and patched, even if it is swapped for a leaky one afterwards", "yes",
      "yes" if p.returncode == 0 and rq and [x[1] for x in rq["accepted"]] == [SPEC_REL] and copy_ == VALID_SPEC and "hiddenQuokkaMarker" not in patch_q else "no: rc=%s acc=%r copy=%r" % (p.returncode, rq and rq["accepted"], copy_[:60]))
 
+# ---- H7: an existing test file that the owner did not list for modification is never accepted, even though the role may write under app/src/test
+cfg7 = roles(WS); cfg7["roles"]["ck-test"]["hidden_reads"] = [WS + "/ck-test/app/src/test"]; json.dump(cfg7, open(CFG, "w"))
+def h7(*build_extra):
+    p = tool("build", "ck-test", "--rev", REV, "--force", "--discard-uncollected", "--drop-injected", "SIGNATURES.md", *build_extra)
+    if p.returncode != 0:
+        tool("build", "ck-test", "--rev", REV, "--force", "--discard-uncollected", *build_extra)      # nothing injected any more
+    open(os.path.join(T, TS + "/T.kt"), "a").write("// agent overwrite\n")
+    os.makedirs(os.path.join(T, TS, "agent"), exist_ok=True); open(os.path.join(T, TS, "agent/NewOne.kt"), "w").write("class NewOne\n")
+    c = tool("collect", "ck-test"); rep, d = last_report("ck-test")
+    return sorted(r[1] for r in rep["accepted"]), sorted(r[1] for r in rep["rejected"]), p, c
+acc, rej, p, c = h7()
+case("H7: the fixture workspace was rebuilt", "yes", "yes" if json.load(open(TMP + "/manifests/ck-test.json"))["modifying"] == [] and not os.path.exists(os.path.join(T, "app/src/main/Evil.kt")) else "no: " + p.stderr[-200:])
+case("H7: an overwritten hidden test is rejected", "yes", "yes" if TS + "/T.kt" in rej and TS + "/T.kt" not in acc else "no: acc=%s rej=%s %s" % (acc, rej, c.stderr[-200:]))
+case("H7: the agent's new test file is still accepted", "yes", "yes" if TS + "/agent/NewOne.kt" in acc else "no: acc=%s %s" % (acc, p.stderr[-200:]))
+import time; time.sleep(1.1)   # a new collect folder name
+acc, rej, p, c = h7("--modify", TS + "/T.kt")
+case("H7: a test the owner listed for modification is accepted", "yes", "yes" if TS + "/T.kt" in acc else "no: acc=%s rej=%s %s" % (acc, rej, p.stderr[-200:]))
+json.dump(roles(WS), open(CFG, "w"))
+
 print("TOTAL passed %d / %d" % (sum(res), len(res))); shutil.rmtree(TMP, ignore_errors=True); sys.exit(0 if all(res) else 1)

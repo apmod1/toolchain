@@ -257,6 +257,7 @@ def checked_bytes(ws, rel):
 def classify(role):
     r = load_role(role); man = load_manifest(role); ws = man["dest"]
     wr, dn, dw = rel_roots(r, "write_roots"), rel_roots(r, "deny"), rel_roots(r, "deny_write")
+    hidden, listed = rel_roots(r, "hidden_reads"), set(man.get("modifying", []))
     for k in [k for k in CHECKED if k[0] == ws]: del CHECKED[k]
     tmp = tempfile.mkdtemp(prefix="sbws_base_")
     try:
@@ -269,6 +270,8 @@ def classify(role):
             if cur[rel] == "<SYMLINK>": why = "symlink"
             elif not within(rel, wr): why = "outside the role's write roots"
             elif within(rel, dn) or within(rel, dw): why = "path is denied for this role"
+            elif kind == "modified" and within(rel, hidden) and rel not in listed:   # H7: a file the role may not read, it may not change either
+                why = "existing hidden file, not listed for modification"
             else:
                 data = open(os.path.join(ws, rel), "rb").read()
                 if len(data) > MAX_BYTES: why = "larger than 1 MiB"
