@@ -11,10 +11,14 @@ for p in "$M/out" "$M/out/app"; do [ ! -L "$p" ] || { echo "refused: $p is a sym
 rm -rf /tmp/resource-loader* $M/tmp; mkdir -p $M/tmp   # old test-results are removed by ck-run-gradle, as ckrunner
 start=$(date +%s)
 log="$M/build-$N.log"; rm -f "$log"; set -C      # noclobber: the redirect creates the file and refuses anything planted there
-sudo -n -u ckrunner /usr/local/bin/ck-run-gradle "$W" -I $M/redirect-build.init.gradle :app:testDebugUnitTest "$@" --no-build-cache --no-daemon --console=plain > "$log" 2>&1
+if [ "${CK_SANDBOX:-0}" = 1 ]; then   # throwaway systemd unit (A3/H3); not the default until the owner switches
+  sudo -n /usr/local/bin/ck-sandbox-run "$W" :app:testDebugUnitTest "$@" > "$log" 2>&1
+else
+  sudo -n -u ckrunner /usr/local/bin/ck-run-gradle "$W" -I $M/redirect-build.init.gradle :app:testDebugUnitTest "$@" --no-build-cache --no-daemon --console=plain > "$log" 2>&1
+fi
 rc=$?
 set +C
-python3 -I ~/toolchain/sep/runner/handoff.py results "$M" out/app/test-results/testDebugUnitTest "$M/results/$N" "$start"   # plain, fresh TEST-*.xml only
+[ "${CK_SANDBOX:-0}" = 1 ] || python3 -I ~/toolchain/sep/runner/handoff.py results "$M" out/app/test-results/testDebugUnitTest "$M/results/$N" "$start"   # plain, fresh TEST-*.xml only
 rm -rf $M/tmp   # the test JVMs' java.io.tmpdir (libsodium copies); wiped while the lock is still held
 echo "exit=$rc  log=$M/build-$N.log  xml=$M/results/$N"
 exit $rc

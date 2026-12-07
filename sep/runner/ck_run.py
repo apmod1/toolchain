@@ -31,7 +31,8 @@ TOOLCHAIN = os.path.expanduser("~/toolchain")
 M = os.environ.get("CK_RUN_M", "/media/temp_storage/strongbox-build")
 RUNS = os.environ.get("CK_RUN_RUNS", SEP + "/runs")
 STUB = os.environ.get("CK_RUN_STUB")                    # OFFLINE TEST ONLY: replaces the Gradle scripts
-TIMEOUT = int(os.environ.get("CK_RUN_TIMEOUT", "1800"))
+SANDBOX = os.environ.get("CK_SANDBOX") == "1"           # the build scripts read the same variable
+TIMEOUT = int(os.environ.get("CK_RUN_TIMEOUT", "6000" if SANDBOX else "1800"))   # longer than the sandbox wrapper's own limit
 MAX_LINES = 120
 PROC = os.environ.get("CK_RUN_PROC", "/nonexistent") if STUB else "/proc"     # only the offline tests may point elsewhere
 WAIT = float(os.environ.get("CK_RUN_WAIT", "30")) if STUB else 30.0
@@ -64,7 +65,8 @@ def runner_clear():
     """True when no process of the build user is left. Asks the root-owned wrapper to kill leftovers first (an older wrapper
     refuses that argument, which is fine: the check below then decides). A survivor could swap files while the owner handles them."""
     if not STUB:
-        try: subprocess.run(["sudo", "-n", "-u", "ckrunner", "/usr/local/bin/ck-run-gradle", "--reap"], capture_output=True, timeout=60)
+        reap = ["sudo", "-n", "/usr/local/bin/ck-sandbox-run"] if SANDBOX else ["sudo", "-n", "-u", "ckrunner", "/usr/local/bin/ck-run-gradle"]
+        try: subprocess.run(reap + ["--reap"], capture_output=True, timeout=60)
         except (OSError, subprocess.TimeoutExpired): pass
     end = time.time() + WAIT
     while handoff.runner_pids("ckrunner" if not STUB else os.environ.get("CK_RUN_PROC_USER", "ckrunner"), PROC):

@@ -1,0 +1,95 @@
+#!/bin/bash
+# To be installed as /usr/local/bin/ck-sandbox-run (root:root 755) and run as ROOT via sudo. NOT INSTALLED until the owner does it.
+# usage: ck-sandbox-run <scratch-dir> <gradle task and flags>     |     ck-sandbox-run --reap
+# One build in a throwaway systemd unit: no network, no host files, per-run Gradle home and output, everything in the unit dies with it.
+# Root runs only root-owned code here (/opt, /usr/bin). Nothing is read from the caller's environment.
+set -euo pipefail
+PATH=/usr/bin:/bin
+M=/media/temp_storage/strongbox-build
+STATE=/media/temp_storage/sbx
+OPT=/opt/ck-sandbox
+LOCK=/run/ck-sandbox.lock
+OWNER=vboxuser
+RUSER=ckrunner
+RGROUP=ckbuild
+NEED_UID=0
+SYSTEMD_RUN=/usr/bin/systemd-run
+SYSTEMCTL=/usr/bin/systemctl
+MIN_FREE_KB=1600000
+DEADLINE=5700          # wrapper limit; longer than the unit's, shorter than ck_run's
+G=/opt/cktools/gradle/gradle-9.3.1/bin/gradle
+
+refuse() { echo "refused: $*" >&2; exit 2; }
+[ "$(id -u)" = "$NEED_UID" ] || refuse "must run as root"
+stop_units() { "$SYSTEMCTL" stop 'ck-sbx-*.service' >/dev/null 2>&1 || true; }
+exec_lock() { exec 8>>"$LOCK"; flock 8; }
+
+if [ "${1:-}" = "--reap" ]; then
+  exec_lock
+  stop_units
+  [ "$NEED_UID" != 0 ] || pkill -KILL -u "$RUSER" || true      # only ever as real root, only that user
+  exit 0
+fi
+
+SCRATCH="${1:-}"; shift || true
+[ -d "$SCRATCH" ] && [ ! -L "$SCRATCH" ] && [ "$(dirname -- "$SCRATCH")" = "$M/ck-run" ] && [ "$(realpath -e -- "$SCRATCH")" = "$SCRATCH" ] \
+  && [[ "$(basename -- "$SCRATCH")" =~ ^ckrun-(test|code|mutant)-[A-Za-z0-9_]{8}$ ]] && [ "$(stat -c %U -- "$SCRATCH")" = "$OWNER" ] \
+  || refuse "scratch must be a runner folder directly inside $M/ck-run, owned by $OWNER"
+ARGS=(); TASK=""
+while [ $# -gt 0 ]; do
+  a="$1"; shift
+  case "$a" in
+    :app:testDebugUnitTest|:app:compileDebugUnitTestKotlin|:app:compileDebugKotlin) [ -z "$TASK" ] || refuse "one task only"; TASK="$a"; ARGS+=("$a");;
+    --no-build-cache|--no-daemon|--console=plain) ;;                  # always added below
+    --tests)
+      p="${1:-}"; shift || true
+      [[ "$p" =~ ^\*\.[A-Za-z0-9]{1,80}$ ]] || refuse "bad --tests pattern"
+      ARGS+=("--tests" "$p");;
+    *) refuse "argument not allowed: $a";;
+  esac
+done
+[ -n "$TASK" ] || refuse "no allowed task"
+
+exec_lock
+stop_units                                                  # holding the lock, any unit still active is an orphan
+rm -rf -- "$STATE"/run-*
+[ "$(df --output=avail -k "$STATE" | tail -1)" -ge "$MIN_FREE_KB" ] || { echo "not enough free space in $STATE" >&2; exit 1; }
+
+R=""; UNIT=""; CHILD=""; TIMER=""
+cleanup() {
+  [ -z "$TIMER" ] || kill "$TIMER" 2>/dev/null || true
+  [ -z "$UNIT" ] || "$SYSTEMCTL" stop "$UNIT.service" >/dev/null 2>&1 || true   # the unit is gone before its folders are
+  [ -z "$CHILD" ] || kill "$CHILD" 2>/dev/null || true
+  [ -z "$R" ] || rm -rf -- "$R"
+}
+trap cleanup EXIT
+trap 'exit 143' TERM INT HUP
+
+R="$(mktemp -d "$STATE/run-XXXXXXXX")"; chmod 755 "$R"
+for d in gradle-home out tmp ck-home android-user; do install -d -o "$RUSER" -g "$RGROUP" -m 2770 "$R/$d"; done
+UNIT="ck-sbx-$(basename -- "$R")"
+"$SYSTEMD_RUN" --wait --pipe --collect --quiet --unit="$UNIT" --uid="$RUSER" --gid="$RGROUP" --working-directory="$SCRATCH" \
+  -p PrivateNetwork=yes -p PrivateTmp=yes -p PrivateDevices=yes -p PrivateIPC=yes -p NoNewPrivileges=yes -p CapabilityBoundingSet= \
+  -p ProtectSystem=strict -p ProtectHome=yes -p ProtectProc=invisible -p UMask=0002 -p MemoryMax=5G -p RuntimeMaxSec=5400 \
+  -p TemporaryFileSystem=/media:ro -p TemporaryFileSystem=/dev/shm \
+  -p BindPaths="$SCRATCH" -p BindPaths="$R/gradle-home:$M/gradle-home" -p BindPaths="$R/out:$M/out" -p BindPaths="$R/tmp:$M/tmp" \
+  -p BindPaths="$R/ck-home:$M/ck-home" -p BindPaths="$R/android-user:$M/android-user" \
+  -E JAVA_HOME=/opt/cktools/jdk -E ANDROID_HOME=/opt/cktools/android -E GRADLE_USER_HOME="$M/gradle-home" \
+  -E GRADLE_RO_DEP_CACHE=/opt/ck-depcache -E HOME="$M/ck-home" -E ANDROID_USER_HOME="$M/android-user" -E TMPDIR="$M/tmp" \
+  -E PATH=/opt/cktools/jdk/bin:/usr/bin:/bin -E GRADLE_OPTS=-Dorg.gradle.jvmargs=-Xmx2560m \
+  "$G" -p "$SCRATCH" -I "$OPT/init.gradle" --offline --no-daemon --no-build-cache --no-configuration-cache --console=plain "${ARGS[@]}" 8>&- &
+CHILD=$!
+( sleep "$DEADLINE" && kill -TERM $$ ) 8>&- >/dev/null 2>&1 &
+TIMER=$!
+rc=0; wait "$CHILD" || rc=$?
+CHILD=""
+"$SYSTEMCTL" stop "$UNIT.service" >/dev/null 2>&1 || true
+UNIT=""
+
+# Results leave the run folder only now, with the unit stopped, through the link-safe copier.
+if [ "$TASK" = ":app:testDebugUnitTest" ]; then
+  dst="$M/results/$(basename -- "$SCRATCH")"
+  python3 -I "$OPT/handoff.py" results "$R" out/app/test-results/testDebugUnitTest "$dst" 0 >&2
+  chown -R -h "$OWNER:$RGROUP" "$dst"
+fi
+exit $rc
