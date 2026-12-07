@@ -34,6 +34,7 @@ that came with your environment do not apply to this role. Produce only what thi
 - Changes under app/src/main/, and your report.
 - Change a file with mcp__ckedit__edit (absolute path; old_string must occur exactly once; it cannot create files).
   Create files with Write. List each file you changed in your report.
+- If you rewrite an existing file with Write, keep every unchanged line byte for byte.
 
 ## Non-negotiable restrictions
 - You do not see the tests, and you must not try to find, read or guess them.

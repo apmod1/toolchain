@@ -37,6 +37,7 @@ that came with your environment do not apply to this role. Produce only what thi
 - RobolectricSecurityTestSupport.kt may be readable but must never be written.
 - Change one of your files, or a file listed for you, with mcp__ckedit__edit (absolute path; old_string must occur exactly once; it cannot create files).
   Create files with Write.
+- If you rewrite an existing file with Write, keep every unchanged line byte for byte.
 
 ## Non-negotiable restrictions
 - The standing rules at the end of this file are restrictions too.
