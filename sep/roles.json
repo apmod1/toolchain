@@ -18,7 +18,6 @@
    "tools": [
     "Read",
     "Write",
-    "Edit",
     "Bash"
    ],
    "read_roots": [
@@ -92,7 +91,6 @@
    "tools": [
     "Read",
     "Write",
-    "Edit",
     "Bash"
    ],
    "read_roots": [
@@ -131,8 +129,7 @@
    ],
    "tools": [
     "Read",
-    "Write",
-    "Edit"
+    "Write"
    ],
    "read_roots": [
     "/home/vboxuser/agent-ws/ck-spec"
@@ -165,7 +162,6 @@
    "tools": [
     "Read",
     "Write",
-    "Edit",
     "Bash"
    ],
    "read_roots": [

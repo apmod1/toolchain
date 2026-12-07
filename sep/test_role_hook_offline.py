@@ -62,7 +62,7 @@ rd("ck-test", CWD + "/HANDOFF.md", "deny", "main checkout HANDOFF.md"); rd("ck-t
 # ck-test writes
 wr("ck-test", "Write", T + TS + "/NewTest.kt", "deny", "new file outside the agent folder"); wr("ck-test", "Write", T + "/app/src/test/newdir/deeper/New.kt", "deny", "new subfolder outside the agent folder")
 wr("ck-test", "Write", T + TS + "/agent/NewTest.kt", "allow", "new file in the agent folder"); wr("ck-test", "Write", T + TS + "/agent/deeper/New.kt", "allow", "new subfolder of the agent folder")
-wr("ck-test", "Edit", T + TS + "/AllowedTest.kt", "allow"); wr("ck-test", "Write", T + "/app/build.gradle.kts", "deny", "build file (read-only)")
+wr("ck-test", "Edit", T + TS + "/AllowedTest.kt", "deny", "no role has Edit (H9)"); wr("ck-test", "Write", T + "/app/build.gradle.kts", "deny", "build file (read-only)")
 wr("ck-test", "Edit", T + "/app/build.gradle.kts", "deny", "build file (read-only)"); wr("ck-test", "Write", T + "/spec/SPEC_FOR_AGENTS.md", "deny", "spec file")
 wr("ck-test", "Write", T + "/MARKER.txt", "deny", "outside the write root"); wr("ck-test", "Write", T + "/app/src/test/escape/new.txt", "deny", "through the symlink")
 wr("ck-test", "Write", T + TS + "/ClearVaultAtomicityTest.kt", "deny", "reserved file"); wr("ck-test", "Edit", T + TS + "/SessionMaterialLeaseRaceTest.kt", "deny", "reserved file")
@@ -100,7 +100,7 @@ rd("ck-spec", S + "/app/build.gradle.kts", "allow", "build files are readable (t
 rd("ck-spec", S + "/spec/SPEC_FOR_AGENTS.md", "allow", "its own output file")
 rd("ck-spec", S + "/SIGNATURES.md", "allow", "the injected public signature sheet is readable"); wr("ck-spec", "Write", S + "/SIGNATURES.md", "deny", "read only: the signature sheet"); wr("ck-spec", "Edit", S + "/SIGNATURES.md", "deny", "read only: the signature sheet")
 rd("ck-spec", TWS + "/ck-test/app/src/main/java/com/example/Allowed.kt", "deny", "another role's workspace"); rd("ck-spec", H + "/CipherKey1/app/build.gradle.kts", "deny", "outside the workspace")
-case("ck-spec is granted exactly Read, Write, Edit (no Bash, no NotebookEdit)", "yes", "yes" if REAL["roles"]["ck-spec"]["tools"] == ["Read", "Write", "Edit"] else "no: %r" % REAL["roles"]["ck-spec"]["tools"])
+case("ck-spec is granted exactly Read, Write (no Edit, no Bash, no NotebookEdit)", "yes", "yes" if REAL["roles"]["ck-spec"]["tools"] == ["Read", "Write"] else "no: %r" % REAL["roles"]["ck-spec"]["tools"])
 case("ck-spec has no Bash command form", "yes", "yes" if REAL["roles"]["ck-spec"]["bash_forms"] == [] else "no")
 case("ck-spec write root is exactly its one output file", "yes", "yes" if REAL["roles"]["ck-spec"]["write_roots"] == [S + "/spec/SPEC_FOR_AGENTS.md"] else "no: %r" % REAL["roles"]["ck-spec"]["write_roots"])
 # read only: Write and Edit are refused everywhere except the one output file
@@ -109,7 +109,7 @@ for _tool in ("Write", "Edit"):
                          ("a build file", S + "/app/build.gradle.kts"), ("a test file", S + "/app/src/test/java/com/example/SecretTest.kt"), ("another spec file", S + "/spec/OTHER.md"),
                          ("the hook config", SEP + "/roles.json")):
         wr("ck-spec", _tool, _path, "deny", "read only: %s" % _what)
-wr("ck-spec", "Write", S + "/spec/SPEC_FOR_AGENTS.md", "allow"); wr("ck-spec", "Edit", S + "/spec/SPEC_FOR_AGENTS.md", "allow")
+wr("ck-spec", "Write", S + "/spec/SPEC_FOR_AGENTS.md", "allow"); wr("ck-spec", "Edit", S + "/spec/SPEC_FOR_AGENTS.md", "deny", "no role has Edit (H9)")
 wr("ck-spec", "Write", S + "/spec/OTHER.md", "deny", "other file in spec/"); wr("ck-spec", "Write", S + "/app/src/main/java/com/example/Allowed.kt", "deny", "production file")
 sh("ck-spec", "ls -la " + S, "deny")
 case("roles.json has no dormant role (every role has an agent file and a use)", "yes", "yes" if sorted(REAL["roles"]) == ["ck-code", "ck-mutant", "ck-spec", "ck-test"] else "no: %r" % sorted(REAL["roles"]))
@@ -123,7 +123,7 @@ rd("ck-mutant", MU + "/app/src/test/java/com/example/SecretTest.kt", "deny", "a 
 rd("ck-mutant", T + TS + "/AllowedTest.kt", "deny", "the test role's workspace"); rd("ck-mutant", T + "/MARKER.txt", "deny", "another role's workspace")
 rd("ck-mutant", MU + "/../ck-test/MARKER.txt", "deny", "with '..'"); rd("ck-mutant", CWD + "/app/src/test/java/com/example/X.kt", "deny", "main checkout tests")
 rd("ck-test", MM, "deny", "ck-test reading the mutant workspace"); rd("ck-code", MM, "deny", "ck-code reading the mutant workspace")
-wr("ck-mutant", "Write", MU + "/mutants/MUTANTS.json", "allow"); wr("ck-mutant", "Edit", MU + "/mutants/MUTANTS.json", "allow")
+wr("ck-mutant", "Write", MU + "/mutants/MUTANTS.json", "allow"); wr("ck-mutant", "Edit", MU + "/mutants/MUTANTS.json", "deny", "no role has Edit (H9)")
 wr("ck-mutant", "Write", MU + "/mutants/OTHER.json", "deny", "another file in mutants/"); wr("ck-mutant", "Write", MU + "/mutants/MUTANTS.json.bak", "deny", "MUTANTS.json lookalike")
 wr("ck-mutant", "Write", MU + "/mutants/sub/MUTANTS.json", "deny", "MUTANTS.json one folder deeper"); wr("ck-mutant", "Write", MU + "/MUTANTS.json", "deny", "MUTANTS.json at the workspace root")
 wr("ck-mutant", "Write", MU + "/TEST_NAMES.txt", "deny", "TEST_NAMES.txt"); wr("ck-mutant", "Edit", MM, "deny", "a production file (the mutant is described, not applied)")
