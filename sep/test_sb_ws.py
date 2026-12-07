@@ -525,7 +525,7 @@ case("K: collect ck-spec: the file that was CHECKED is the one reviewed and patc
      "yes" if p.returncode == 0 and rq and [x[1] for x in rq["accepted"]] == [SPEC_REL] and copy_ == VALID_SPEC and "hiddenQuokkaMarker" not in patch_q else "no: rc=%s acc=%r copy=%r" % (p.returncode, rq and rq["accepted"], copy_[:60]))
 
 # ---- H7: an existing test file that the owner did not list for modification is never accepted, even though the role may write under app/src/test
-cfg7 = roles(WS); cfg7["roles"]["ck-test"]["hidden_reads"] = [WS + "/ck-test/app/src/test"]; json.dump(cfg7, open(CFG, "w"))
+cfg7 = roles(WS); cfg7["roles"]["ck-test"]["hidden_reads"] = [WS + "/ck-test/app/src/test"]; cfg7["roles"]["ck-test"]["new_file_roots"] = [WS + "/ck-test/" + TS + "/agent"]; json.dump(cfg7, open(CFG, "w"))
 def h7(*build_extra):
     p = tool("build", "ck-test", "--rev", REV, "--force", "--discard-uncollected", "--drop-injected", "SIGNATURES.md", *build_extra)
     if p.returncode != 0:

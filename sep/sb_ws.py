@@ -162,6 +162,10 @@ def build(a):
             die("refused: the leak check or spec gate could not run for %s (%s); nothing was changed" % (rev[:12], why_not(e)))
         if bad:
             die("refused: injected file(s) failed the gate; nothing was changed: %s" % " / ".join("%s: %s" % (n, "; ".join(w)) for n, w in bad.items()))
+    for root in rel_roots(r, "new_file_roots"):   # H7: the agent folder must be empty at build time, or reading and writing it would
+        held = git("ls-tree", "-r", "--name-only", rev, "--", root).decode().split("\n")   # depend on what already exists there
+        if any(held):
+            die("refused: the revision already tracks files in the agent folder %s (%s); move them out of it first" % (root, held[0]))
     mpath0 = os.path.join(MANIFESTS, a.role + ".json")
     if a.force and os.path.exists(mpath0):   # --force must not silently drop a file injected earlier (the sheet, the approved spec)
         prev = json.load(open(mpath0))
@@ -258,6 +262,7 @@ def classify(role):
     r = load_role(role); man = load_manifest(role); ws = man["dest"]
     wr, dn, dw = rel_roots(r, "write_roots"), rel_roots(r, "deny"), rel_roots(r, "deny_write")
     hidden, listed = rel_roots(r, "hidden_reads"), set(man.get("modifying", []))
+    new_roots = rel_roots(r, "new_file_roots")
     for k in [k for k in CHECKED if k[0] == ws]: del CHECKED[k]
     tmp = tempfile.mkdtemp(prefix="sbws_base_")
     try:
@@ -267,11 +272,12 @@ def classify(role):
         accepted, rejected = [], []
         for rel in added + modified:
             kind = "added" if rel in added else "modified"; why = None
-            if cur[rel] == "<SYMLINK>": why = "symlink"
+            # H7: under a hidden root the answer depends only on the path and the owner's list, never on whether the file exists.
+            if within(rel, hidden) and not (within(rel, new_roots) or rel in listed):
+                kind, why = "refused", "not available to this role"
+            elif cur[rel] == "<SYMLINK>": why = "symlink"
             elif not within(rel, wr): why = "outside the role's write roots"
             elif within(rel, dn) or within(rel, dw): why = "path is denied for this role"
-            elif kind == "modified" and within(rel, hidden) and rel not in listed:   # H7: a file the role may not read, it may not change either
-                why = "existing hidden file, not listed for modification"
             else:
                 data = open(os.path.join(ws, rel), "rb").read()
                 if len(data) > MAX_BYTES: why = "larger than 1 MiB"
