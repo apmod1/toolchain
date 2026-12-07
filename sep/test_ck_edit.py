@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Offline tests of the ckedit server (ck_edit_server.py) and its role_hook.py rule, on placeholder workspaces."""
-import json, os, subprocess, sys, tempfile
+import atexit, json, os, shutil, signal, subprocess, sys, tempfile
 SEP = os.path.dirname(os.path.abspath(__file__)); H = os.path.expanduser("~")
 HOOK = SEP + "/role_hook.py"; SRV = SEP + "/ck_edit_server.py"; TOOL = "mcp__ckedit__edit"
-TMP = tempfile.mkdtemp(prefix="ckedit_"); WS = TMP + "/agent-ws"
+def stop(n, _): signal.signal(n, signal.SIG_IGN); sys.exit(128 + n)      # exit normally so TMP is removed; a repeat must not cut that short
+for n in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+    if signal.getsignal(n) != signal.SIG_IGN: signal.signal(n, stop)
+TMP = tempfile.mkdtemp(prefix="ckedit_"); atexit.register(shutil.rmtree, TMP, True); WS = TMP + "/agent-ws"
 CFGD = json.loads(open(SEP + "/roles.json").read().replace(H + "/agent-ws", WS))
 CFGD["log"] = TMP + "/log"; CFGD["flag_log"] = TMP + "/flags"
 TS = "/app/src/test/java/com/example"; T = WS + "/ck-test"; C = WS + "/ck-code"; S = WS + "/ck-spec"; M = WS + "/ck-mutant"
@@ -87,8 +90,9 @@ case("outside file untouched", get(sec) == b"alpha beta beta\n")
 os.mkfifo(A + "/fifo"); ok, msg = call("ck-code", a(A + "/fifo")); case("refused: fifo, without hanging", ok is False and "not a plain file" in msg, msg)
 
 # edit semantics
-def sem(data, old, new, want_ok, want, label):
-    p = mk(A + "/s.kt", data); ok, msg = call("ck-code", a(p, old, new)); case(label, ok is want_ok and get(p) == want, "%s %r" % (msg, get(p)[:60]))
+def sem(data, old, new, want_ok, want, label, want_msg=None):
+    p = mk(A + "/s.kt", data); ok, msg = call("ck-code", a(p, old, new)); got = get(p)
+    case(label, ok is want_ok and got == want and want_msg in (None, msg), "%s len=%d %r" % (msg, len(got), got[:60]))
 sem(b"one two\n", "zzz", "x", False, b"one two\n", "missing string")
 sem(b"two two\n", "two", "x", False, b"two two\n", "repeated string")
 sem(b"aaa\n", "aa", "x", False, b"aaa\n", "overlapping matches count as repeated")
@@ -99,9 +103,23 @@ sem(b"a b\r\nc\r\n", "b", "B", True, b"a B\r\nc\r\n", "CRLF preserved")
 sem(b"\xff\xfe caf\xc3\xa9\n", "café", "thé", True, b"\xff\xfe th\xc3\xa9\n", "other bytes preserved")
 sem(b"one\ntwo\n", "one\ntwo", "1\n2", True, b"1\n2\n", "multi-line")
 sem(b"one\n", "one", "\ud800", False, b"one\n", "unencodable new_string")
-sem(b"one\n", "one", "x" * 3_000_000, False, b"one\n", "over the size cap")
-big = b"alpha" + b"." * 1_999_996          # one byte over the cap; the edit would bring it under
-sem(big, "alpha", "", False, big, "input file over the size cap")
+# size caps: input and result may each be at most CAP bytes. CAP is written out so that a changed MAX_BYTES fails here.
+CAP = 2_000_000
+IN_BIG, OUT_BIG = "ckedit: file too large", "ckedit: result too large"
+def sized(n, head=b"alpha"): return head + b"." * (n - len(head))
+sem(b"one\n", "one", "x" * 3_000_000, False, b"one\n", "over the size cap", OUT_BIG)
+big = sized(CAP + 1)                       # one byte over the cap; the edit would bring it under
+sem(big, "alpha", "", False, big, "input file over the size cap", IN_BIG)
+sem(big, "alpha", "gamma", False, big, "input over the cap, result also over: the input refusal", IN_BIG)
+sem(big, "zzz-absent", "x", False, big, "input over the cap, string absent: the input refusal", IN_BIG)
+full = sized(CAP)
+sem(full, "alpha", "gamma", True, sized(CAP, b"gamma"), "input of exactly the cap, same size result")
+sem(full, "alpha", "alph", True, sized(CAP - 1, b"alph"), "input of exactly the cap, shrinking result")
+sem(full, "alpha", "alphaX", False, full, "input of exactly the cap, result one over", OUT_BIG)
+sem(sized(CAP - 1), "alpha", "alphaX", True, sized(CAP, b"alphaX"), "result of exactly the cap")
+sem(b"one", "one", "x" * CAP, True, b"x" * CAP, "small file, result of exactly the cap")
+sem(b"one", "one", "x" * (CAP + 1), False, b"one", "small file, result one over the cap", OUT_BIG)
+sem(b"one", "one", "\u00e9" * (CAP // 2) + "x", False, b"one", "result cap counts bytes, not characters", OUT_BIG)
 p0 = mk(A + "/s.kt")
 for label, args in (("missing new_string", {"file_path": p0, "old_string": "alpha"}), ("number as old_string", {"file_path": p0, "old_string": 1, "new_string": "x"}), ("no arguments", {})):
     ok, msg = call("ck-code", args); case("refused: " + label, ok is False and get(p0).startswith(b"alpha"), msg)
