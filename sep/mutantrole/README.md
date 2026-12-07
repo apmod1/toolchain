@@ -29,11 +29,17 @@ and again exactly once after the mutant's earlier edits. A file outside app/src/
 1. `python3 -I mutantrole/gen_test_names.py --rev origin/main --out /tmp/TEST_NAMES.txt` (default git dir is the CipherKey repository; read-only git).
 2. `python3 -I sb_ws.py build ck-mutant --inject /tmp/TEST_NAMES.txt=TEST_NAMES.txt` (the role is built like the others; a workspace exists).
 3. Run the agent; then `sb_ws.py collect ck-mutant` yields patch.diff holding only mutants/MUTANTS.json.
-4. Have the advisor review the mutants (coverage, equivalents, non-compiling ones, missed areas) BEFORE any run (owner rule, 2026-12-01).
+4. STOP FOR REVIEW. The agent ends with its report. Read mutants/MUTANTS.json yourself, then have the advisor review it (coverage, equivalents,
+   non-compiling ones, missed areas) BEFORE any run (owner rule, 2026-12-01). Send the agent the findings and let it revise. Pass on only
+   comments about the production code and the mutants: never test names, test content or earlier results, which the advisor may have seen in
+   the coordinator's session and which would steer the agent.
 5. Run them on GitHub Actions, on a throw-away `ci/mutation-<name>` branch (owner rule, 2026-12-01; examples: the `ci/mutation-round*` branches of the
    CipherKey repository). The branch holds the reviewed tip, a workflow that triggers only on that branch (`contents: read`, no secrets, no PR) and
    `scripts/ci/mutation/` with the frozen mutants file and driver. A baseline job checks the frozen hashes and must be green before the shards run.
-   A mutant that survives the targeted classes is run against the full suite before a verdict. Push such a branch only on the owner's word; never merge it.
+   A mutant that survives the targeted classes is run against the full suite before a verdict.
+   Report results in four groups: killed by the new test class; killed only by other targeted classes; killed only by the full suite; survived
+   the full suite. Report invalid runs and timeouts separately, never as kills. An "equivalent" verdict must hold over every state production
+   can reach, not only the states the new tests reach. Push such a branch only on the owner's word; never merge it.
 
 **Gap:** the existing CI driver (`sb17_ci.py` on `ci/mutation-round4b`) reads Python mutant tuples `(id, description, [(old, new), ...])`, not
 MUTANTS.json (`file`, `old`, `new` per edit). No converter exists yet, so step 5 cannot consume this role's output as it is.
