@@ -164,6 +164,8 @@ Letters are from the owner-facing review table. "Advisor #" is the advisor's num
 | H5 | A timeout kills only the script; Gradle under sudo may keep running. | **Fixed:** nothing is read after a timeout or while build processes live; the installed wrapper's `--reap` killed a probe survivor. A real timeout was not exercised. |
 | H6 | `ck_run.py` rereads `MUTANTS.json` from the workspace instead of the checked bytes. | Open (from the study). |
 
+**Sandbox prototype, first run (2026-12-07 UTC, `sep/sandbox/`, owner ran it; criteria NOT fully met):** offline compile passed from the read-only cache (322 s); first test run passed, including a Robolectric class loading libsodium and the four probes (365 s); the broken-file compile reported its error under the scratch path; no `ckrunner` process or file outside the run folders in any of the four runs; peak 2.8 GB memory, 1.1 GB per-run disk. **The second test run timed out** (1500 s limit; CPU time 11 min 40 s over 25 min 17 s wall, no test result printed): cause not established, and the carry-over check therefore has not happened.
+
 **K, the hygiene items (2026-12-05; `test_repo_hygiene.py` pins most of them):**
 - Done: tracked noise. `sep/hook.log`, `sep/role_flags.log` and the 4 files of `sep/runs/` (offline-test run logs from the first commit, 16 KB) were tracked although `.gitignore` listed them; they are untracked now (the local files stay) and the ignore list covers all three. A test fails if any tracked file matches an ignore rule. They stay in the git history of the private repo; no history rewrite was done.
 - Done: `built_at` in the manifests held the revision's commit time. It is now `rev_committed_at` (writer and the four stored manifests).
