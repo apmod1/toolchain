@@ -60,7 +60,8 @@ rd("ck-test", "MARKER.txt", "deny", "relative path (cwd is the main checkout)");
 rd("ck-test", T + "/../ck-code/MARKER.txt", "deny", "with '..'"); rd("ck-test", C + "/MARKER.txt", "deny", "another role's workspace")
 rd("ck-test", CWD + "/HANDOFF.md", "deny", "main checkout HANDOFF.md"); rd("ck-test", "", "deny", "empty path")
 # ck-test writes
-wr("ck-test", "Write", T + TS + "/NewTest.kt", "allow"); wr("ck-test", "Write", T + "/app/src/test/newdir/deeper/New.kt", "allow", "new subfolder of the write root")
+wr("ck-test", "Write", T + TS + "/NewTest.kt", "deny", "new file outside the agent folder"); wr("ck-test", "Write", T + "/app/src/test/newdir/deeper/New.kt", "deny", "new subfolder outside the agent folder")
+wr("ck-test", "Write", T + TS + "/agent/NewTest.kt", "allow", "new file in the agent folder"); wr("ck-test", "Write", T + TS + "/agent/deeper/New.kt", "allow", "new subfolder of the agent folder")
 wr("ck-test", "Edit", T + TS + "/AllowedTest.kt", "allow"); wr("ck-test", "Write", T + "/app/build.gradle.kts", "deny", "build file (read-only)")
 wr("ck-test", "Edit", T + "/app/build.gradle.kts", "deny", "build file (read-only)"); wr("ck-test", "Write", T + "/spec/SPEC_FOR_AGENTS.md", "deny", "spec file")
 wr("ck-test", "Write", T + "/MARKER.txt", "deny", "outside the write root"); wr("ck-test", "Write", T + "/app/src/test/escape/new.txt", "deny", "through the symlink")

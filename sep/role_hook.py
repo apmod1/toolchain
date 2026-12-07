@@ -4,7 +4,7 @@
 It is attached ONLY to role agents, in each agent's own file. It decides from roles.json by agent_type:
   - unknown or missing agent_type -> deny (the hook exists only for role agents);
   - a tool the role does not list -> deny (the matcher sends every tool here);
-  - Read: absolute path, real path inside read_roots or write_roots, not in deny; with hidden_reads, existing test files are
+  - Read: absolute path, real path inside read_roots or write_roots, not in deny; with hidden_reads, paths below them are
     readable only when listed in the manifest "modifying" list; a read of a path in flag_reads is
     allowed but FLAGGED: the main log line and a separate flag log record the note (for example "the test agent should not
     write this");
@@ -116,14 +116,18 @@ def check_path(role, path, write):
     if ".." in path.split("/"):
         return False, "'..' not allowed: %s" % path
     real = rp(path)
+    if role.get("hidden_reads") and under(real, [rp(h) for h in role["hidden_reads"]]):
+        # H7: under a hidden root the answer depends only on the path and the owner's list, never on whether the file exists, and
+        # every refusal reads the same. A file is available if the owner listed it, or it lies in the agent's own folder (empty at
+        # build time: sb_ws refuses to build otherwise). A missing or unreadable manifest raises: deny.
+        listed = real in modifying_set(role)
+        own = under(real, [rp(n) for n in role.get("new_file_roots", [])])
+        if not (listed or own):      # this must stay ABOVE the deny checks below, whose own words would mark a name as special
+            return False, "not available to this role: %s" % path
     if under(real, [rp(d) for d in role.get("deny", [])]):
         return False, "path is denied for this role: %s" % real
     if write and under(real, [rp(d) for d in role.get("deny_write", [])]):
         return False, "path may be read but not written by this role: %s" % real
-    if not write and role.get("hidden_reads") and under(real, [rp(h) for h in role["hidden_reads"]]):
-        # existing test files are hidden from the agent unless the owner listed them for modification in the manifest
-        if real not in modifying_set(role):
-            return False, "test files are hidden from this role unless listed for modification: %s" % real
     roots = [rp(r) for r in role.get("write_roots", [])]
     if not write:
         roots += [rp(r) for r in role.get("read_roots", [])]
