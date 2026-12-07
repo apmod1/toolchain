@@ -3,7 +3,7 @@
 Fails (exit 1) if a role agent: has no tools list or a tool outside roles.json for its role (or a forbidden tool such as
 Agent, Skill, ToolSearch, SendMessage, an mcp__ tool); has no PreToolUse hook; has a matcher that is not '*'; hook command
 is not 'python3 <this dir>/role_hook.py' or the script is missing; has no timeout (or above 30); has no onFailure "block";
-has no role in roles.json; its tools differ from roles.json; it is still the placeholder brief; its standing rules sheet is not
+has an unquoted frontmatter value that YAML would reject or cut; has no role in roles.json; its tools differ from roles.json; it is still the placeholder brief; its standing rules sheet is not
 included byte for byte; it names a ck_run.sh command that roles.json does not allow; or if the hook, roles.json or the runner lie inside any role's write roots."""
 import sys, os, re, json, glob
 SEP = os.path.dirname(os.path.abspath(__file__)); AG = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/.claude/agents")
@@ -14,6 +14,9 @@ for f in sorted(glob.glob(AG + "/ck-*.md")):
     name = os.path.basename(f)[:-3]; txt = open(f).read(); m = re.match(r"---\n(.*?)\n---", txt, re.S); fm = m.group(1) if m else ""
     def bad(msg): problems.append("%s: %s" % (name, msg))
     if not m: bad("no frontmatter"); continue
+    for key, val in re.findall(r"^([A-Za-z_]+):[ \t]+([^\"'\n][^\n]*)$", fm, re.M):     # unquoted top-level values: ": " or " #" breaks or cuts YAML,
+        if ": " in val or " #" in val or val.endswith(":"):                              # and frontmatter that does not parse may load no hooks
+            bad("frontmatter value of %s is not safe unquoted YAML" % key)
     nm = re.search(r"^name:\s*(\S+)", fm, re.M)
     if not nm or nm.group(1) != name: bad("name field does not match the file name")
     role = cfg["roles"].get(name)

@@ -14,5 +14,6 @@ chk "forbidden tool Agent" 's/^tools: .*/tools: Read, Write, Edit, Bash, Agent/'
 chk "tool not granted (NotebookEdit)" 's/^tools: .*/tools: Read, Write, Edit, Bash, NotebookEdit/' FAILED
 chk "wrong hook path" 's#role_hook.py#sep_hook.py#' FAILED
 chk "no PreToolUse" 's/PreToolUse/PostToolUse/' FAILED
+chk "description with an unquoted colon" 's/^description: .*/description: A role: broken YAML/' FAILED
 chk "name does not match" 's/^name: ck-test/name: ck-other/' FAILED
 echo "TOTAL lint cases ok $ok / $n"; rm -rf $D; [ $ok = $n ]
