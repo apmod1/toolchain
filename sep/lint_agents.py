@@ -8,7 +8,8 @@ included byte for byte; it names a ck_run.sh command that roles.json does not al
 import sys, os, re, json, glob
 SEP = os.path.dirname(os.path.abspath(__file__)); AG = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/.claude/agents")
 cfg = json.load(open(SEP + "/roles.json")); problems = []
-FORBIDDEN = ("Agent", "Skill", "ToolSearch", "SendMessage", "Task", "WebFetch", "WebSearch")
+FORBIDDEN = ("Agent", "Skill", "ToolSearch", "SendMessage", "Task", "WebFetch", "WebSearch",
+             "Edit", "MultiEdit", "NotebookEdit")   # H9: these check the file's CONTENT before the PreToolUse hook runs, so no hook can guard them
 def real(p): return os.path.realpath(p)
 for f in sorted(glob.glob(AG + "/ck-*.md")):
     name = os.path.basename(f)[:-3]; txt = open(f).read(); m = re.match(r"---\n(.*?)\n---", txt, re.S); fm = m.group(1) if m else ""

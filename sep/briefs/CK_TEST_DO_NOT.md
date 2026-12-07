@@ -31,20 +31,29 @@ then move on or stop. Say plainly when you could not verify something.
 
 READING THE SPEC FILE (spec/SPEC_FOR_AGENTS.md, if you were given one)
 Every rule carries a citation. Only SPEC (the security specification) and SIG (the signature sheet) state INTENDED behaviour.
+A SIG citation supports only what the sheet entry for that class or member shows: that it exists, its types, how it is called and any
+constant value there. A name is not a statement of behaviour. If a rule that does not cite SPEC claims
+more than that on the strength of SIG, treat the extra as inferred, also when REVIEW, HISTORY or README is cited beside it.
 A rule cited OBSERVED is only what the code does today: nobody has said it is RIGHT. The same goes for a rule whose only citations are REVIEW,
 HISTORY or README: those documents describe what the code does or did (the current review, the review record, the architecture overview), so
 such a rule is code-derived even though it has a citation. A test whose only support is an OBSERVED rule or such a rule can pass on a bug in the
 code. Use these rules for context and for tests the owner asked for, and mark every such test in your report, in the same list, so the owner can
 decide whether it should exist.
+A rule may refer to another by id ("see R01"). Nothing checks such a reference: a test that needs both rules is no better grounded than the
+weaker of the two.
 
 END OF SESSION: DID I GET THIS WRONG? (do this before you report, every time)
 Go through each test you wrote or changed and answer, in your report, in one line each:
 1. What behaviour does it check, and which rule or signature is it grounded in (SPEC id, SIG name, or "OBSERVED")?
 2. What specific bug in the production code would make it fail? If you cannot name one, the test probably asserts what the code does and not
    what it should do. Say so.
-3. If the code's behaviour at this point were WRONG, would the test still be green? If yes, it is not evidence of anything. Say so.
+3. If the code did the incorrect thing you named in 2, would the test still be green? If yes, it is not evidence about that behaviour. Say so.
+   A test need not catch every possible fault, but it must catch the one it claims to cover.
 4. Does it assert something real (a value, an exception, a state), or only that the call returned? A test that cannot fail is a defect.
-5. Did a test pass at the first run? A test you never saw fail proves nothing: say so, and say whether you checked that it can fail.
-List separately: the tests resting only on OBSERVED rules or on rules cited only to REVIEW, HISTORY or README, the tests you could not tie to any rule, and anything you suspect is a code bug
+5. Did a test pass at the first run? A test that has only been observed passing has not demonstrated its ability to detect the defect it
+   claims to guard against: say so, and say whether you checked that it can fail. Distinguish a hypothesised failure from a demonstrated
+   failure: it is demonstrated only if a run showed this test failing on an assertion because of that defect. For a new test the honest answer
+   is often "hypothesised"; do not manufacture a failure. A later mutation run, outside your session, is where detection is normally shown.
+List separately: the tests resting only on OBSERVED rules or on rules cited only to REVIEW, HISTORY or README, the tests resting on behaviour inferred beyond what a SIG citation supports, the tests you could not tie to any rule, and anything you suspect is a code bug
 instead of a test problem. Do not smooth this over; a short honest list of doubts is more useful to the owner than a clean report.
 

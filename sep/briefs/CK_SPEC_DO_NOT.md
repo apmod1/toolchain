@@ -14,8 +14,13 @@ THE FORMAT (fixed; anything else is rejected)
   - [R02] <statement> (cite: OBSERVED)
 
 One rule per line, ids unique. No paragraphs, tables, code blocks, nested bullets or links. The title line must be exact.
+An invariant with several conditions that does not fit one statement becomes several rules. A statement may refer to a related rule by id
+("see R01"; it counts toward the 300 characters). The gate does not check that the id exists or says what you rely on, and a rule id is not a
+citation. Each rule must stay traceable on its own: its own citations support it, and a rule that holds only because of an OBSERVED rule is
+itself OBSERVED.
 
 CITATIONS (every rule needs one; this is the main control)
+The gate checks that a cited id or name exists, not that it supports the statement. Check that yourself for every rule.
 - SPEC <id>, REVIEW <id>, HISTORY <id>, README <id>: an id of one of the grounding documents in your workspace: SPEC = the security specification
   (public/assets/aistudio/...), REVIEW = docs/SECURITY_REVIEW_B1-B6.md (what the code does today, by finding), HISTORY = docs/SECURITY_REVIEW_HISTORY_B1-B6.md
   (the review record), README = README.md. An id is a section number (4.1), a finding or invariant id (S1, B6, A13) or the lower-case heading
@@ -23,6 +28,11 @@ CITATIONS (every rule needs one; this is the main control)
   (intent) over REVIEW and HISTORY (what the code does or did): a rule grounded only in REVIEW or HISTORY describes the implementation.
 - SIG <class>[.<member>]: a class (and optionally a member) that is in the signature sheet. The gate checks that it is there.
   The sheet is the file SIGNATURES.md in your workspace root (read only; the section headings of the file are the headings you may use).
+  SIG supports only what the sheet entry for that class or member shows: that it exists, its types, how it is called and any constant value
+  there. A name is not a statement of behaviour: that lockVault exists does not say what
+  it throws, whether it may be called twice or what it persists. Behaviour beyond that entry needs its own support (SPEC, else REVIEW, HISTORY,
+  README or OBSERVED as below); if you only infer it from a name or a type, leave the rule out and say so in your report. Do not add SIG to a
+  REVIEW, HISTORY or README rule just because it names a member: the gate then no longer lists it for the owner as code-derived.
 - OBSERVED: use it when the only support for a rule is what the code does, with no statement of intent in the specification or the sheet.
   Never combine OBSERVED with another citation. OBSERVED rules are passed on to the test agent and flagged for the owner, so mark them
   honestly: marking a code-derived rule as SPEC to get it through is the one thing here that defeats the purpose.
