@@ -80,9 +80,9 @@ Not enforced by anything found:
 - The owner having read the spec: the hash can be copied (`docs/SPEC_CHANNEL.md:21`).
 - Plain-language paraphrase of implementation: passes every gate (`docs/SPEC_CHANNEL.md:62`).
 - What the harness gives a role at start-up (3.5).
-- Output about tests ck-test cannot read: `test-all`, and `test <Class>` for any class name (`roles.json:50-57`), print the names and
-  redacted messages of failing hidden tests (`runner/ck_run.py:238-271`; by reading). A test name can describe internals.
-  [P] After a production change, rebuild ck-test and have the coordinator run `test-all` before launching it; if an existing test
+- Hidden tests (H8, fixed 2026-12-07): ck-test's build holds only the test sources the hook lets it read, so its `test-all` covers
+  only those. Shared test helpers are left out unless listed. Test and class names that are shown are still unfiltered (H10).
+  [P] Before merging anything collected from ck-test, and after a production change, run a full owner build; if an existing test
   fails, take that to the owner first.
 
 ### 3.2 Task messages [P]

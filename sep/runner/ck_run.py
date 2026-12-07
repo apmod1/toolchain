@@ -3,13 +3,14 @@
 
   ck_run.sh ck-test compile            compile production + the agent's tests (no test is run)
   ck_run.sh ck-test test <ClassName>   run one test class (any package: Gradle filter *.<ClassName>)
-  ck_run.sh ck-test test-all           run every test
+  ck_run.sh ck-test test-all           run every test in the tree (the files this role may read)
   ck_run.sh ck-code compile            compile production only (the scratch tree holds NO tests)
   ck_run.sh ck-mutant check            validate mutants/MUTANTS.json (schema, every anchor occurs exactly once); no build
   ck_run.sh ck-mutant compile <MutantId>   compile production with that one mutant applied (no tests in the tree)
 
 Per call: (1) classify the role's workspace like `sb_ws.py collect` does and keep only ACCEPTED changes; (2) build a private
-scratch tree on the build disk from `git archive` of the manifest revision (full tree; for ck-code without app/src/test) and
+scratch tree on the build disk from `git archive` of the manifest revision (for ck-code and ck-mutant without app/src/test; for
+ck-test without the test sources the role hook would not let it read, and without other test source sets) and
 overlay the accepted files; (3) run the Gradle scripts of ~/toolchain (sb_compile_tests.sh, sb_build.sh, sb_compile.sh; they
 serialize on one lock); (4) filter what the agent sees; (5) delete the scratch tree. Raw logs and results stay in
 ~/toolchain/sep/runs/<id>/, which no role may read. NOTHING is written in any git checkout, worktree, ref or index, and nothing is
@@ -23,6 +24,7 @@ import sys, os, re, json, subprocess, shutil, datetime, tempfile, glob, fcntl, t
 SEP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, SEP)
 import sb_ws                                            # classification and git helpers shared with the collector
+import role_hook                                        # H8: ck-test's build holds only what this hook lets it read
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I ignores the script folder, so add it explicitly
 import redact                                          # message redaction for the agent-facing test output
 import handoff                                         # link-safe copies from the build user's folders, and the leftover-process check
@@ -40,6 +42,8 @@ MUTANT_ID_RE = re.compile(r"[A-Za-z0-9_]{1,60}")
 MUTANT_FILE = "mutants/MUTANTS.json"
 MUTANT_ROOT = "app/src/main/"
 MAX_EDITS = 50
+TEST_ROOT = "app/src/test"
+TEST_SOURCE_EXT = (".kt", ".java", ".kts")          # compiled sources; every other file under TEST_ROOT is a resource and stays
 CLASS_RE = re.compile(r"[A-Za-z0-9]{1,80}")
 DIAG_RE = re.compile(r"^([ew]): (?:file://)?(/\S+?\.kt):(\d+):(\d+)\s+(.*)$")
 PRIVATE_RE = re.compile(r"(?i)cannot access '[^']*'.*|.*\bit is (private|protected|internal)\b.*|.*invisible member.*")
@@ -110,12 +114,64 @@ def report_leftover(scratch):
     if os.path.exists(scratch): sys.stderr.write("RUNNER warning: could not delete the scratch tree %s\n" % os.path.basename(scratch))
 
 
-def prepare_tree(role, ws, rev, accepted, tmp):
+def refuse_read_rule(e):
+    # the exception type only: its text could carry a path
+    print("RUNNER REFUSED: the ck-test read rule could not be applied (%s); nothing was built. Tell the owner." % type(e).__name__)
+    sys.exit(3)
+
+
+def test_read_rule(man):
+    """H8: the ck-test role as the hook itself loads it, checked before anything is built. Every problem refuses the run."""
+    try:
+        rule = role_hook.load()["roles"]["ck-test"]
+        # the hook's rules are absolute paths under the configured workspace: for any other folder they would not apply
+        if os.path.realpath(man["dest"]) != os.path.realpath(rule["workspace"]):
+            raise ValueError("the workspace of the manifest is not the configured one")
+        if rule.get("hidden_reads"):
+            # the list that decides what is hidden must be the one classify() used for the overlay, and it must be readable now,
+            # even when no file in the tree would make check_path open it
+            if os.path.realpath(rule["modify_manifest"]) != os.path.realpath(os.path.join(sb_ws.MANIFESTS, "ck-test.json")):
+                raise ValueError("modify_manifest is not the manifest of this workspace")
+            role_hook.modifying_set(rule)
+        return rule
+    except (Exception, SystemExit) as e:                # role_hook.load() exits on a bad roles.json
+        refuse_read_rule(e)
+
+
+def prune_for_test_role(scratch, rule):
+    """H8: hidden tests must not take part in ck-test's build. Removes (a) every test source set other than app/src/test
+    (androidTest, testDebug, ...: the workspace holds none of them) and (b) every source file under app/src/test that
+    role_hook.check_path would not let the role READ at the same place in its workspace."""
+    for dp, dirs, _ in os.walk(scratch):
+        for d in list(dirs):
+            p = os.path.join(dp, d); rel = os.path.relpath(p, scratch)
+            if rel == TEST_ROOT: dirs.remove(d)                               # handled file by file below
+            elif os.path.basename(dp).lower() == "src" and "test" in d.lower():
+                shutil.rmtree(p); dirs.remove(d)
+    top = os.path.join(scratch, TEST_ROOT)
+    ws = rule["workspace"]; real_ws = os.path.realpath(ws)
+    for dp, _, files in os.walk(top, topdown=False):                          # archive_into refused every link, so none is followed
+        for f in files:
+            if not f.lower().endswith(TEST_SOURCE_EXT): continue
+            p = os.path.join(dp, f); rel = os.path.relpath(p, scratch); there = os.path.join(ws, rel)
+            # a link in the workspace would make the hook judge the link's target, not this file: treat it as unreadable
+            if os.path.realpath(there) != os.path.join(real_ws, rel) or not role_hook.check_path(rule, there, False)[0]:
+                os.remove(p)
+        if dp != top and not os.listdir(dp): os.rmdir(dp)                     # no folder names of hidden packages either
+
+
+def prepare_tree(role, ws, rev, accepted, tmp, rule=None):
     os.makedirs(os.path.join(M, "ck-run"), exist_ok=True)
     scratch = tempfile.mkdtemp(prefix="ckrun-%s-" % role.replace("ck-", ""), dir=os.path.join(M, "ck-run"))
     # H1: the folder stays 0700 (mkdtemp) while it is filled; the group gets in only as the last step below
     top = [n for n in sb_ws.git("ls-tree", "--name-only", rev).decode().split("\n") if n]
     sb_ws.archive_into(rev, top, scratch)               # the whole revision, no .git
+    if role == "ck-test":                               # H8: before the overlay, so the accepted files are added afterwards
+        try: prune_for_test_role(scratch, rule)         # rule=None raises: never build ck-test unpruned
+        except BaseException as e:
+            shutil.rmtree(scratch, ignore_errors=True); report_leftover(scratch)   # the caller does not have the name yet
+            if isinstance(e, KeyboardInterrupt): raise
+            refuse_read_rule(e)
     import grp
     try: gid = grp.getgrnam("ckbuild").gr_gid
     except KeyError: gid = -1                              # no ckbuild group on this machine: leave the group alone
@@ -172,24 +228,33 @@ def mask(text):
 MAX_DIAG_SHOWN = 60                      # the agent sees at most this many diagnostics; later ones are never cleaned or shown
 
 
-def typed_tokens(ws):
+def visible_tests(ws, rule):
+    """Paths of the workspace's test files; with a rule, only those the role may read (H8). The same link guard as the pruning."""
+    real_ws = os.path.realpath(ws)
+    for dp, _, fs in os.walk(os.path.join(ws, "app/src/test")):
+        for f in fs:
+            p = os.path.join(dp, f)
+            if rule is None or (os.path.realpath(p) == os.path.join(real_ws, os.path.relpath(p, ws)) and role_hook.check_path(rule, p, False)[0]):
+                yield p
+
+
+def typed_tokens(ws, rule=None):
     """Identifiers that occur in the test files the agent can see (its own typing). A compile message may echo these back;
     the deny list still wins over them."""
     toks = set()
-    for dp, _, fs in os.walk(os.path.join(ws, "app/src/test")):
-        for f in fs:
-            if f.endswith((".kt", ".java")):
-                try: toks |= set(redact.IDENT.findall(open(os.path.join(dp, f), errors="replace").read()))
-                except OSError: pass
+    for p in visible_tests(ws, rule):
+        if p.endswith((".kt", ".java")):
+            try: toks |= set(redact.IDENT.findall(open(p, errors="replace").read()))
+            except OSError: pass
     return toks
 
 
-def make_cleaner(guard, ws, ref):
+def make_cleaner(guard, ws, ref, rule=None):
     """Returns clean(msg, n) for ck-test compile diagnostics, n = the 1-based number of the shown diagnostic. Same rules as the
     test-result messages: mask the private-access wording, redact every non-public name the agent did not type itself, withhold
     the message when too much was redacted or leakcheck still hits, and cut to length only AFTER redaction. guard is None when
     the lists could not be built: then no message text is shown at all."""
-    typed = typed_tokens(ws) if guard is not None else set()
+    typed = typed_tokens(ws, rule) if guard is not None else set()
     def clean(msg, n):
         if guard is None: return "message withheld (redaction lists unavailable)"
         allow, allow_fqn, deny, work = guard
@@ -225,8 +290,8 @@ def filter_diagnostics(log, scratch, role, clean=None):
     return kept, omitted
 
 
-def test_basenames(ws):
-    return {f for _, _, fs in os.walk(os.path.join(ws, "app/src/test")) for f in fs}
+def test_basenames(ws, rule=None):
+    return {os.path.basename(p) for p in visible_tests(ws, rule)}
 
 
 def production_basenames(rev):
@@ -235,10 +300,10 @@ def production_basenames(rev):
     return {os.path.basename(p) for p in out.splitlines() if p}
 
 
-def filter_results(resdir, ws, guard, ref, prod_names):
+def filter_results(resdir, ws, guard, ref, prod_names, rule=None):
     """guard = (allow, allow_fqn, deny, work) for the exact revision, or None when the lists could not be built: then no
     message or cause text is shown at all. Frames are kept only for test files (unchanged)."""
-    names = test_basenames(ws) - prod_names; lines, run, failed, skipped, dropped = [], 0, 0, 0, 0
+    names = test_basenames(ws, rule) - prod_names; lines, run, failed, skipped, dropped = [], 0, 0, 0, 0
     for f in sorted(glob.glob(os.path.join(resdir, "TEST-*.xml"))):
         for tc in ET.parse(f).getroot().iter("testcase"):
             run += 1
@@ -400,9 +465,10 @@ def main():
     rundir = os.path.join(RUNS, runid); os.makedirs(rundir, exist_ok=True)
     scratch = None; work = None
     try:
+        rule = test_read_rule(man) if role == "ck-test" else None
         lock = run_lock()
         if not runner_clear(): refuse_survivors("before the build")
-        scratch = prepare_tree(role, ws, man["rev"], acc, base_tmp)
+        scratch = prepare_tree(role, ws, man["rev"], acc, base_tmp, rule)
         open_to_build(scratch)
         rc, clog, blog, resdir = run_build(role, cmd, cls, scratch, runid)
         if not runner_clear(): refuse_survivors("after the build")
@@ -414,7 +480,7 @@ def main():
                 guard = redact.build_lists(man["rev"], sb_ws.GIT_DIR, work) + (work,)
             except Exception as e:                      # any failure, not only GuardError: fail closed, never crash with messages
                 guard = None; guard_note = "  (redaction lists unavailable: %s; messages withheld)" % type(e).__name__
-            cleaner = make_cleaner(guard, ws, runid)
+            cleaner = make_cleaner(guard, ws, runid, rule)
         log = blog if os.path.exists(blog) and cmd != "compile" else clog
         diags, omitted = filter_diagnostics(log if os.path.exists(log) else clog, scratch, role, cleaner)
         out = ["RUNNER %s %s%s @ %s: applied %d accepted change(s) to a fresh copy of the revision; %d rejected change(s) ignored; %d deletion(s) ignored" % (
@@ -427,7 +493,7 @@ def main():
         if guard_note: out.append(guard_note)
         if omitted: out.append("  (%d diagnostic(s) in files you cannot see were omitted)" % omitted)
         if role == "ck-test" and cmd != "compile":
-            lines, run, failed, skipped, dropped = filter_results(os.path.join(rundir, "results"), ws, guard, runid, production_basenames(man["rev"]))
+            lines, run, failed, skipped, dropped = filter_results(os.path.join(rundir, "results"), ws, guard, runid, production_basenames(man["rev"]), rule)
             out.append("TESTS: run %d, failed %d, skipped %d" % (run, failed, skipped))
             out += ["  " + l for l in lines[:MAX_LINES]]
             if dropped: out.append("  (%d stack frame(s) in files you cannot see were omitted)" % dropped)

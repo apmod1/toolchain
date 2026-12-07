@@ -11,6 +11,8 @@ M = [("collector: existence check back", "sb_ws.py", "if within(rel, hidden) and
      ("hook: deny list answers first", "HOOK", '    real = rp(path)\n    if role.get("hidden_reads")', '    real = rp(path)\n    if under(real, [rp(d) for d in role.get("deny", [])]): return False, "denied for this role: %s" % path\n    if role.get("hidden_reads")'),
      ("hook: any folder", "HOOK", "        own = under(real, [rp(n) for n in role.get(\"new_file_roots\", [])])\n", "        own = True\n"),
      ("hook: own folder unreadable", "HOOK", "        listed = real in modifying_set(role)\n", "        listed = real in modifying_set(role)\n        if not write and not listed: return False, \"no: %s\" % path\n")]
+control = subprocess.run([sys.executable, "-B", SEP + "/test_h7_ab.py"], capture_output=True, text=True, timeout=300)
+if control.returncode: sys.exit("ABORT: the unmutated suite is not green, so no mutant result would mean anything")
 killed = 0
 for name, target, old, new in M:
     d = tempfile.mkdtemp(prefix="muth7_")

@@ -2,7 +2,7 @@
 """Offline test of runner/ck_run.py with a STUB in place of Gradle (CK_RUN_STUB), on a throw-away git repo and temp dirs.
 The stub records what the scratch tree looked like and writes a fake Gradle log and result XML containing leaks that the
 filter must remove. Nothing touches ~/agent-ws, the real manifests, the build disk or the CipherKey repository."""
-import json, os, subprocess, sys, tempfile, shutil, hashlib, glob
+import json, os, re, subprocess, sys, tempfile, shutil, hashlib, glob
 
 SEP = os.path.dirname(os.path.abspath(__file__)); RUNNER = SEP + "/runner/ck_run.py"
 TMP = tempfile.mkdtemp(prefix="ckrun_test_"); REPO = TMP + "/repo"; WS = TMP + "/ws"; Mdir = TMP + "/M"; res = []
@@ -45,9 +45,17 @@ tpath = os.path.join(scratch, "@TS@/T.kt")
 rec["T"] = open(tpath).read() if os.path.exists(tpath) else None
 mp = os.path.join(scratch, "@MS@/Mut.kt"); rec["Mut"] = open(mp).read() if os.path.exists(mp) else None
 rec["build"] = open(os.path.join(scratch, "app/build.gradle.kts")).read()
+rec["dirs"] = sorted(os.path.relpath(os.path.join(a, d), scratch) for a, ds, _ in os.walk(scratch) for d in ds)
 rec["guard_dirs_during_build"] = sorted(glob.glob(os.path.join(M, "ckguard_*")))   # the redaction lists must not exist while the separated build runs
 rec["scratch_mode"] = oct(os.stat(scratch).st_mode & 0o7777)
 json.dump(rec, open(os.environ["STUB_RECORD"], "w"))
+if os.environ.get("STUB_BY_CLASS"):    # H8: behave like Gradle's *.<Class> filter: a result only when that class's source is in the tree
+    found = glob.glob(os.path.join(scratch, "app/src/test", "**", cls + ".kt"), recursive=True)
+    open(os.path.join(M, "build-" + name + ".log"), "w").write("BUILD SUCCESSFUL in 3s\n" if found else "BUILD FAILED in 3s\n")
+    if found:
+        d = os.path.join(M, "results", name); os.makedirs(d, exist_ok=True)
+        open(d + "/TEST-com.example." + cls + ".xml", "w").write('<testsuite tests="1" failures="1"><testcase name="revealingMethodName" classname="com.example.' + cls + '"><failure message="m"/></testcase></testsuite>')
+    sys.exit(0 if found else 1)
 mode = os.environ.get("STUB_MODE", "fail")
 log = []
 if mode == "fail":
@@ -132,7 +140,7 @@ case("scratch tree holds the production code", "yes", "yes" if MS + "/A.kt" in r
 case("scratch tree has no .git", "yes", "yes" if not any(f.startswith(".git") for f in rec["files"]) else "no")
 case("the agent's accepted edit is in the scratch tree", "yes", "yes" if rec["T"] and "agent edit" in rec["T"] and TS + "/New.kt" in rec["files"] else "no")
 case("a tampered build file is NOT applied (scratch has the git version)", "yes", "yes" if "tamper" not in rec["build"] else "no")
-case("a tampered reserved test file is NOT applied", "yes", "yes" if "tamper" not in open(TMP + "/record.json").read() and TS + "/CipherKeyImeServiceTest.kt" in rec["files"] else "no")
+case("a tampered reserved test file is NOT applied and, being reserved, is not in the build tree (H8)", "yes", "yes" if "tamper" not in open(TMP + "/record.json").read() and TS + "/CipherKeyImeServiceTest.kt" not in rec["files"] and TS + "/T.kt" in rec["files"] and MS + "/A.kt" in rec["files"] else "no")
 case("the output names the 2 rejected changes", "2", str(out.count("  rejected: ")))
 # Item E (spec change, for owner sign-off): test-file diagnostic MESSAGES are now redacted like test-result messages, and withheld when the
 # lists cannot be built (this fixture is too small to build them). Old expectations asserted the unredacted message ("member is not accessible" via
@@ -438,5 +446,155 @@ case("H6: check judges the bytes that passed classify, not a second read", "yes"
 p = swapped(["compile", "M1"], mutants("fun f() = 999"))
 got = json.load(open(TMP + "/record.json"))["Mut"]
 case("H6: compile applies the checked mutant, not the swapped one", "yes", "yes" if "fun f() = 2" in got and "999" not in got else "no: %r %s" % (got, p.stdout[-200:]))
+
+# --- H8: ck-test's scratch tree holds only the test sources the role hook lets it read. A separate world (own repository, roles.json with the
+# hidden-read keys of the real one, own manifests), so the fixture above stays as it was.
+H = TMP + "/h8"; HREPO = H + "/repo"; HWS = H + "/ws"; HW = HWS + "/ck-test"; HMAN = H + "/manifests"; AG = TS + "/agent"
+LISTED = TS + "/Listed.kt"; LISTED2 = TS + "/crypto/ListedNested.kt"; DENIED = TS + "/CipherKeyImeServiceTest.kt"
+SUPPORT = TS + "/RobolectricSecurityTestSupport.kt"; MINE = AG + "/MineTest.kt"; HIDDEN = TS + "/HiddenVaultTest.kt"
+HIDDEN_SOURCES = (HIDDEN, DENIED, SUPPORT, TS + "/crypto/HiddenNestedTest.kt", TS + "/deep/only/HiddenDeepTest.kt", TS + "/HiddenJavaTest.java",
+                  TS + "/HiddenScript.kts", TS + "/HiddenUpperTest.KT", TS + "/Agent/CaseTrickTest.kt", "app/src/test/kotlin/com/example/HiddenKotlinRootTest.kt")
+RESOURCES = ("app/src/test/resources/robolectric.properties", "app/src/test/resources/com/example/vector.json")
+OTHER_SETS = ("app/src/androidTest/java/com/example/InstrumentedTest.kt", "app/src/testDebug/java/com/example/DebugOnlyTest.kt")
+HBUILD = ["build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradlew", "app/build.gradle.kts"]
+os.makedirs(HREPO)
+for c in (["init", "-q"], ["config", "user.email", "t@t"], ["config", "user.name", "t"]): sh("git", *c, cwd=HREPO)
+for rel in HBUILD + [MUT, MS + "/A.kt", LISTED, LISTED2] + list(HIDDEN_SOURCES + RESOURCES + OTHER_SETS):
+    wfile(HREPO, rel, "fun f() = 1\n" if rel == MUT else "// %s\n" % rel)
+sh("git", "add", "-A", cwd=HREPO); sh("git", "commit", "-qm", "h8", cwd=HREPO); HREV = sh("git", "rev-parse", "HEAD", cwd=HREPO).stdout.strip()
+HALL = sorted(sh("git", "ls-tree", "-r", "--name-only", HREV, cwd=HREPO).stdout.split())
+
+def h_roles(manifest):
+    d = roles(HWS)
+    d["roles"]["ck-test"].update({"deny": [HW + "/" + DENIED], "deny_write": [HW + "/" + SUPPORT], "hidden_reads": [HW + "/app/src/test"],
+                                  "new_file_roots": [HW + "/" + AG], "modify_manifest": manifest})
+    return d
+HCFG = H + "/roles.json"; json.dump(h_roles(HMAN + "/ck-test.json"), open(HCFG, "w"))
+HENV = dict(ENV0, SEP_ROLES=HCFG, SEP_GIT_DIR=HREPO + "/.git", SEP_MANIFESTS=HMAN, SEP_COLLECTED=H + "/collected")
+for a in (["ck-test", "--modify", LISTED, "--modify", LISTED2, "--modify", DENIED], ["ck-code"], ["ck-mutant"]):
+    bp = sh(sys.executable, SEP + "/sb_ws.py", "build", *a, "--rev", HREV, env=HENV)
+    case("H8: workspace built: %s" % a[0], "0", str(bp.returncode) if bp.returncode == 0 else "%d: %s" % (bp.returncode, bp.stderr[-300:]))
+wfile(HW, LISTED, "// agent edit of a listed test\n"); wfile(HW, MINE, "// agent's own test\n")
+
+def h_run(*a, env=None):
+    if os.path.exists(TMP + "/record.json"): os.remove(TMP + "/record.json")
+    p = sh(sys.executable, "-I", RUNNER, *a, env=env or dict(HENV, STUB_MODE="pass"))
+    return p, (json.load(open(TMP + "/record.json")) if os.path.exists(TMP + "/record.json") else None)
+def yn(ok, note=""): return "yes" if ok else "no: %s" % (str(note)[-400:],)
+
+p, rec = h_run("ck-test", "compile"); files = rec["files"] if rec else []
+case("H8: ck-test run builds", "yes", yn(p.returncode == 0 and rec, p.stdout + p.stderr))
+for rel in HIDDEN_SOURCES:
+    case("H8: not in ck-test's tree: %s" % rel[len("app/src/test/"):], "yes", yn(rec and rel not in files))
+case("H8: nothing under app/src/test but the listed files, the agent's folder and resources", "yes", yn(sorted(f for f in files if f.startswith("app/src/test/")) == sorted((LISTED, LISTED2, MINE) + RESOURCES), files))
+case("H8: both listed tests and the agent's own file are there, and counted as accepted", "yes", yn(rec and all(x in files for x in (LISTED, LISTED2, MINE)) and "applied 2 accepted change(s)" in p.stdout, p.stdout))
+for rel in OTHER_SETS:
+    case("H8: another test source set is not in ck-test's tree: %s" % rel.split("/")[2], "yes", yn(rec and rel not in files, files))
+case("H8: production and build files are all still there", "yes", yn(all(f in files for f in [MUT, MS + "/A.kt"] + HBUILD), files))
+case("H8: the output does not name or count what was left out", "yes", yn("Hidden" not in p.stdout and "pruned" not in p.stdout.lower(), p.stdout))
+
+# a link in the workspace must not make a hidden file count as readable
+os.remove(HW + "/" + HIDDEN); os.symlink(HW + "/" + MINE, HW + "/" + HIDDEN)
+p, rec = h_run("ck-test", "compile")
+case("H8: a hidden path that is a link into the agent folder is still left out", "yes", yn(rec and HIDDEN not in rec["files"], p.stdout + p.stderr))
+os.remove(HW + "/" + HIDDEN); wfile(HW, HIDDEN, "// %s\n" % HIDDEN)
+
+# naming a hidden class must look like naming a class that does not exist
+def h_norm(p, cls): return (p.returncode, p.stdout.replace(cls, "<Class>").replace(HREV[:12], "<rev>"))
+def h_test(cls):
+    p, _ = h_run("ck-test", "test", cls, env=dict(HENV, STUB_BY_CLASS="1"))
+    rc, out = h_norm(p, cls)
+    return rc, re.sub(r"ck-test-\d{8}T\d{6}Z", "<run>", out)
+hid = h_test("HiddenVaultTest"); made = h_test("NoSuchClassTest")     # these two first: runs in the same second share a run folder
+case("H8: `test <HiddenClass>` gives the same exit status and output as a made-up class", "yes", yn(hid == made, (hid, made)))
+case("H8: neither shows a method name", "yes", yn("revealingMethodName" not in hid[1] + made[1], hid[1]))
+ctl = h_test("MineTest")
+case("H8: control: a class the agent can read does give a result", "yes", yn("revealingMethodName" in ctl[1], ctl))
+
+# identifiers and file names from HIDDEN workspace tests must not count as the agent's own (compile messages and stack frames)
+kept = open(HW + "/" + HIDDEN).read(); wfile(HW, HIDDEN, "class hiddenOnlyIdentifier\n")
+PROBE = """
+import sys, json
+sys.path.insert(0, %r); sys.path.insert(0, %r)
+import ck_run, role_hook
+rule = role_hook.load()["roles"]["ck-test"]
+print(json.dumps([sorted(ck_run.typed_tokens(%r, rule)), sorted(ck_run.test_basenames(%r, rule))]))
+""" % (os.path.dirname(RUNNER), SEP, HW, HW)
+pp = sh(sys.executable, "-I", "-c", PROBE, env=HENV)
+toks, names = json.loads(pp.stdout) if pp.returncode == 0 else ([], [])
+case("H8: a name only a hidden test holds is not counted as typed by the agent", "yes", yn(toks and "hiddenOnlyIdentifier" not in toks, pp.stderr or toks))
+case("H8: hidden test file names do not make a stack frame visible", "yes", yn(names and "HiddenVaultTest.kt" not in names, pp.stderr or names))
+case("H8: control: the agent's and the listed files still count", "yes", yn("agent" in toks and "MineTest.kt" in names and "Listed.kt" in names, pp.stderr or (toks, names)))
+wfile(HW, HIDDEN, kept)
+
+# ck-code and ck-mutant: the revision without app/src/test, other source sets as before
+want = sorted(f for f in HALL if not f.startswith("app/src/test/"))
+p, rec = h_run("ck-code", "compile")
+case("H8: ck-code's tree is unchanged by the pruning", "yes", yn(rec and rec["files"] == want, rec and rec["files"]))
+wfile(HWS + "/ck-mutant", "mutants/MUTANTS.json", json.dumps([{"id": "M1", "description": "d", "expected_effect": "e", "edits": [{"file": MUT, "old": "fun f() = 1", "new": "fun f() = 2"}]}]))
+p, rec = h_run("ck-mutant", "compile", "M1")
+case("H8: ck-mutant's tree is unchanged by the pruning", "yes", yn(rec and rec["files"] == want, rec and rec["files"]))
+
+# fail closed. The manifest is damaged AFTER classify (which reads it too and would stop the run by itself).
+DRIVER = """
+import sys, os
+sys.path.insert(0, %(runner)r); sys.path.insert(0, %(sep)r)
+import sb_ws, role_hook
+_c = sb_ws.classify
+def _after(role):
+    r = _c(role)
+    %(damage)s
+    return r
+sb_ws.classify = _after
+import ck_run
+sys.argv = ["ck_run.py"] + %(args)r
+ck_run.main()
+"""
+MPATH = HMAN + "/ck-test.json"; MTEXT = open(MPATH).read()
+def h_damaged(damage, args=("ck-test", "compile"), env=None):
+    if os.path.exists(TMP + "/record.json"): os.remove(TMP + "/record.json")
+    code = DRIVER % {"runner": os.path.dirname(RUNNER), "sep": SEP, "damage": damage, "args": list(args)}
+    try: p = sh(sys.executable, "-I", "-c", code, env=env or dict(HENV, STUB_MODE="pass"))
+    finally: open(MPATH, "w").write(MTEXT)
+    return p, os.path.exists(TMP + "/record.json")
+def h_refused(name, damage, env=None):
+    p, built = h_damaged(damage, env=env)
+    case("H8: %s -> refused, nothing built" % name, "yes", yn(p.returncode == 3 and "RUNNER REFUSED" in p.stdout and not built and "BUILD " not in p.stdout and "Traceback" not in p.stderr, (p.returncode, p.stdout, p.stderr)))
+    case("H8: %s -> no scratch tree left" % name, "none", "none" if not glob.glob(Mdir + "/ck-run/*") else "LEFT")
+h_refused("the modify manifest is missing", "os.remove(%r)" % MPATH)
+h_refused("the modify manifest is not JSON", "open(%r, 'w').write('{broken')" % MPATH)
+h_refused("the modify manifest is not an object", "open(%r, 'w').write('[]')" % MPATH)
+h_refused("the modify manifest cannot be read", "role_hook.modifying_set = lambda r: (_ for _ in ()).throw(PermissionError('x'))")
+h_refused("the manifest names another workspace", "r[0]['dest'] = %r" % (H + "/elsewhere"))
+h_refused("the read check fails while the tree is pruned", "role_hook.check_path = lambda *a: (_ for _ in ()).throw(OSError('x'))")
+OCFG = H + "/roles_other.json"; shutil.copyfile(MPATH, H + "/other_manifest.json"); json.dump(h_roles(H + "/other_manifest.json"), open(OCFG, "w"))
+h_refused("modify_manifest is not the manifest classify uses", "pass", env=dict(HENV, SEP_ROLES=OCFG, STUB_MODE="pass"))
+p, built = h_damaged("os.remove(%r)" % MPATH, args=("ck-code", "compile"))
+case("H8: ck-code does not depend on ck-test's manifest", "yes", yn(p.returncode == 0 and built, p.stdout + p.stderr))
+
+# the folders of hidden packages are gone too, not only their files
+p, rec = h_run("ck-test", "compile"); dirs = rec["dirs"] if rec else []
+case("H8: no folder that held only hidden tests is left", "yes", yn(dirs and AG in dirs and not any(d in dirs for d in (TS + "/deep", TS + "/deep/only", TS + "/Agent", "app/src/test/kotlin")), dirs))
+
+# the WIRING in main(): a hidden workspace test must neither make a word "typed" nor make its stack frames visible
+def h_lists():
+    code = LISTS_DRIVER % {"runner": os.path.dirname(RUNNER), "sep": SEP, "deny": LISTS_DENY, "args": ["ck-test", "test-all"]}
+    return sh(sys.executable, "-I", "-c", code, env=dict(HENV, STUB_MODE="fail", STUB_EXTRA="1")).stdout
+wfile(HW, TS + "/T.kt", "class hiddenStep03\n"); out = h_lists()      # a word the lists redact unless the agent typed it
+case("H8: main(): a word only a hidden workspace test holds is still redacted", "yes", yn("BUILD FAILED" in out and "T.kt:51" in out and "hiddenStep03" not in out, out))
+case("H8: main(): a hidden workspace file does not make its stack frames visible", "yes", yn("TESTS: run 2" in out and "at T.kt:42" not in out, out))
+os.remove(HW + "/" + TS + "/T.kt"); wfile(HW, AG + "/T.kt", "class hiddenStep03\n"); out = h_lists()
+case("H8: control: the agent's own file does count as typed and keeps its frames", "yes", yn("hiddenStep03" in out and "at T.kt:42" in out, out))
+os.remove(HW + "/" + AG + "/T.kt")
+
+# a revision with NO test source: nothing makes check_path open the manifest, so only the up-front check can refuse
+sh("git", "rm", "-q", "-r", "app/src/test", cwd=HREPO); wfile(HREPO, RESOURCES[0], "x\n")
+sh("git", "add", "-A", cwd=HREPO); sh("git", "commit", "-qm", "no test sources", cwd=HREPO); NREV = sh("git", "rev-parse", "HEAD", cwd=HREPO).stdout.strip()
+bp = sh(sys.executable, SEP + "/sb_ws.py", "build", "ck-test", "--rev", NREV, "--force", "--discard-uncollected", env=HENV)
+case("H8: workspace built from a revision without test sources", "0", str(bp.returncode) if bp.returncode == 0 else bp.stderr[-300:])
+MTEXT = open(MPATH).read()
+p, rec = h_run("ck-test", "compile")
+case("H8: control: that revision builds with a good manifest", "yes", yn(p.returncode == 0 and rec, p.stdout + p.stderr))
+h_refused("no test source and the modify manifest is not an object", "open(%r, 'w').write('[]')" % MPATH)
 
 print("TOTAL passed %d / %d" % (sum(res), len(res))); shutil.rmtree(TMP, ignore_errors=True); sys.exit(0 if all(res) else 1)

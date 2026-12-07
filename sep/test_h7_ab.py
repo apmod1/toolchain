@@ -35,7 +35,7 @@ w(TMP, "stub.py", """#!/usr/bin/env python3
 import sys, os, json
 role, cmd, cls, scratch, M = sys.argv[1:6]
 seen = {}
-for a, _, fs in os.walk(os.path.join(scratch, "app/src/test")):
+for a, _, fs in os.walk(os.path.join(scratch, "app/src")):
     for f in fs: seen[os.path.relpath(os.path.join(a, f), scratch)] = open(os.path.join(a, f)).read()
 json.dump(seen, open(os.environ["STUB_RECORD"], "w"))
 open(os.path.join(M, "compile-" + os.path.basename(scratch) + ".log"), "w").write("BUILD SUCCESSFUL in 1s\\n")
@@ -114,7 +114,8 @@ case("collector: identical rejections whether or not the target existed", A["col
 case("collector: no unauthorised write is accepted in either world", not any(x in o["collect"][2] for o in (A, B) for x in ONLY_A), (A["collect"][2], B["collect"][2]))
 case("collector: the patch carries no unauthorised write", "OverwrittenByAgent" not in A["patch"] + B["patch"], "found")
 case("runner: identical output in both worlds", A["runner"] == B["runner"], (A["runner"], B["runner"]))
-case("runner: the build sees the original bytes of the existing files", bool(A["scratch"]) and all(A["scratch"].get(x) == "class Original\n" for x in ONLY_A), A["scratch"] and {x: A["scratch"].get(x) for x in ONLY_A})
+case("runner: no hidden, denied or support file is in the build tree (H8)", bool(A["scratch"]) and LISTED in A["scratch"] and MS + "/A.kt" in A["scratch"] and not any(x in A["scratch"] for x in ONLY_A), A["scratch"] and sorted(A["scratch"]))
+case("runner: both worlds build the same test tree (H8)", bool(A["scratch"]) and bool(B["scratch"]) and LISTED in A["scratch"] and LISTED in B["scratch"] and {k: v for k, v in A["scratch"].items() if k.startswith("app/src/test/")} == {k: v for k, v in B["scratch"].items() if k.startswith("app/src/test/")}, (A["scratch"] and sorted(A["scratch"]), B["scratch"] and sorted(B["scratch"])))
 case("runner: the build gets no unauthorised file in world B", B["scratch"] is not None and not any(x in B["scratch"] for x in ONLY_A), B["scratch"] and sorted(B["scratch"]))
 p = make_world("B", extra=(AGENT + "/Merged.kt",))
 case("build refuses a revision that already has files in the agent folder", p.returncode != 0 and "agent folder" in p.stderr, (p.returncode, p.stderr[-200:]))
