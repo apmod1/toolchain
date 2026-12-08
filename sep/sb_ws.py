@@ -17,7 +17,7 @@ collect: compares the workspace with a baseline rebuilt from git (not from the w
          `git apply --check` in the given worktree (never the main checkout or the -tests checkout). Exit 1 if anything
          was rejected.
 CipherKey only: GIT_DIR and the protected checkouts below are fixed for this project."""
-import sys, os, json, hashlib, subprocess, tarfile, io, tempfile, shutil, datetime, difflib, argparse
+import sys, os, json, hashlib, subprocess, tarfile, io, tempfile, shutil, datetime, difflib, argparse, stat
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/runner")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python3 -I (the production invocation) does not put the script folder on the path
 import redact
@@ -63,8 +63,19 @@ def sha(b):
     return hashlib.sha256(b).hexdigest()
 
 
+def read_regular(path):
+    """Bytes of a plain file, else None (link, FIFO, socket, device). Never blocks and never follows a link at the last step."""
+    try: fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError:
+        if stat.S_ISREG(os.lstat(path).st_mode): raise       # a plain file that cannot be opened stays an error
+        return None
+    if not stat.S_ISREG(os.fstat(fd).st_mode):             # before fdopen: it raises on a folder
+        os.close(fd); return None
+    with os.fdopen(fd, "rb") as fh: return fh.read()
+
+
 def walk(root):
-    """{relpath: sha256 or '<SYMLINK>'}; never follows links."""
+    """{relpath: sha256, '<SYMLINK>' or '<SPECIAL>'}; never follows links, never blocks on a FIFO."""
     out = {}
     for d, dirs, files in os.walk(root, followlinks=False):
         for name in list(dirs):
@@ -75,7 +86,10 @@ def walk(root):
         for name in files:
             p = os.path.join(d, name)
             rel = os.path.relpath(p, root)
-            out[rel] = "<SYMLINK>" if os.path.islink(p) else sha(open(p, "rb").read())
+            if os.path.islink(p): out[rel] = "<SYMLINK>"
+            else:
+                data = read_regular(p)
+                out[rel] = "<SPECIAL>" if data is None else sha(data)
     return out
 
 
@@ -278,9 +292,10 @@ def classify(role):
             elif cur[rel] == "<SYMLINK>": why = "symlink"
             elif not within(rel, wr): why = "outside the role's write roots"
             elif within(rel, dn) or within(rel, dw): why = "path is denied for this role"
-            else:
-                data = open(os.path.join(ws, rel), "rb").read()
-                if len(data) > MAX_BYTES: why = "larger than 1 MiB"
+            else:   # after every check on the path, so a refusal by path reads the same whatever is there
+                data = None if cur[rel] == "<SPECIAL>" else read_regular(os.path.join(ws, rel))
+                if data is None: why = "not a regular file"
+                elif len(data) > MAX_BYTES: why = "larger than 1 MiB"
                 elif b"\0" in data: why = "binary (NUL byte)"
                 else:
                     try: data.decode("utf-8")

@@ -110,5 +110,16 @@ def t13():
     case("13 only the first %d diagnostics are cleaned" % ck.MAX_DIAG_SHOWN, "yes", "yes" if calls == list(range(1, ck.MAX_DIAG_SHOWN + 1)) else "no: %d calls, last %r" % (len(calls), calls[-1:]))
 guarded("13", t13)
 
+# a FIFO among the test files must not block the reading of typed names (own process, bounded, so a hang is a failed case)
+def t_fifo():
+    import subprocess
+    ws = os.path.join(TMP, "fifo_ws"); os.makedirs(ws + "/" + TS)
+    open(ws + "/" + TS + "/Real.kt", "w").write("val typedBesideThePipe = 1\n"); os.mkfifo(ws + "/" + TS + "/Pipe.kt")
+    code = "import sys; sys.path[:0] = [%r, %r]; import ck_run; print(sorted(ck_run.typed_tokens(%r)))" % (SEP + "/runner", SEP, ws)
+    try: got = subprocess.run([sys.executable, "-I", "-B", "-c", code], capture_output=True, text=True, timeout=20).stdout.strip()
+    except subprocess.TimeoutExpired: got = "HANG"
+    case("14 a FIFO among the test files is skipped, the other names are read", "['typedBesideThePipe', 'val']", got)
+guarded("fifo", t_fifo)
+
 shutil.rmtree(TMP, ignore_errors=True)
 print("TOTAL passed %d / %d" % (sum(res), len(res))); sys.exit(0 if all(res) and res else 1)

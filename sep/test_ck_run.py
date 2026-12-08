@@ -131,7 +131,7 @@ for args, name in ((["ck-test", "test", "A.B"], "class with a dot"), (["ck-test"
     case("refused: %s" % name, "2", str(run(*args).returncode))
 
 # --- ck-test: the agent's change is overlaid, rejected changes are not
-wfile(WS + "/ck-test", TS + "/T.kt", "// agent edit\nclass T\n"); wfile(WS + "/ck-test", TS + "/New.kt", "class New\n")
+wfile(WS + "/ck-test", TS + "/T.kt", "// agent edit\nclass T { fun breaks() {} }\n"); wfile(WS + "/ck-test", TS + "/New.kt", "class New\n")
 open(WS + "/ck-test/app/build.gradle.kts", "a").write("// tamper\n"); open(WS + "/ck-test/" + TS + "/CipherKeyImeServiceTest.kt", "a").write("// tamper\n")
 p = run("ck-test", "test", "T"); rec = json.load(open(TMP + "/record.json")); out = p.stdout
 case("ck-test: build failed -> exit 1", "1", str(p.returncode))
@@ -333,6 +333,7 @@ HEAD3 = sh("git", "rev-parse", "HEAD", cwd=REPO).stdout.strip()
 case("real lists: the manifest revision is not the repository HEAD", "yes", "yes" if REV2 != HEAD3 else "no")
 bp = tool("build", "ck-test", "--rev", REV2, "--force", "--discard-uncollected")
 case("real lists: ck-test workspace rebuilt at the enlarged revision", "0", str(bp.returncode) if bp.returncode == 0 else "%d: %s" % (bp.returncode, (bp.stdout + bp.stderr)[-400:]))
+wfile(WS + "/ck-test", TS + "/T.kt", "class T { fun breaks() {} }\n")   # H10: a shown test name must be declared in a readable file
 def run_real(*a):
     return sh(sys.executable, "-I", RUNNER, *a, env=dict(ENV0, STUB_MODE="fail", STUB_EXTRA="1"))
 p = run_real("ck-test", "compile"); o = p.stdout
@@ -474,7 +475,7 @@ HENV = dict(ENV0, SEP_ROLES=HCFG, SEP_GIT_DIR=HREPO + "/.git", SEP_MANIFESTS=HMA
 for a in (["ck-test", "--modify", LISTED, "--modify", LISTED2, "--modify", DENIED], ["ck-code"], ["ck-mutant"]):
     bp = sh(sys.executable, SEP + "/sb_ws.py", "build", *a, "--rev", HREV, env=HENV)
     case("H8: workspace built: %s" % a[0], "0", str(bp.returncode) if bp.returncode == 0 else "%d: %s" % (bp.returncode, bp.stderr[-300:]))
-wfile(HW, LISTED, "// agent edit of a listed test\n"); wfile(HW, MINE, "// agent's own test\n")
+wfile(HW, LISTED, "// agent edit of a listed test\n"); wfile(HW, MINE, "// agent's own test\nfun revealingMethodName() {}\n")   # H10: declared here only, never in a hidden file
 
 def h_run(*a, env=None):
     if os.path.exists(TMP + "/record.json"): os.remove(TMP + "/record.json")

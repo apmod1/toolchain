@@ -543,4 +543,35 @@ acc, rej, p, c = h7("--modify", TS + "/T.kt")
 case("H7: a test the owner listed for modification is accepted", "yes", "yes" if TS + "/T.kt" in acc else "no: acc=%s rej=%s %s" % (acc, rej, p.stderr[-200:]))
 json.dump(roles(WS), open(CFG, "w"))
 
+# ---- special files: a FIFO or socket must never block the walk; it is rejected like any other bad entry
+FD = TMP + "/fifo"; FW = FD + "/ws"; FT = FW + "/ck-test"; AG = TS + "/agent"; os.makedirs(FD)
+froles = roles(FW)
+froles["roles"]["ck-test"].update(hidden_reads=[FT + "/app/src/test"], new_file_roots=[FT + "/" + AG], modify_manifest=FD + "/manifests/ck-test.json")
+json.dump(froles, open(FD + "/roles.json", "w"))
+FENV = dict(ENV, SEP_ROLES=FD + "/roles.json", SEP_MANIFESTS=FD + "/manifests", SEP_COLLECTED=FD + "/collected")
+def ftool(*args):
+    try: return subprocess.run((sys.executable, TOOL) + args, capture_output=True, text=True, env=FENV, timeout=20)
+    except subprocess.TimeoutExpired: return subprocess.CompletedProcess(args, "HANG", "", "")
+case("special: build", "0", str(ftool("build", "ck-test", "--rev", REV, "--modify", TS + "/T.kt").returncode))
+os.makedirs(FT + "/" + AG)
+os.remove(FT + "/" + TS + "/T.kt"); os.mkfifo(FT + "/" + TS + "/T.kt")                  # a listed file replaced by a FIFO
+os.mkfifo(FT + "/" + AG + "/Pipe.kt"); os.mkfifo(FT + "/stray.pipe"); os.mkfifo(FT + "/" + TS + "/HiddenPipe.kt")
+wfile(FT, TS + "/HiddenPlain.kt"); wfile(FT, AG + "/Good.kt")
+import socket
+here = os.getcwd(); os.chdir(FT + "/" + AG); sk = socket.socket(socket.AF_UNIX); sk.bind("Sock.kt"); os.chdir(here)   # relative: the path limit
+p = ftool("status", "ck-test"); out = p.stdout.split("\n")
+def why(rel): return next((l.split("(", 1)[1][:-1] for l in out if l.startswith("  REJECT") and l.split()[2] == rel), "no REJECT line")
+case("special: status finishes", "0", str(p.returncode))
+case("special: a FIFO in the agent folder is rejected", "not a regular file", why(AG + "/Pipe.kt"))
+case("special: a FIFO replacing a listed file is rejected", "not a regular file", why(TS + "/T.kt"))
+case("special: a socket is rejected", "not a regular file", why(AG + "/Sock.kt"))
+case("special: a FIFO at a hidden path reads like any hidden path", "not available to this role", why(TS + "/HiddenPipe.kt"))
+case("special: ... the same words as for a plain file there", why(TS + "/HiddenPlain.kt"), why(TS + "/HiddenPipe.kt"))
+case("special: outside the write roots the path answers first", "outside the role's write roots", why("stray.pipe"))
+case("special: the plain file beside them is accepted", "yes", "yes" if any(l.startswith("  ACCEPT") and l.endswith(AG + "/Good.kt") for l in out) else "no")
+case("special: collect finishes and reports the rejections", "1", str(ftool("collect", "ck-test").returncode))
+case("special: --force refuses unknown special files without blocking", "2", str(ftool("build", "ck-test", "--rev", REV, "--force").returncode))
+case("special: --force --discard-uncollected rebuilds", "0", str(ftool("build", "ck-test", "--rev", REV, "--force", "--discard-uncollected").returncode))
+sk.close()
+
 print("TOTAL passed %d / %d" % (sum(res), len(res))); shutil.rmtree(TMP, ignore_errors=True); sys.exit(0 if all(res) else 1)
