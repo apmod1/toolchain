@@ -1,7 +1,8 @@
-# Frozen inputs of the H10 mutation run, checked by the first job before any suite.
+# Frozen inputs of the H10b run, checked by the first job before any suite.
 184127d7f94e65905da6f80bb4fe5eb7ca2dcb23806363a0e4c0264f83d8672a  scripts/ci/mutation/MUTANTS.json
-05145cbe5fcc9807946939953d5cef2dc49c1ee87703caa6d7771799cc0afe61  scripts/ci/mutation/h10_ci.py
-blob sep c6523a3937b4779351a70c606c395c00eb6a77fbe295d2b29dcb28573617a4c3
+ec0dd80906750e1d366a069da8bacda10dd9f6147c697959505b2e55aaf8c863  scripts/ci/mutation/h10_ci.py
+ecc6a9eb6f317f201a04dedb5d39a923bb42c3a5b8b0b30a4eb332e643e5c8b8  scripts/ci/mutation/ids-h10b.txt
+blob sep ebe59e5eb8fe4c612667e37918a4b49571f6c3f253cc4be01197ea7e3a6ac66c
 blob sep/runner/ck_run.py 6d5a991142d2a8b89d899cecd07f2afc81a931d5e9c9d6f56b90308dcf29c3d3
 blob sep/sb_ws.py b8a1817297dca0a55486261d1fa8e2614869cf1562404754ffdd9a361a805ff9
 blob sep/runner/redact.py 36b30445d58e63c155a8609e7645b226313ad2b8696524847195ceaa7d88b064
