@@ -4,7 +4,8 @@ name: Mutation H10
 # branch `ci/mutation-h10`, which is never merged. Job `verify` checks the frozen files first. Job `baseline` runs the targeted suites
 # and then the full suite, twice, and must be green. Then 10 shards apply their mutants one at a time (scripts/ci/mutation/h10_ci.py) and
 # upload their raw results. The verdicts are made afterwards with `h10_ci.py summarize` on the downloaded artifacts (no
-# download-artifact step is used). No secrets, no write access, no pull requests.
+# download-artifact step is used). No write access, no pull requests. One secret: CK_READ_TOKEN, a fine-grained token with read-only
+# contents access to apmod1/CipherKey1, used by one checkout in the jobs that run suites (test_frames reads that revision's file names).
 on:
   push:
     branches: [ "ci/mutation-h10" ]
@@ -67,6 +68,18 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check out the app revision, read only
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: apmod1/CipherKey1
+          ref: 747ed8f8357431e645f80166f4da08d3f7336568
+          token: ${{ secrets.CK_READ_TOKEN }}
+          persist-credentials: false
+          path: ck-app
+
+      - name: Move the app checkout out of the workspace (the driver requires a clean tree)
+        run: mv "$GITHUB_WORKSPACE/ck-app" "$RUNNER_TEMP/ck-app"
+
       - name: Place the checkout where the suites expect it
         run: |
           ln -s "$GITHUB_WORKSPACE" "$HOME/toolchain"
@@ -83,12 +96,14 @@ jobs:
       - name: Baseline run 1 (targeted suites, then the full suite; must be green)
         timeout-minutes: 70
         env:
+          SEP_GIT_DIR: ${{ runner.temp }}/ck-app/.git
           CK_RESULTS: ${{ github.workspace }}/mutant-results/baseline-1
         run: python3 scripts/ci/mutation/h10_ci.py baseline
 
       - name: Baseline run 2 (must be green again)
         timeout-minutes: 70
         env:
+          SEP_GIT_DIR: ${{ runner.temp }}/ck-app/.git
           CK_RESULTS: ${{ github.workspace }}/mutant-results/baseline-2
         run: python3 scripts/ci/mutation/h10_ci.py baseline
 
@@ -117,6 +132,18 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check out the app revision, read only
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: apmod1/CipherKey1
+          ref: 747ed8f8357431e645f80166f4da08d3f7336568
+          token: ${{ secrets.CK_READ_TOKEN }}
+          persist-credentials: false
+          path: ck-app
+
+      - name: Move the app checkout out of the workspace (the driver requires a clean tree)
+        run: mv "$GITHUB_WORKSPACE/ck-app" "$RUNNER_TEMP/ck-app"
+
       - name: Place the checkout where the suites expect it
         run: |
           ln -s "$GITHUB_WORKSPACE" "$HOME/toolchain"
@@ -128,6 +155,7 @@ jobs:
       - name: Run shard ${{ matrix.shard }} of 10
         timeout-minutes: 300
         env:
+          SEP_GIT_DIR: ${{ runner.temp }}/ck-app/.git
           CK_RESULTS: ${{ github.workspace }}/mutant-results/shard-${{ matrix.shard }}
         run: python3 scripts/ci/mutation/h10_ci.py shard ${{ matrix.shard }} 10
 
