@@ -1,0 +1,7 @@
+M04_lone_dollar_allows_empty
+M05_backticks_pair_across_lines
+M06_unopenable_source_stops_scan
+M14_message_cleaned_with_controls
+M21_flat_diagnostics_for_compile
+M22_trace_keeps_raw_message
+M23_trace_splitlines

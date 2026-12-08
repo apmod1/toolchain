@@ -1,14 +1,14 @@
-name: Mutation H10
+name: Mutation H10b
 
 # One-off mutation run of the toolchain runner (H10), ported from the round-4b workflow of CipherKey1. It runs only on the throw-away
-# branch `ci/mutation-h10`, which is never merged. Job `verify` checks the frozen files first. Job `baseline` runs the targeted suites
-# and then the full suite, twice, and must be green. Then 10 shards apply their mutants one at a time (scripts/ci/mutation/h10_ci.py) and
+# branch `ci/mutation-h10b`, which is never merged. Job `verify` checks the frozen files first. Job `baseline` runs the targeted suites
+# and then the full suite, twice, and must be green. Then 7 shards apply the 7 survivors of round 1 (scripts/ci/mutation/ids-h10b.txt), after new tests were added, one at a time (scripts/ci/mutation/h10_ci.py) and
 # upload their raw results. The verdicts are made afterwards with `h10_ci.py summarize` on the downloaded artifacts (no
 # download-artifact step is used). No write access, no pull requests. One secret: CK_READ_TOKEN, a fine-grained token with read-only
 # contents access to apmod1/CipherKey1, used by one checkout in the jobs that run suites (test_frames reads that revision's file names).
 on:
   push:
-    branches: [ "ci/mutation-h10" ]
+    branches: [ "ci/mutation-h10b" ]
   workflow_dispatch:
 
 concurrency:
@@ -68,6 +68,16 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check out the code as it was before H10 (compared by test_h10_deep, never mutated)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: 89e7887cc658b6200eb5e3fd821a16284d00a3d219dade0b6413c0cb8cf70338
+          persist-credentials: false
+          path: pre-h10
+
+      - name: Move it out of the workspace
+        run: mv "$GITHUB_WORKSPACE/pre-h10" "$RUNNER_TEMP/pre-h10"
+
       - name: Check out the app revision, read only
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -91,12 +101,13 @@ jobs:
       - name: Show the tested commit and the plan
         run: |
           git log --oneline -3
-          python3 scripts/ci/mutation/h10_ci.py plan 10
+          python3 scripts/ci/mutation/h10_ci.py plan 7
 
       - name: Baseline run 1 (targeted suites, then the full suite; must be green)
         timeout-minutes: 70
         env:
           SEP_GIT_DIR: ${{ runner.temp }}/ck-app/.git
+          SEP_BASELINE: ${{ runner.temp }}/pre-h10/sep
           CK_RESULTS: ${{ github.workspace }}/mutant-results/baseline-1
         run: python3 scripts/ci/mutation/h10_ci.py baseline
 
@@ -104,6 +115,7 @@ jobs:
         timeout-minutes: 70
         env:
           SEP_GIT_DIR: ${{ runner.temp }}/ck-app/.git
+          SEP_BASELINE: ${{ runner.temp }}/pre-h10/sep
           CK_RESULTS: ${{ github.workspace }}/mutant-results/baseline-2
         run: python3 scripts/ci/mutation/h10_ci.py baseline
 
@@ -124,13 +136,23 @@ jobs:
       contents: read
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 7
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        shard: [0, 1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+
+      - name: Check out the code as it was before H10 (compared by test_h10_deep, never mutated)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: 89e7887cc658b6200eb5e3fd821a16284d00a3d219dade0b6413c0cb8cf70338
+          persist-credentials: false
+          path: pre-h10
+
+      - name: Move it out of the workspace
+        run: mv "$GITHUB_WORKSPACE/pre-h10" "$RUNNER_TEMP/pre-h10"
 
       - name: Check out the app revision, read only
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -152,12 +174,13 @@ jobs:
       - name: Remove Python bytecode cache
         run: find . -path ./.git -prune -o \( -name '__pycache__' -o -name '*.pyc' \) -exec rm -rf {} + || true
 
-      - name: Run shard ${{ matrix.shard }} of 10
+      - name: Run shard ${{ matrix.shard }} of 7
         timeout-minutes: 300
         env:
           SEP_GIT_DIR: ${{ runner.temp }}/ck-app/.git
+          SEP_BASELINE: ${{ runner.temp }}/pre-h10/sep
           CK_RESULTS: ${{ github.workspace }}/mutant-results/shard-${{ matrix.shard }}
-        run: python3 scripts/ci/mutation/h10_ci.py shard ${{ matrix.shard }} 10
+        run: python3 scripts/ci/mutation/h10_ci.py shard ${{ matrix.shard }} 7
 
       - name: Upload shard results
         if: always()

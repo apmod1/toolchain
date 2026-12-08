@@ -31,8 +31,8 @@ assert all(re.fullmatch(r"sep/(runner/)?[a-z_0-9]+\.py", f) and not os.path.base
 PATHS = dict((f, os.path.join(ROOT, f)) for f in FILES)
 
 # Tests added in this round. A kill that includes one of them is group 1.
-NEW_CLASSES = ["test_h10_blind", "test_ck_names"]
-CLASSES_A = NEW_CLASSES + ["test_frames", "test_ck_diag", "test_sb_ws", "test_ck_run"]
+NEW_CLASSES = ["test_h10_deep"]
+CLASSES_A = NEW_CLASSES + ["test_h10_blind", "test_ck_names", "test_frames", "test_ck_diag", "test_sb_ws", "test_ck_run"]
 FULL = CLASSES_A + ["test_h7_ab", "test_h8_blind", "test_redact", "test_handoff", "test_sandbox", "test_spec_gate", "test_repo_hygiene"]
 TARGETED = {"A": CLASSES_A}
 PARTS = "A"
@@ -45,7 +45,10 @@ FLAKY = {m["id"] for m in RAW if m["expected_effect"].startswith("Timing-depende
 EST_TARGETED, EST_FULL, SURVIVE_SHARE, EST_HANG = 6.0, 10.0, 0.5, 10.0
 
 MUT_ALL = [(m["id"], "A", m["description"], [(e["file"], e["old"], e["new"]) for e in m["edits"]]) for m in RAW]
-MUT = MUT_ALL
+IDS_FILE = os.path.join(HERE, "ids-h10b.txt")            # round 2: only the survivors of round 1 (as round 3b did)
+WANTED = [x for x in open(IDS_FILE).read().split() if x] if os.path.exists(IDS_FILE) else [m[0] for m in MUT_ALL]
+assert set(WANTED) <= {m[0] for m in MUT_ALL}, "unknown id in the id file"
+MUT = [m for m in MUT_ALL if m[0] in WANTED]
 BY_ID = dict((m[0], m) for m in MUT)
 IDS = [m[0] for m in MUT]
 assert len(BY_ID) == len(MUT), "duplicate mutant ids"
