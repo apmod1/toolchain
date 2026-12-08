@@ -258,7 +258,7 @@ def typed_tokens(ws, rule=None):
     toks = set()
     for p in visible_tests(ws, rule):
         if p.endswith((".kt", ".java")):
-            try: toks |= set(redact.IDENT.findall(open(p, errors="replace").read()))
+            try: toks |= set(redact.IDENT.findall((sb_ws.read_regular(p) or b"").decode("utf-8", "replace")))
             except OSError: pass
     return toks
 
