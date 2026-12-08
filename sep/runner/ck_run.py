@@ -18,7 +18,8 @@ mutated; the workspace is only read.
 What the agent sees (ck-test): compile diagnostics from test files only (private-member messages masked, every other message redacted with the
 same lists as test results and withheld when the lists cannot be built),
 per test pass/fail with the assertion message and only stack frames from test files, counts. Never stdout/stderr, never a path,
-line or name from a non-test file. For ck-code: diagnostics of production files (the code agent works on them), nothing about tests."""
+line or name from a non-test file. A failing test's class and test name are shown only when the role can read them in a test
+source (H10); a test report has no line-breaking character, control character or tab inside a line. For ck-code: diagnostics of production files (the code agent works on them), nothing about tests."""
 import sys, os, re, json, subprocess, shutil, datetime, tempfile, glob, fcntl, time, xml.etree.ElementTree as ET
 
 SEP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -47,6 +48,20 @@ TEST_SOURCE_EXT = (".kt", ".java", ".kts")          # compiled sources; every ot
 CLASS_RE = re.compile(r"[A-Za-z0-9]{1,80}")
 DIAG_RE = re.compile(r"^([ew]): (?:file://)?(/\S+?\.kt):(\d+):(\d+)\s+(.*)$")
 PRIVATE_RE = re.compile(r"(?i)cannot access '[^']*'.*|.*\bit is (private|protected|internal)\b.*|.*invisible member.*")
+# H10: the ck-test report of test and test-all
+WITHHELD_NAME = "\u2039withheld\u203a"                 # ‹withheld›
+WITHHELD_SUFFIX = "[\u2039withheld\u203a]"             # [‹withheld›]
+UNREADABLE_RESULTS = "RESULTS UNREADABLE (this run does not count)"
+FIXED_NAMES = ("initializationError", "classMethod")   # JUnit/Gradle names for failures outside a test method
+MAX_NAME = 200
+INDEX_SUFFIX_RE = re.compile(r"\[[0-9]{1,10}\]")
+WORD_RE = re.compile(r"[A-Za-z0-9_$]+")
+# the two shapes of a trace line that reach the report; anything else in a trace (message continuation lines) is ignored
+# a frame (the whole stripped line): any method text (backtick names have spaces and parentheses), then a source location
+FRAME_RE = re.compile(r"at .+\((?:[^()]*:\d+|[^()]*\.(?:kt|java)|Native Method|Unknown Source|<generated>)\)")
+CAUSE_RE = re.compile(r"Caused by: [A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)+(?:: |$)")   # from column 0
+# control and line-breaking characters, tab, and lone surrogates (an undecodable byte of a file name)
+CONTROL_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029\ud800-\udfff]")
 
 
 def usage():
@@ -281,17 +296,25 @@ def make_cleaner(guard, ws, ref, rule=None):
     return clean
 
 
-def filter_diagnostics(log, scratch, role, clean=None):
+def one_line(text):
+    return CONTROL_RE.sub(" ", text)
+
+
+def filter_diagnostics(log, scratch, role, clean=None, flat=False):
     """Returns (kept lines, number omitted). ck-test keeps test-file diagnostics only; ck-code keeps production diagnostics.
     For ck-test every message goes through clean(); with no cleaner it is withheld (fail closed). ck-code and ck-mutant work
-    on the production source, so the test agent's deny list does not apply to them and their messages are unchanged."""
+    on the production source, so the test agent's deny list does not apply to them and their messages are unchanged.
+    flat (H10, test reports): only a line feed ends a log line, and control characters become spaces before cleaning."""
     kept, omitted = [], 0
     if not os.path.exists(log): return kept, omitted
     root = os.path.realpath(scratch)
-    for line in open(log, errors="replace"):
-        m = DIAG_RE.match(line.rstrip("\n"))
+    for line in open(log, errors="replace", newline="\n" if flat else None):
+        line = line.rstrip("\n")
+        if flat and line.endswith("\r"): line = line[:-1]
+        m = DIAG_RE.match(line)
         if not m: continue
         lvl, path, ln, col, msg = m.groups()
+        if flat: msg = one_line(msg)
         rel = os.path.relpath(os.path.realpath(path), root) if os.path.realpath(path).startswith(root + os.sep) else None
         is_test = rel is not None and rel.startswith("app/src/test/")
         if rel is None or (role == "ck-test" and not is_test) or (role in ("ck-code", "ck-mutant") and is_test):
@@ -314,22 +337,70 @@ def production_basenames(rev):
     return {os.path.basename(p) for p in out.splitlines() if p}
 
 
+def allowed_names(ws, rule):
+    """H10: the names a test report may print: words and backtick names of the test sources the role may read (the same check as
+    visible_tests), plus the fixed JUnit names. A word that starts with a digit gives nothing. Backticks pair from left to right, so
+    the text between two backtick names does not count. Without a rule nothing was typed as far as this function knows."""
+    found = set(FIXED_NAMES)
+    if rule is None: return found
+    for p in visible_tests(ws, rule):
+        if not p.lower().endswith(TEST_SOURCE_EXT): continue
+        try: text = (sb_ws.read_regular(p) or b"").decode("utf-8", "replace")      # b"": a FIFO or other special file
+        except OSError: continue
+        for word in WORD_RE.findall(text):
+            word = word.lstrip("$")
+            if word and not word[0].isdigit(): found.add(word)
+        for line in re.split(r"[\r\n]", text):
+            found.update(s for s in line.split("`")[1:-1:2] if s)
+    return found
+
+
+def name_ok(name, allowed):
+    """Judged on the text as the result file has it: a name with a control character or tab is never shown."""
+    return len(name) <= MAX_NAME and name in allowed and not CONTROL_RE.search(name)
+
+
+def shown_class(cls, allowed):
+    nested = "$" in cls and len(cls) <= MAX_NAME and all(name_ok(piece, allowed) for piece in cls.split("$"))
+    return cls if nested or name_ok(cls, allowed) else WITHHELD_NAME
+
+
+def shown_test(name, allowed):
+    """Head and suffix (from the first '[') are judged separately; only a plain parameter index survives as a suffix."""
+    head, bracket, rest = name.partition("[")
+    head = head if name_ok(head, allowed) else WITHHELD_NAME
+    if not bracket: return head
+    return head + (bracket + rest if INDEX_SUFFIX_RE.fullmatch(bracket + rest) else WITHHELD_SUFFIX)
+
+
+class UnreadableResults(Exception):
+    pass
+
+
+def parse_results(resdir):
+    """All result files or none. The parser's own words (path, line, column) go nowhere."""
+    try: return [ET.parse(f).getroot() for f in sorted(glob.glob(os.path.join(resdir, "TEST-*.xml")))]
+    except Exception: raise UnreadableResults() from None
+
+
 def filter_results(resdir, ws, guard, ref, prod_names, rule=None):
     """guard = (allow, allow_fqn, deny, work) for the exact revision, or None when the lists could not be built: then no
-    message or cause text is shown at all. Frames are kept only for test files (unchanged)."""
+    message or cause text is shown at all. Frames are kept only for test files (unchanged). Names: see allowed_names (H10);
+    they depend on neither guard nor deny list. Raises UnreadableResults when any result file is not XML."""
     names = test_basenames(ws, rule) - prod_names; lines, run, failed, skipped, dropped = [], 0, 0, 0, 0
-    for f in sorted(glob.glob(os.path.join(resdir, "TEST-*.xml"))):
-        for tc in ET.parse(f).getroot().iter("testcase"):
+    roots = parse_results(resdir)
+    allowed = allowed_names(ws, rule)
+    for root in roots:
+        for tc in root.iter("testcase"):
             run += 1
             fl = tc.find("failure"); er = tc.find("error"); sk = tc.find("skipped"); bad = fl if fl is not None else er
             if sk is not None: skipped += 1
             if bad is None: continue
             failed += 1
-            msg = (bad.get("message") or "").replace("\n", " ")
-            def clean_name(name):
-                if "[" not in name: return name
-                head, _, rest = name.partition("[")
-                return head + "[" + clean(rest.rstrip("]"))[:200] + "]"
+            raw = bad.get("message") or ""; msg = one_line(raw)
+            body = bad.text or ""
+            # the trace repeats the message: its line breaks must not start report lines either
+            if msg != raw and msg.strip(): body = body.replace(raw, msg, 1)
             def clean(text):
                 if guard is None: return "message withheld (redaction lists unavailable)"
                 allow, allow_fqn, deny, work = guard
@@ -337,15 +408,15 @@ def filter_results(resdir, ws, guard, ref, prod_names, rule=None):
                 if withheld or (out and redact.leak_hit(out, work)):
                     return "message withheld (ref %s#%d)" % (ref, failed)
                 return out
-            lines.append("FAIL %s > %s: %s" % (tc.get("classname", "").split(".")[-1], clean_name(tc.get("name") or ""), clean(msg)[:400]))
+            lines.append("FAIL %s > %s: %s" % (shown_class(tc.get("classname", "").split(".")[-1], allowed), shown_test(tc.get("name") or "", allowed), clean(msg)[:400]))
             causes = 0
-            for l in (bad.text or "").splitlines():
-                s = l.strip()
-                if s.startswith("at "):
+            for l in body.split("\n"):
+                flat = one_line(l).rstrip(); s = flat.lstrip()
+                if FRAME_RE.fullmatch(s):
                     m = re.match(r"at .*\(([^():]+\.(?:kt|java)):(\d+)\)", s)
                     if m and m.group(1) in names: lines.append("    at %s:%s" % (m.group(1), m.group(2)))
                     else: dropped += 1                  # a frame in any file the agent cannot see, or without file info
-                elif s.startswith("Caused by:") and causes < 3:
+                elif CAUSE_RE.match(flat) and causes < 3:
                     causes += 1; lines.append("    Caused by: " + clean(s[len("Caused by:"):].strip())[:300])
     return lines, run, failed, skipped, dropped
 
@@ -494,7 +565,8 @@ def main():
                 guard = None; guard_note = "  (redaction lists unavailable: %s; messages withheld)" % type(e).__name__
             cleaner = make_cleaner(guard, ws, runid, rule)
         log = blog if os.path.exists(blog) and cmd != "compile" else clog
-        diags, omitted = filter_diagnostics(log if os.path.exists(log) else clog, scratch, role, cleaner)
+        tests = role == "ck-test" and cmd != "compile"
+        diags, omitted = filter_diagnostics(log if os.path.exists(log) else clog, scratch, role, cleaner, flat=tests)
         out = ["RUNNER %s %s%s @ %s: applied %d accepted change(s) to a fresh copy of the revision; %d rejected change(s) ignored; %d deletion(s) ignored" % (
             role, cmd, " " + cls if cls else "", man["rev"][:12], len(acc), len(rej), len(dele))]
         out += ["  rejected: %s (%s)" % (r, w) for _, r, w in rej]
@@ -504,11 +576,17 @@ def main():
         out += ["  " + d for d in diags[:MAX_DIAG_SHOWN]]
         if guard_note: out.append(guard_note)
         if omitted: out.append("  (%d diagnostic(s) in files you cannot see were omitted)" % omitted)
-        if role == "ck-test" and cmd != "compile":
-            lines, run, failed, skipped, dropped = filter_results(os.path.join(rundir, "results"), ws, guard, runid, production_basenames(man["rev"]), rule)
-            out.append("TESTS: run %d, failed %d, skipped %d" % (run, failed, skipped))
+        if tests:
+            try:
+                lines, run, failed, skipped, dropped = filter_results(os.path.join(rundir, "results"), ws, guard, runid, production_basenames(man["rev"]), rule)
+                status = "TESTS: run %d, failed %d, skipped %d" % (run, failed, skipped)
+            except UnreadableResults:
+                lines, dropped, status = [], 0, UNREADABLE_RESULTS
+            del out[MAX_LINES + 39:]                      # H10: the caps never remove the status line
+            out.append(status)
             out += ["  " + l for l in lines[:MAX_LINES]]
             if dropped: out.append("  (%d stack frame(s) in files you cannot see were omitted)" % dropped)
+            out = [one_line(l) for l in out]              # H10: rejected file names, diagnostics, result text
         print("\n".join(out[:MAX_LINES + 40]))
         json.dump({"run": runid, "role": role, "cmd": cmd, "class": cls, "rev": man["rev"], "exit": rc, "accepted": [a[1] for a in acc], "rejected": rej}, open(os.path.join(rundir, "record.json"), "w"), indent=1)
         sys.exit(0 if ok else 1)

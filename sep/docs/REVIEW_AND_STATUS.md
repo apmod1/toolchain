@@ -232,3 +232,118 @@ Letters are from the owner-facing review table. "Advisor #" is the advisor's num
   - "nested cause message over two lines ..." covers plain text and `at index 3` only; no real-looking forged line.
 
 **The other amendment items** (1 to 4, and the compile-report half of 5) correspond to departures or decisions the owner did accept, with two stretches by the coordinator: item 3 says "or another control character" where the list the owner accepted said tabs, and item 2 spells out frame endings and a no-joining rule that the owner was not shown in that detail.
+
+## Appendix B: H10, what is missing (verbatim report of the Plan agent that fact-checked, 2026-12-08)
+
+## Fact check result
+
+Hashes, push state, file ownership and mutation arithmetic hold up. The problems are one wrongly attributed owner acceptance, an incomplete M22 explanation that probably hides a gap in the H10 code, and some stale or overstated lines. Nothing was changed.
+
+Short names below: HO = /home/vboxuser/SESSION_HANDOFF_AGENT_BUILDING.md, RS = /home/vboxuser/toolchain/sep/docs/REVIEW_AND_STATUS.md, T = main transcript /home/vboxuser/.claude/projects/-home-vboxuser/2dfc6496-ef25-4d2d-9c09-600e6e24b2c6.jsonl (times are UTC).
+
+## 1. Errors and misleading claims
+
+| # | Claim | Verdict | Evidence |
+|---|---|---|---|
+| E1 | HO l.352, RS l.206: "Also accepted earlier: ... forged frame or cause lines cannot be told from real ones" | FALSE as a stated owner acceptance (inferred at best) | The coordinator said it at 12-08 01:50 ("I'll record it that way"). I found no owner message accepting it; "I accept the 5 specs" (04:05) answered a list without it. The round-2 writer's AMENDMENTS.md put it as item 5 under "Owner decisions that amend SPEC.md". The compile-report half is the owner's (01:45, "unless you disagree"). |
+| E2 | HO l.356, RS l.208: M22 survived because forged lines went untested; right for nested causes, "wrong for the top message, whose text the runner knows" | MISLEADING (incomplete) | See the M22 section. The runner does not always find that text in the trace. |
+| E3 | Same lines: M22 "would add report lines" | TRUE in part | `clone/sep/runner/ck_run.py` l.403-420. `Caused by` lines (max 3) and frames naming a readable test file add lines; other frame-shaped lines only raise the omitted count. From reading. |
+| E4 | HO l.160: "The H10 branch has more cases (`test_ck_run` 290, ...)" | FALSE for `test_ck_run` | 290 on main too (HO table; main run at 12-08 00:28). `test_sb_ws` 154 to 166 and `test_ck_diag` 14 to 15 did grow. |
+| E5 | "under the owner's 80% bar" (HO l.354, RS l.207) | MISLEADING (carried over) | Owner's words were "80-85%", at 12-07 19:59, about the earlier ckedit/size-cap mutants, with "stop if a really significant mutant survives". I found no restatement for H10. |
+| E6 | Departure (4): "tab or other control character" accepted | MISLEADING (minor) | The list shown at 04:01, before acceptance, said "Backtick names containing tabs get withheld". |
+| E7 | "Both rounds together: 26 of 30 killed (87%)" | Arithmetic TRUE; needs caveats | 23 (22+1) + 3. Runner and `sb_ws.py` identical between `7257e30` and `4f616e5`; round 2 only added `test_h10_deep`, so combining is defensible. But the 23 were not re-run, and the "new test" group means a different suite in each round. The round-2 writer was told to go deep on name collection and statements 2, 4, 6, 14, 15, the survivors' areas (the coordinator called this a "mild hint" in chat; the documents say only "blind"). |
+| E8 | "survived the full suite" / "full 1122 / 1545" | MISLEADING (minor) | `h10_ci.py` FULL omits `test_role_hook_offline`, `test_ck_edit`, `mutantrole`, sigsheet, leakcheck, lint cases. The four survivors are all in `ck_run.py`; I found no use of it by `mutantrole` (it uses `sb_ws`). |
+| E9 | HO l.356/RS l.208: M14 "significant" | UNVERIFIABLE | Rests on the mutant designer's reading; not reproduced. HO l.349 flags only M22 as from reading. |
+| E10 | HO l.9: CipherKey1 "not modified (one read-only object-format check)" | MISLEADING | Not modified as far as status shows (same branch, same four untracked files). But on 12-08 its `ci/*` branches were read as the CI template, and the H10 workflow checks out an app commit with a token. |
+| E11 | HO l.84: "Drafts written for H10, H11 and a CI mutant converter. Pushed." | MISLEADING | The drafts are in `~/ck-h10-draft`, `~/ck-h11-draft`, `~/ck-ci-conv-draft`, outside git. |
+| E12 | HO l.29, RS l.210: Claude Code "2.1.339 on 2026-12-08" | TRUE but incomplete | Installed 12-07 20:28 (`~/.local/share/claude/versions`). The coordinator session records only 2.1.337. |
+| E13 | RS l.132: "Review item tracker (last updated 2026-12-07)" | FALSE (stale) | Rows and notes carry 12-08 content. |
+| E14 | RS l.202: "Until pruning is applied, every ck-test build writes hidden classes there again" | FALSE now | H8 applied (`85a1c29`). HO l.344 was updated; RS was not. |
+| E15 | RS rows H8, H11 | Stale wording | H8 status still opens with "Open (from reading; not reproduced)" and ends "Closed". The H11 item text still says the tree holds hidden tests. RS l.200 "Owner decisions open: prune or not" is also stale. |
+| E16 | HO l.93 heading "(2026-12-05 to 12-07)" | Incomplete | 12-08 decisions sit only in section 10. |
+| E17 | HO l.103: "Changed hook-test expectations were approved by running the installs" | Inferred approval | The sentence itself shows it is not a stated one. |
+| E18 | HO l.158: suites "all green on the last run" | UNVERIFIABLE as one run | I found no single run of every listed suite on the current main. `test_ck_run` 290/290 with the uncommitted edit was seen (00:28). |
+
+### M22
+- Removing l.403 leaves the raw top message in the trace, so its line feeds start trace lines. That part is right.
+- `body.replace(raw, msg, 1)` does nothing when `raw` is not verbatim in the trace:
+  - **CR or CRLF in the message.** XML parsing keeps `\r` in the attribute (from `&#13;`) but normalises line ends in element text. I confirmed this with an in-memory ElementTree parse. Whether Gradle writes it that way is not checked.
+  - **The exception's trace text differs from the message attribute.** This occurs in real result files here: 5 of 134 failures do not contain the message verbatim. In the 3 I printed, the attribute starts `org.junit.internal.ArrayComparisonFailure:` and the body starts without it. All 134 messages were single-line, so no leak was observed. A multi-line `assertArrayEquals` label would presumably keep its line feeds (inferred).
+  - **A second copy of the message** (for example inside a cause) is not replaced.
+  - **`msg.strip()` empty**: skipped, harmless.
+- So the H10 code itself probably does not fully meet statement 15. This is more than a test gap. Not reproduced against the runner.
+
+## 2. Claims that checked out
+
+| Claim | Verdict | Evidence |
+|---|---|---|
+| toolchain main `89e7887`, in sync; `ci/mutation-h10` `7257e30`, `h10b` `4f616e5` on the remote | TRUE | `git ls-remote` |
+| Uncommitted: RS and `sep/test_ck_run.py`; `.claude` only `settings.json` (sonnet to opus) | TRUE | `git status`, `diff` |
+| `.claude` main `88a1f33`, pushed | TRUE against the local tracking ref only | remote not queried |
+| Repos private | UNVERIFIABLE | |
+| Fixture edit "owner-approved" | TRUE | Owner pasted the exact instruction, 12-08 00:28 |
+| H7/H8 "closed by the owner" | TRUE | 22:04: owner told the coordinator to do the remaining fix, then close both |
+| Five departures accepted | TRUE (see E6) | 04:05 |
+| ck-mutant no test names; drafts "look good"; ckedit for all four | TRUE | owner messages 12-07 05:12, 05:28, 18:31 |
+| H7 criterion "owner's wording" | TRUE in substance | 12-07 05:08 |
+| "Keep 15 to 30", four groups | TRUE | 12-07 04:24; the advisor stop was phrased by the owner as a want plus a question |
+| `roles.json`, `role_hook.py`, `ck_edit_server.py`, four agent files root-owned; wrapper root; agents equal `briefs/agents`; wrapper equals source | TRUE | `stat`, `cmp` |
+| Lint 0 problems; `omitClaudeMd`; no built-in Edit | TRUE | lint run; frontmatter. An `Edit` in one 18:49 tool listing was a table label in the ck-code report, not a tool call. |
+| ck-test brief installed then rolled back | TRUE | 03:02/03:03; installed file equals `ck-test.previous.md` |
+| Round 1: 22/1/0/7; round 2: 3 killed, 4 survived; ids as listed | TRUE | `results*/summary.md`; code identical across rounds |
+| Baselines 826/1122 and 1249/1545 | TRUE | `baseline.json` inside the uploaded CI zips, both passes |
+| Branch counts 290/166/15/85/266/423 | TRUE | round-2 baseline-full log |
+| "No timeout, invalid, flaky or missing" | TRUE | summaries |
+| Disk figures, 57 volumes, `nofail`, wrapper `ck-sandbox-run` not installed, ck-test 69 files (58 tests), ck-spec 58, modes in section 8 | TRUE | `df`, `stat`, `find`, `docker volume ls` |
+| No commit trailers | TRUE | `git log` since 12-07 |
+| `CK_READ_TOKEN` "fine-grained, read-only, 7 days", still set | UNVERIFIABLE | Coordinator's instructions; owner replied only that it was done |
+
+## 3. Omissions
+
+1. **First round-1 CI run failed** (INVALID_INFRA, `test_frames`), which is why the secret was added. HO l.378 mentions it only as a gotcha; the H10 section does not.
+2. **`85a1c29` was committed with `test_h8_blind.py` at 66/68** (the commit command's own output). Not pushed until after `ea7a5d6`; I infer the collision fix resolved it.
+3. **AMENDMENTS.md exists only on tmpfs** (`/tmp/claude-1000/s/962181342852/scratchpad/blind_h10b/`). HO's next step is "narrow the amendment"; a reboot loses it.
+4. **Raw CI artefacts exist only in `~/.claude/uploads/`**; `results*/` hold summaries.
+5. **HO section 8 root-owned list (l.270) omits `sep/ck_edit_server.py`.**
+6. **Probe leftovers:** three `~/.claude/projects/-tmp-claude-...-{e2e-clean,probe-clean,probe-proj}` folders and the headless live-check session transcripts of 12-07 18:42 to 18:49.
+7. **The H11 decisions file** in `~/ck-h11-draft/` (the `H11_*.md` one, with its "start here" section) is not named.
+8. **The mutant agent self-reported a rule slip** (used a script to rewrite effect descriptions), told in chat at 04:02; not in either document.
+9. **Memory notes** (`~/.claude/projects/`):
+   - No memory note mentions H10.
+   - `-home-vboxuser-CipherKey1/memory/agent-separation-draft.md`: the "Open:" line still lists the real Gradle acceptance run and the post-corruption re-run, both done.
+   - `mutation-runs-on-github-actions.md` describes "no secrets"; the H10 workflow uses `CK_READ_TOKEN`.
+   - `-home-vboxuser/memory/MEMORY.md` still says "main does not compile" (old project state).
+
+Checked and clean: no new files in `~/.claude/agents` (`sepprobe.md` dates from 12-01 and is listed). No GitHub token pattern in the transcripts, `history.jsonl`, paste cache, `~/ck-*` or `sep/`. The `rm -rf ~/ck-h10-ci` at 03:55 removed the coordinator's own folder from 03:52. No unexpected remote branches.
+
+## 4. Proposed exact corrections
+
+1. HO l.352 and RS l.206, replace the last sentence with: "Compile reports are not flattened (owner, 2026-12-08, accidental-leakage threat model). Coordinator's note, not an owner decision: forged frame or cause lines cannot be told from real ones. It was also passed to the round-2 test writer as an owner amendment; needs the owner's yes or no."
+2. After the M22 sentence (HO l.356, RS l.208) add: "From reading, not reproduced: the replacement on `ck_run.py` l.403 does nothing when the trace does not contain the message verbatim (CR line ends; exceptions whose trace text differs, such as ArrayComparisonFailure), and replaces only the first copy. This may be a code gap, not only a test gap. Only `Caused by` lines and readable-file frames add report lines; other frames change the omitted count."
+3. Replace "Both rounds together: 26 of 30 killed (87%)" with: "23 killed in round 1 (not re-run) plus 3 in round 2 with one added suite: 26 of 30. Runner code unchanged. The round-2 writer was steered to the areas of the survivors. 'Full suite' means the driver's list, not every suite."
+4. Replace "under the owner's 80% bar" with: "under the 80-85% bar the owner set on 2026-12-07 for the ckedit mutants, applied here by the coordinator".
+5. Departure (4): "a backtick name containing a tab (the code also withholds other control characters; the list shown at acceptance said tabs)".
+6. HO l.160: "The H10 branch has more cases: `test_sb_ws` 166 (main 154), `test_ck_diag` 15 (main 14), new `test_ck_names` 85, `test_h10_blind` 266, `test_h10_deep` 423; `test_ck_run` stays 290."
+7. HO l.9: "not modified; read-only reads (object format, `ci/*` branches as CI template); CI checks out one app commit with a read-only token."
+8. HO l.84: "... Drafts written outside the repo (not pushed)."
+9. HO l.29: add "(installed 2026-12-07 20:28 UTC; sessions started before that still run 2.1.337)".
+10. HO l.270: add `sep/ck_edit_server.py`.
+11. RS l.132: "(last updated 2026-12-08)". RS l.202: replace the "Until pruning..." clause with "Pruning (H8) is applied since." Mark l.200 as superseded, start the H8 status with "Closed", and drop "and hidden tests" from H11 or add "(before H8)".
+12. HO section 10: add that the first CI run failed, that AMENDMENTS.md is on tmpfs (owner may want it copied), and that raw artefacts are in `~/.claude/uploads/`.
+
+## 5. Not checked
+- No test, mutation, build, `verify_storage.py` or live role run; main-branch suite counts are mostly not re-verified (`test_ck_edit` 89, sigsheet, leakcheck, older mutation scores).
+- `.claude` remote, GitHub settings, secrets, repo visibility and Actions pages.
+- Claims about 12-04 to 12-06 (recovery, sandbox timings, disk latency, wrapper installs, owner build), beyond current file state.
+- sudoers contents, `/etc/cron.deny`, and the docs links and issue numbers.
+- Transcripts were searched by pattern, not read in full, so an owner remark could have been missed.
+- Individual CI shard logs; M04, M06 and M14 behaviour; whether any survivor is equivalent.
+
+To check these claims I read `~/.claude/history.jsonl` (token pattern only), the uploaded CI zips and the session scratchpad. Python ran with bytecode writing off; one in-memory XML parse and read-only parses of existing result files were used for M22.
+
+### Critical Files for Implementation
+- /home/vboxuser/SESSION_HANDOFF_AGENT_BUILDING.md
+- /home/vboxuser/toolchain/sep/docs/REVIEW_AND_STATUS.md
+- /home/vboxuser/ck-h10-ci/clone/sep/runner/ck_run.py
+- /tmp/claude-1000/s/962181342852/scratchpad/blind_h10b/AMENDMENTS.md
+

@@ -25,7 +25,7 @@ try:
     open(R2 + "/TEST-y.xml", "w").write('<testsuite name="com.example.T" tests="1" failures="1"><testcase name="t[Row(failedAttempts=3)]" classname="com.example.T"><failure message="boom">x</failure></testcase></testsuite>')
     guard = ({"x"}, set(), {"failedAttempts"}, T)
     out = "\n".join(ns["filter_results"](R2, T + "/ws", guard, "ref", prod)[0])
-    case("test name suffix with a private field name is redacted", "failedAttempts" not in out and "[Row(" in out)
+    case("test name suffix with a private field name is redacted", "failedAttempts" not in out and "[‹withheld›]" in out)
     # truncation happens after redaction: no fragment of a private name survives a cut
     R3 = T + "/res3"; os.makedirs(R3, exist_ok=True)
     msg = "a" * 396 + " sodiumFactory"
