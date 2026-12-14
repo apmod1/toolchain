@@ -185,14 +185,14 @@ Reproduce (scratch folder only; the program needs no privilege):
 
 ```
 S=<scratch>/ll ; mkdir -p $S/allow $S/deny $S/bin ; echo OK-ALLOWED > $S/allow/ok.txt ; echo SECRET-SRC > $S/deny/secret.txt
-# $S/scat.c: opens argv[1] read-only, prints "scat read ok: <content>" or the open error; $S/t.c: the probe below
-gcc -static -o $S/bin/scat $S/scat.c ; gcc -O1 -static -o $S/t $S/t.c ; $S/t $S
+cd ~/toolchain/sep/docs
+gcc -static -o $S/bin/scat landlock_probe_scat.c ; gcc -O1 -static -o $S/t landlock_probe_t.c ; $S/t $S     # prints rows 1 to 15 (row 15 child: exec fails with EACCES)
 ```
 
 `t.c`, in outline (all calls are raw `syscall(SYS_landlock_*)`, header `<linux/landlock.h>`): before restricting, open `deny/secret.txt` and the `deny` directory (rows 11 and 12);
 `landlock_create_ruleset` with `handled_access_fs = READ_FILE | READ_DIR`; `landlock_add_rule(PATH_BENEATH)` on an `O_PATH` fd of `allow/` with both rights;
 `prctl(PR_SET_NO_NEW_PRIVS, 1)`; `landlock_restrict_self`; then rows 1 to 15 above with `open`, `opendir`, `stat`, `link`, `rename`, `symlink`, `read`, `openat`, and a `fork` + `execl` of `bin/scat`
-on `deny/secret.txt`. The 2026-12-14 session transcript holds the full source; a production launcher test suite should start from these rows (tests first, owner rule).
+on `deny/secret.txt`. The full source is in `sep/docs/landlock_probe_t.c` and `sep/docs/landlock_probe_scat.c` (the helper), unchanged from the run, so the reproduce commands use them: `gcc -O1 -static -o $S/t sep/docs/landlock_probe_t.c ; gcc -static -o $S/bin/scat sep/docs/landlock_probe_scat.c`. A production launcher test suite should start from these rows (tests first, owner rule).
 
 ### 3.5 Open before anything is built
 
