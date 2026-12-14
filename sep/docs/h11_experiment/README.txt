@@ -11,3 +11,6 @@ inject.c                    seccomp injector: makes one syscall fail with a chos
 exp.init.assert.gradle.txt  init variant with an execution-time check (doFirst) that Test.executable is still the launcher.
 exp.init.launcher.gradle.txt  init variant that also sets javaLauncher explicitly to the real JDK (negative control for validateExecutableMatchesToolchain).
 run_checks.sh.txt           runs the two variants on ExampleRobolectricTest.
+
+Reproducibility (corrected after the fact check, 2026-12-14): these files reproduce the results only PARTLY. Not stored here: the recording wrapper (`fakejdk/bin/java.strace-wrapper`), the fake-JDK symlink recipe, the tree setup and the recording-run init script. The `*.gradle.txt` and `*.sh.txt` files must be renamed (drop `.txt`) before use;
+`run_checks.sh.txt` expects `exp.init.assert.gradle` and `exp.init.launcher.gradle` beside it, and the prototype `proto` built into `fakejdk/bin/java`. The recording-run evidence file does not itself say that the pid names 876719 and 876672 are hsperfdata file names (that note is in ../H11_DECISIONS.md 3.9).
