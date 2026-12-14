@@ -342,7 +342,7 @@ the throw-away branch, never merge):
 
 - `sep/ckrunner/ck-structured-failures.init.gradle`: a default test timeout, set as a CONVENTION (`testTask.timeout.convention(Duration.ofSeconds(n))`), so
   a timeout the project sets wins. Default `DEFAULT_TIMEOUT_SECONDS = 1200L` (chosen above the agent's suggested 60 to 120 s because the slow build disk once
-  needed 2200 s for a legitimate run; the owner has NOT confirmed the number). `-Dck.testTimeoutSeconds=N` changes it; 0, a bad value or more than 86400
+  needed 2200 s for a legitimate run; the owner CONFIRMED 1200 s on 2026-12-14). `-Dck.testTimeoutSeconds=N` changes it; 0, a bad value or more than 86400
   sets none.
 - `scripts/ci/structured/project/build.gradle`: the project's own timeouts are skipped when `-PckNoTimeouts` is given, so the init default is the only one.
 - `scripts/ci/structured/cycle_probe.sh` (new, usage `cycle_probe.sh <repo-root> <gradle-launcher> <out-dir> <work-dir> [limit-seconds, default 30]`): runs only
@@ -369,8 +369,9 @@ boxed-agent runs stop then until `claude auth login` or `claude setup-token`.
 
 ### 7. Open decisions for the owner after this session
 
-1. Push `main` (`6e5df1d` and the docs commit) to origin? 2. Push `ci/structured-h12` (`1d9f19f`) to run the probe? 3. Is 1200 s the right default test
-timeout? 4. Treat `BrokenToStringTest` (structured is the more accurate side) as accepted difference (c)? 5. Build idea 1 (the "TEST DID NOT FINISH" block)?
+Answered by the owner on 2026-12-14 (later): 1. Push `main` only: YES (done in a later step, see the handoff for the outcome). 2. Push `ci/structured-h12`: NO, not for now (the CI workflow waits). 3. 1200 s is the
+right default test timeout: CONFIRMED. 4. `BrokenToStringTest`: the owner asked whether it was fixed; the answer is that there was nothing to fix (the structured side is the more accurate one, section 3 (c)); it is
+NOT recorded as an owner-accepted difference, no code changed. Still open: 5. Build idea 1 (the "TEST DID NOT FINISH" block)?
 It may need a signed-off change to the test near line 492 of `test_ck_structured.py` (an inference: see section 3), and is the only item that changes what the agent sees for a killed
 or hung JVM. 6. The sandbox, offline Robolectric, build disk, 600 s ceiling and H11 items of section 10 of the handoff are unchanged.
 
