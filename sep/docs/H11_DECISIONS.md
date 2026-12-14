@@ -24,6 +24,11 @@ spec, review documents) at run time". Threat model throughout the drafts: accide
    3.5. The advisor's other inherited gaps (J3 constants against per-run paths: list what lives in the shared `$BUILD/tmp` before freezing it as a grant; class-directory grants must be narrow,
    never `out/app` as a whole) are recorded in 3.5 as open items, not yet answered.
 
+7. **O1 is kept (owner, 2026-12-14, after the build test in 3.8):** `ck-test`'s scratch tree is to be cut down to ck-code's `archive_paths` + `app/src/test` + `.env.example`, accepting the
+   limitation that `.env.example` is required by the Secrets Gradle Plugin (the build fails at configuration without it, loudly, naming the path) and that the list must be re-checked by a real build
+   whenever the build files change. Not yet implemented; the runner change (`prepare_tree`) follows the usual route (spec, blind tests, separate code, mutation check). O1 alone does not close H11
+   (production source stays readable): see D11.
+
 ## 1. What O3 is (from SPEC.md section 4 and 3.2, restated)
 
 A small root-owned program is set as the `Test` task's executable by the root-owned init script. It applies a Landlock ruleset to itself and `exec`s the
