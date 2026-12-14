@@ -37,8 +37,10 @@ spec, review documents) at run time". Threat model throughout the drafts: accide
 
 9. **`app/src/debug/` stays OUT of O1's keep list (owner, 2026-12-14).** Limitation, recorded with the decision: (1) if a later revision adds code under `app/src/debug/` that main or the tests reference, the `debugUnitTest` compile FAILS LOUDLY and the list needs one entry;
    (2) if it adds debug-only files that nothing references by name (a debug `AndroidManifest.xml`, `res/`, `assets/`), there is NO compile error and the ck-test tree silently builds a different merged manifest and resources than an owner or CI build of the full tree, so Robolectric results can differ silently;
-   "fails loudly" holds only for referenced code. Neither exists at 747ed8f; the same holds for other build-type source sets (a `ciDebug` build type exists). A proposal to make case (2) loud (T9: refuse a `ck-test` run when the revision has tracked files under `app/src/` outside `main/`, `test/`, `androidTest/`) is in
-   `~/ck-h11-draft/O1_SPEC.md` and is NOT adopted until the owner decides.
+   "fails loudly" holds only for referenced code. Neither exists at 747ed8f; the same holds for other build-type source sets (a `ciDebug` build type exists). The proposal to make case (2) loud (T9) was ADOPTED the same day: see decision 10.
+
+10. **T9 adopted (owner, 2026-12-14): a `ck-test` run is REFUSED when the revision has any tracked entry directly under `app/src/` other than `main`, `test` and `androidTest`** (any variant, build-type, flavour or test-variant source set: `debug`, `release`, `ciDebug`, `testDebug`, `sharedTest` and so on). Exit 3 with a `RUNNER REFUSED:` line naming the folder, checked before the scratch folder is created, no stub call, no leftover; `ck-code` and `ck-mutant` are not affected;
+   `androidTest` is allowed (not extracted). Effect: the silent case of decision 9 (a debug manifest or resource overlay) becomes loud; the cost accepted is that ck-test runs stop on such a revision until the owner extends the keep list or T9. Written into `~/ck-h11-draft/O1_SPEC.md` (T9) and `O1_SHEET.md` (T9 cases a to e); the O1 spec and sheet as a whole are still awaiting the owner's approval.
 
 ## 1. What O3 is (from SPEC.md section 4 and 3.2, restated)
 
