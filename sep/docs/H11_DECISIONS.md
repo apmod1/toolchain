@@ -281,6 +281,34 @@ The runner's real path (`ck_run.py` with `prepare_tree` changed, as `ckrunner`) 
   (`rm -rf /media/temp_storage/o1-test /media/temp_storage/o1-test-b`). The two logs are kept in the session scratchpad only.
 - Not tested (unchanged): the runner's own path as `ckrunner` through `ck_run.py`; a full-suite run in the reduced tree.
 
+### 3.9 Bounded Gradle experiment and recording run, 2026-12-14 (owner-run by Claude as `vboxuser`, on the owner's "start O3"; evidence: `H11_RECORDING_RUN_2026-12-14.txt`)
+
+**Setup** (all under `/media/temp_storage/o3-exp`, mode 700; nothing installed, no root, no Landlock applied in this run): the O1-reduced tree of 3.8; a fake JDK home `fakejdk/` = symlinks to every entry of the real JDK 21 (`~/toolchain/jdk`)
+except `bin/java`, which is a bash wrapper; an init script (the owner-build one with the paths changed) adding `executable = '<o3-exp>/fakejdk/bin/java'` to every `Test` task next to the `java.io.tmpdir` property.
+The wrapper wrote the call (argv, cwd, pid, stdin, fds) to a log and then `exec /usr/bin/strace -f -ff --seccomp-bpf -e trace=%file -s 300 -o <logs>/strace-<n> <real java> "$@"`. Run:
+`. ~/toolchain/env.sh; cd <o3-exp>/tree; ./gradlew -I <o3-exp>/exp.init.gradle --no-daemon --no-build-cache --no-configuration-cache --console=plain :app:testDebugUnitTest --tests com.example.ExampleRobolectricTest --tests com.example.ClearVaultAtomicityTest`.
+
+**Results (measured):**
+1. **Gradle 9.3.1 with AGP accepted a JDK-shaped wrapper as `Test.executable`.** No toolchain mismatch error. `BUILD SUCCESSFUL in 4m 30s`, 30 tasks; `ExampleRobolectricTest` 3 tests and `ClearVaultAtomicityTest` 6 tests, 0 failures, with the worker running under strace.
+2. **The wrapper was called exactly twice.** (a) The JDK probe: `-Xmx32m -Xms32m -cp . JavaProbe`, cwd `<GRADLE_USER_HOME>/.tmp/tmp-jvm<N>probe` (so a launcher that restricts the probe too must grant a folder under the Gradle user home's `.tmp`, not the worker's tmpdir),
+   stdin a pipe. (b) The worker: 14 arguments: `-Djava.awt.headless=true`, `-Djava.library.path=<system libs>:<tree>/app/src/testDebug/jniLibs:<tree>/app/src/test/jniLibs` (those two folders do not exist), `-Dorg.gradle.internal.worker.tmpdir=<out>/app/tmp/testDebugUnitTest/work`,
+   `--add-opens=java.base/java.io=ALL-UNNAMED`, `@<GRADLE_USER_HOME>/.tmp/gradle-worker-classpath<N>txt` (the `@argfile`), `-Xmx512m`, `-Dfile.encoding=UTF-8`, `-Djava.io.tmpdir=<tmp>`, `-Duser.country=US`, `-Duser.language=en`, `-Duser.variant`, `-ea`,
+   `worker.org.gradle.process.internal.worker.GradleWorkerMain`, `'Gradle Test Executor 1'`; cwd = `<tree>/app` (the module folder); stdin a pipe (the control channel). So the wrapper sees real argv, can pass it through, and nothing needed an unrestricted call.
+3. **What the worker read (445 unique read-opens; normalised list in the evidence file):** the JDK tree (java, `lib/*`, `conf/*`); system files (`/etc/ld.so.cache`, `localtime`, `nsswitch.conf`, `passwd`, 7 libs under `/usr/lib/x86_64-linux-gnu`, `/dev/random`, `/dev/urandom`, `/sys/fs/cgroup/*`, `/proc/{cpuinfo,meminfo,stat,self/cgroup,self/mountinfo,sys/...}`, `/proc/<pid>/{stat,maps}` of its own children);
+   from the Gradle home: `.tmp/gradle-worker-classpath<N>txt`, `caches/9.3.1/workerMain/gradle-worker.jar`, about 70 dependency jars under `caches/modules-2/files-2.1/<group>/<artifact>/...` (androidx, kotlin, kotlinx, robolectric, mockk, bytebuddy, jna, lazysodium, junit, hamcrest, guava, asm and others),
+   about 130 transformed-artifact folders `caches/9.3.1/transforms/<hash>/transformed`, and **35 files under `wrapper/dists/gradle-9.3.1-bin/<hash>/gradle-9.3.1`** (Gradle's own libraries are on the worker classpath: this CORRECTS my earlier guess that `wrapper/` is not needed);
+   from the build output: `out/app/intermediates/{built_in_kotlinc/debugUnitTest/.../classes/**, compile_and_runtime_r_class_jar/debug/.../R.jar, runtime_app_classes_jar/debug/.../classes.jar, apk_for_local_test/.../apk-for-local-test.ap_, unit_test_config_directory/.../test_config.properties, packaged_manifests/.../AndroidManifest.xml}`
+   (the last through the relative path `../../out/app/intermediates/...` from the cwd, as 3.7 predicted); and **Robolectric's Android framework jar from `~/.m2/repository/org/robolectric/android-all-instrumented/16-robolectric-.../` (HOME-based, not the Gradle cache)**.
+4. **What the worker wrote** (all under three places): the per-run tmp folder (`java.io.tmpdir`): `junit*/...`, `resource-loader*/` (libsodium extraction, about 111 files each, 7 of them), `robolectric-<test>/` and `robolectric-nativeruntime*/` (about 290 files), `libconscrypt_openjdk_jni-linux-x86_64*.so`; **and outside it, three HOME or `/tmp` writes:**
+   `~/.cache/JNA/temp/jna*.tmp`, `~/.robolectric-download-lock`, `/tmp/ffi*` (libffi) and `/tmp/hsperfdata_<user>/<pid>` (JVM perf data; avoidable with `-XX:-UsePerfData`). In the runner HOME is the SHARED persistent `strongbox-build/ck-home` and `/tmp` is the machine's: granting writes there would reopen the persistence channel (A3/H3, N8/N9). So the answer is to redirect them
+   (`user.home`, `jna.tmpdir`, `TMPDIR`, `-XX:-UsePerfData`, a per-run HOME) from the root-owned init script, NOT to widen the write grant. Not tested.
+5. **Exec (successful):** the real `java`, `lib/jspawnhelper` (JDK) and **`/sbin/ldconfig`** (JNA's library lookup runs it): so exec needs read grants on `/sbin/ldconfig` and what it loads, or JNA must be told not to (a failed `ldconfig` may be tolerated; not tested).
+6. **Failed opens were harmless** (searches along library paths, `null/etc/icu`, `/usr/share/locale/locale.alias`).
+
+**What this still does not show:** it is a RECORDING, not a restricted run: no Landlock was applied, so it does not prove the tests pass with only these grants (the next step: a throwaway C launcher built from the grant list, run on the same two tests; any EACCES then shows a missing grant). It is the owner layout, not the runner layout (HOME, JDK path,
+Gradle home, `$BUILD/tmp`, `/opt/ck-robolectric` and the android-all source differ). Two test classes only; the whole suite may touch more. strace covered file syscalls only (no `%network`). The worker's file descriptors were not inspected under a real launcher (bash's own fds 3, 10, 11, 255 show in the wrapper's log and prove nothing).
+Cleanup: `/media/temp_storage/o3-exp` (about 30 MB of logs and outputs plus `out/`) is still there; deleting it is left to the owner (the safety check refuses `rm -rf` on top-level drive paths).
+
 ### 3.5 Open before anything is built
 
 1. The bounded experiment of 3.2 (fake JDK home accepted by Gradle 9.3.1 and by AGP's unit-test task; worker survives; loopback; timeout kill; configuration cache), with this named step added
