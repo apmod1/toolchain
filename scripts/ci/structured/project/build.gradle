@@ -30,7 +30,7 @@ dependencies {
 tasks.withType(Test).configureEach {
     useJUnit()
     reports.html.required = false
-    timeout = java.time.Duration.ofMinutes(10)      // a hung test JVM must not eat the whole job (the cause-cycle case did hang a worker in a local run)
+    if (!project.hasProperty('ckNoTimeouts')) timeout = java.time.Duration.ofMinutes(10)      // (-PckNoTimeouts: the cycle probe leaves the timeout to the init script's default) a hung test JVM must not eat the whole job (the cause-cycle case did hang a worker in a local run)
     // a failing test is the point of this project; the workflow runs gradle with --continue and judges the files, not the exit code
 }
 
@@ -46,7 +46,7 @@ riskyTasks.each { taskName, cls ->
     tasks.register(taskName, Test) {
         group = 'verification'
         description = "Runs only example.h12.risky.${cls}"
-        timeout = java.time.Duration.ofMinutes(2)
+        if (!project.hasProperty('ckNoTimeouts')) timeout = java.time.Duration.ofMinutes(2)
         testClassesDirs = sourceSets.risky.output.classesDirs
         classpath = sourceSets.risky.runtimeClasspath
         filter {

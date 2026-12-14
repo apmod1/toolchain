@@ -589,5 +589,11 @@ case("listener: no_records_for_failed_task is set only for a FAILED root suite w
 case("listener: xm is built as class name + ': ' + message, or the bare class name when the message is null", "dt == null ? null : (dm == null ? dt : dt + ': ' + dm)" in code)
 case("listener: file name matches the reader and the hand-off", "'ck-failures.json'" in code and S["SF_NAME"] == "ck-failures.json" and H.FAILURES_NAME == "ck-failures.json")
 
+# default timeout (idea 2): text-level checks only; the real effect is shown by scripts/ci/structured/cycle_probe.sh on a real run
+case("listener: a default test timeout is set as a CONVENTION (a timeout the project sets wins), 1200 s unless -Dck.testTimeoutSeconds says otherwise",
+     "testTask.timeout.convention(java.time.Duration.ofSeconds(ckTimeout))" in code and "DEFAULT_TIMEOUT_SECONDS = 1200L" in code and "System.getProperty('ck.testTimeoutSeconds')" in code)
+case("listener: the timeout is not assigned with = (that would override the project's own value) and a bad or zero value sets no default",
+     "testTask.timeout =" not in code and "ckTimeout = 0L" in code and "ckTimeout > 0L && ckTimeout <= 86400L" in code)
+
 shutil.rmtree(T, ignore_errors=True)
 print("TOTAL passed %d / %d" % (sum(res), len(res))); sys.exit(0 if all(res) else 1)

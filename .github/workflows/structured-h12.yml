@@ -76,6 +76,14 @@ jobs:
         timeout-minutes: 30
         run: bash scripts/ci/structured/run_project.sh plain "$GITHUB_WORKSPACE" "$GRADLE_BIN" "$RUNNER_TEMP/out" "$RUNNER_TEMP/work"
 
+      # Idea 2 and 4 (bounded experiment, never judges the job): testCycle alone, with a 30 s DEFAULT timeout from the init script and thread
+      # dumps of the test worker. It shows where the cause-cycle test spins and whether the default timeout stops it in about half a minute.
+      - name: "Cause-cycle probe (30 s default timeout from the init script, jstack of the test worker; informational)"
+        id: cycle_probe
+        continue-on-error: true
+        timeout-minutes: 6
+        run: bash scripts/ci/structured/cycle_probe.sh "$GITHUB_WORKSPACE" "$GRADLE_BIN" "$RUNNER_TEMP/out" "$RUNNER_TEMP/work" 30
+
       # Exit 1 means a real check failed; the next steps still run so that every result reaches the artifact.
       - name: Accept (the real renderer, with the JSON and without it)
         id: accept
@@ -113,6 +121,10 @@ jobs:
             for f in "$out/inputs.md" "$out/gradle-init.rc" "$out/gradle-plain.rc"; do
               if [ -f "$f" ]; then case "$f" in *.rc) echo "- $(basename "$f"): $(cat "$f")" ;; *) cat "$f" ;; esac; fi
             done
+            echo
+            echo "## Cause-cycle probe (informational)"
+            echo
+            if [ -f "$out/cycle-probe/summary.txt" ]; then echo '```'; head -c 6000 "$out/cycle-probe/summary.txt"; echo '```'; else echo "not run"; fi
             echo
             echo "## Python suites"
             echo

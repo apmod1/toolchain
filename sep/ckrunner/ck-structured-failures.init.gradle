@@ -48,6 +48,16 @@ allprojects {
         final int MAX_DEPTH = 25, MAX_FRAMES = 1024, MAX_SUPPRESSED = 20, MAX_NODES = 300, MAX_MSG = 8000, MAX_RECORDS = 2000
         final int MAX_FAILURE_FRAMES = 20000, MAX_TASK_FRAMES = 60000
         final int[] taskFrames = [MAX_TASK_FRAMES]
+        // DEFAULT TIMEOUT (H12 idea 2): a test task that sets no timeout of its own gets one, so that a hung or spinning test JVM (a cause cycle, an
+        // endless loop) costs DEFAULT_TIMEOUT_SECONDS and not the runner's whole limit. It is a CONVENTION: any timeout the project sets wins, and
+        // -Dck.testTimeoutSeconds=N changes the default (0 or a bad value: no default is set). A task stopped by it fails with "Timeout has been
+        // exceeded" and the report shows no failure block for it (the unfinished test is not reported yet: see the review doc).
+        final long DEFAULT_TIMEOUT_SECONDS = 1200L
+        long ckTimeout = DEFAULT_TIMEOUT_SECONDS
+        try { String t = System.getProperty('ck.testTimeoutSeconds'); if (t != null) ckTimeout = Long.parseLong(t.trim()) } catch (Throwable e) { ckTimeout = 0L }
+        if (ckTimeout > 0L && ckTimeout <= 86400L) {
+            try { testTask.timeout.convention(java.time.Duration.ofSeconds(ckTimeout)) } catch (Throwable e) { }
+        }
         // The listener's callbacks may come from different threads: a synchronized list, and a snapshot when writing.
         final List records = java.util.Collections.synchronizedList(new java.util.ArrayList())
         final int[] droppedRecords = [0]
