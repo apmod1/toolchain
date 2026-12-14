@@ -1,0 +1,74 @@
+// Synthetic project for the H12 structured-failure check. See README.md in the folder above for the list of cases.
+// Plain Java plugin, JUnit 4 only (no Android, no Kotlin). Gradle 9.3.1 is chosen by the workflow, not by a wrapper.
+plugins {
+    id 'java'
+}
+
+repositories {
+    mavenCentral()
+}
+
+sourceSets {
+    // Cases that may take the whole test JVM or the result serialisation down with them. They get their own source set and one
+    // Gradle task each, so that a crash there cannot swallow the results of the ordinary cases in the plain `test` task.
+    risky {
+        java.srcDir 'src/risky/java'
+    }
+    // Frame-budget cases of the listener (per failure, per task) and a task whose tests all pass
+    budget {
+        java.srcDir 'src/budget/java'
+    }
+}
+
+// (declared after the source set above: the riskyImplementation configuration exists only from then on)
+dependencies {
+    testImplementation libs.junit
+    riskyImplementation libs.junit
+    budgetImplementation libs.junit
+}
+
+tasks.withType(Test).configureEach {
+    useJUnit()
+    reports.html.required = false
+    timeout = java.time.Duration.ofMinutes(10)      // a hung test JVM must not eat the whole job (the cause-cycle case did hang a worker in a local run)
+    // a failing test is the point of this project; the workflow runs gradle with --continue and judges the files, not the exit code
+}
+
+// task name -> the one class it runs
+def riskyTasks = [
+    testCycle         : 'CauseCycleTest',
+    testBrokenMessage : 'BrokenMessageTest',
+    testBrokenToString: 'BrokenToStringTest',
+    testExit          : 'ExitKillTest',
+    testHalt          : 'HaltKillTest',
+]
+riskyTasks.each { taskName, cls ->
+    tasks.register(taskName, Test) {
+        group = 'verification'
+        description = "Runs only example.h12.risky.${cls}"
+        timeout = java.time.Duration.ofMinutes(2)
+        testClassesDirs = sourceSets.risky.output.classesDirs
+        classpath = sourceSets.risky.runtimeClasspath
+        filter {
+            includeTestsMatching "example.h12.risky.${cls}"
+        }
+    }
+}
+
+// the budget cases: one task each, so that the frames of one task do not eat the per-task budget of another
+def budgetTasks = [
+    testChains: 'ChainTest',
+    testBudget: 'BudgetTest',
+    testPass  : 'PassOnlyTest',
+]
+budgetTasks.each { taskName, cls ->
+    tasks.register(taskName, Test) {
+        group = 'verification'
+        description = "Runs only example.h12.budget.${cls}"
+        testClassesDirs = sourceSets.budget.output.classesDirs
+        classpath = sourceSets.budget.runtimeClasspath
+        filter {
+            includeTestsMatching "example.h12.budget.${cls}"
+        }
+    }
+}

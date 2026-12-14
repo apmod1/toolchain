@@ -20,7 +20,7 @@ same lists as test results and withheld when the lists cannot be built),
 per test pass/fail with the assertion message and only stack frames from test files, counts. Never stdout/stderr, never a path,
 line or name from a non-test file. A failing test's class and test name are shown only when the role can read them in a test
 source (H10); a test report has no line-breaking character, control character or tab inside a line. For ck-code: diagnostics of production files (the code agent works on them), nothing about tests."""
-import sys, os, re, json, subprocess, shutil, datetime, tempfile, glob, fcntl, time, xml.etree.ElementTree as ET
+import sys, os, re, json, subprocess, shutil, datetime, tempfile, glob, fcntl, time, hashlib, xml.etree.ElementTree as ET
 
 SEP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, SEP)
@@ -113,7 +113,7 @@ def run_lock():
     return fh
 
 
-def collect_outputs(clog, blog, resdir, rundir):
+def collect_outputs(clog, blog, resdir, rundir, since=0):
     """Link-safe copies of the logs and results into the run folder. Returns (compile log, build log) paths there."""
     out = []
     for src in (clog, blog):
@@ -121,7 +121,7 @@ def collect_outputs(clog, blog, resdir, rundir):
         handoff.copy_file(M, os.path.basename(src), dst)
         out.append(dst)
     if resdir and os.path.lexists(resdir):
-        handoff.copy_results(M, os.path.relpath(resdir, M), os.path.join(rundir, "results"))
+        handoff.copy_results(M, os.path.relpath(resdir, M), os.path.join(rundir, "results"), json_newer_than=since)   # since: ck-failures.json must be from this run
     return out
 
 
@@ -373,6 +373,171 @@ def shown_test(name, allowed):
     return head + (bracket + rest if INDEX_SUFFIX_RE.fullmatch(bracket + rest) else WITHHELD_SUFFIX)
 
 
+# Structured failures (H12): ck-structured-failures.init.gradle writes this file next to the TEST-*.xml, and handoff.copy_results brings it to the run
+# folder. Frames and causes then come from the exception objects, never from the trace text. Missing or unusable data means today's text parsing,
+# per failure, and the path each failure took goes to the coordinator-only record.json (never to the agent-visible report).
+SF_NAME = "ck-failures.json"
+SF_VERSION = 2
+SF_MAX_BYTES = 8_000_000
+SF_MAX_DEPTH = 30
+SF_MAX_LINE = 10_000_000                                  # a frame's line number: anything beyond this is a hostile or broken value (it would print in `at:`)
+SF_MAX_FRAMES_TOTAL = 100_000                             # per node; the JVM itself stops a trace at 1024 frames by default
+SF_MIN_MTIME = 0                                         # main() ALWAYS sets it to the start of the run before filter_results is used: an older file is stale (like handoff's newer_than for the XML). The default 0 (no check) is for direct callers and unit tests only.
+SF_TYPE_RE = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)+")   # same shape CAUSE_RE accepts: a type WITH a package
+LINE_BREAK_RE = re.compile(r"\r\n|\r|\n")
+SF_NO_RECORDS_WHY = "task failed and the listener recorded nothing (test JVM killed or hung?)"   # coordinator-only reason (failure_paths)
+
+
+def _is_int(x):
+    return isinstance(x, int) and not isinstance(x, bool)
+
+
+def sf_str_ok(d, key):
+    """key is None or a string; key_len / key_sha, when present, are a non-negative int and a string."""
+    if not (d.get(key) is None or isinstance(d[key], str)): return False
+    n, h = d.get(key + "_len"), d.get(key + "_sha")
+    return (n is None or (_is_int(n) and n >= 0)) and (h is None or isinstance(h, str))
+
+
+def sf_node_ok(n, depth=0):
+    """Schema check of one exception node. Any violation makes the whole file unusable (text parsing is used instead)."""
+    if depth > SF_MAX_DEPTH or not isinstance(n, dict): return False
+    if not isinstance(n.get("type"), str) or not sf_str_ok(n, "message"): return False
+    if not isinstance(n.get("frames"), list) or not isinstance(n.get("suppressed"), list) or not isinstance(n.get("partial"), bool): return False
+    ft, ic = n.get("frames_total"), n.get("in_common")
+    if not (_is_int(ft) and _is_int(ic) and len(n["frames"]) <= ft and 0 <= ic <= ft <= SF_MAX_FRAMES_TOTAL): return False
+    for fr in n["frames"]:
+        if not (isinstance(fr, dict) and isinstance(fr.get("c"), str) and isinstance(fr.get("m"), str)
+                and (fr.get("f") is None or isinstance(fr["f"], str)) and _is_int(fr.get("l")) and -SF_MAX_LINE <= fr["l"] <= SF_MAX_LINE): return False
+    return all(sf_node_ok(x, depth + 1) for x in n["suppressed"]) and (n.get("cause") is None or sf_node_ok(n["cause"], depth + 1))
+
+
+def sf_record_ok(r):
+    if not (isinstance(r, dict) and r.get("kind") in ("test", "suite") and isinstance(r.get("class"), str) and isinstance(r.get("test"), str)
+            and isinstance(r.get("failures"), list)): return False
+    for f in r["failures"]:
+        if not (isinstance(f, dict) and isinstance(f.get("dtype"), (str, type(None))) and sf_str_ok(f, "dmsg") and sf_str_ok(f, "xm") and sf_str_ok(f, "ts") and sf_node_ok(f.get("top"))): return False
+    return True
+
+
+def load_structured(resdir, min_mtime=0, flags=None):
+    """(data, why): data is {(class, test): [record, ...]} for the records of kind "test", or None with a short reason when the file is missing,
+    a link, not a plain file, too big, older than min_mtime, not JSON, of another version, not marked complete, or of the wrong shape.
+    None means: every failure uses today's text parsing. Suite-level records are never used (class-level failures take the text path).
+    flags: an optional dict; flags["no_records"] = True is set when a valid file says no_records_for_failed_task (the task failed and the
+    listener collected nothing: a killed or hung test JVM must not look like a clean run)."""
+    p = os.path.join(resdir, SF_NAME)
+    try:
+        if os.path.islink(p): return None, "link"
+        if not os.path.lexists(p): return None, "no file"
+        st = os.stat(p)
+        if not os.path.isfile(p): return None, "not a plain file"
+        if st.st_size > SF_MAX_BYTES: return None, "too big"
+        if st.st_mtime < int(min_mtime): return None, "stale"
+        with open(p, "rb") as fh: data = json.loads(fh.read().decode("utf-8"))
+        if not isinstance(data, dict): return None, "bad shape"
+        if not _is_int(data.get("v")) or data["v"] != SF_VERSION: return None, "wrong version"
+        if data.get("complete") is not True: return None, "incomplete"
+        if not isinstance(data.get("records"), list) or not all(sf_record_ok(r) for r in data["records"]): return None, "bad shape"
+        out = {}
+        for r in data["records"]:
+            if r["kind"] == "test": out.setdefault((r["class"], r["test"]), []).append(r)
+        if flags is not None and data.get("no_records_for_failed_task") is True: flags["no_records"] = True
+        return out, ""
+    except Exception:                                  # unreadable, bad UTF-8, bad JSON, too deep, anything: fail back to the text path
+        return None, "bad json"
+
+
+def sf_norm(s):
+    """CR, CRLF and LF are all one line end."""
+    return LINE_BREAK_RE.sub("\n", s)
+
+
+def sf_digest(s):
+    b = s.encode("utf-8", "replace")                   # (length in UTF-8 bytes, sha256 hex) of the line-end-normalised text: the listener computes the same
+    return len(b), hashlib.sha256(b).hexdigest()
+
+
+def sf_fold(s):
+    return re.sub(r"\s+", " ", s or "").strip()
+
+
+def sf_full(d, key):
+    """The whole text of d[key] when the stored prefix is complete, else None."""
+    t = d.get(key)
+    if t is None: return None
+    n = d.get(key + "_len")
+    return t if n is None or n == len(sf_norm(t).encode("utf-8", "replace")) else None
+
+
+def sf_same(d, key, xml_norm, xml_dig):
+    """True when the XML text is the field. A field stored as prefix + length + hash is compared by length and hash (a long text still matches)."""
+    t = d.get(key)
+    if t is None: return False
+    n, h = d.get(key + "_len"), d.get(key + "_sha")
+    if n is not None and h is not None: return xml_norm.startswith(sf_norm(t)) and xml_dig == (n, h)
+    return xml_norm == sf_norm(t)
+
+
+def sf_pick(rec, bad):
+    """(top node, tag) of the failure of the record that the XML failure element describes, else (None, why); the failure then uses the text path.
+    What a real Gradle 9.3.1 run shows: the XML message attribute is the exception TYPE + ": " + Gradle's detail message (just the type when the
+    detail message is null), NOT Throwable.toString(). So the first form tried is that one (the listener stores it as `xm`; built from dtype and dmsg
+    when `xm` is missing). The others are older guesses, kept as fallbacks: toString(), the detail message alone, the plain message, "<type>:
+    <message>" built here, and last the same texts with white space folded."""
+    raw = bad.get("message") or ""; xml_type = bad.get("type")
+    xn = sf_norm(raw); xd = sf_digest(xn); xf = sf_fold(raw)
+    typed = False
+    for f in rec["failures"]:
+        top = f["top"]
+        if xml_type is not None and xml_type not in (f["dtype"], top["type"]): continue
+        typed = True
+        built = None                                    # dtype + ": " + dmsg, only when the record has no xm and dmsg is whole
+        if f.get("xm") is None and f["dtype"] is not None and sf_full(f, "dmsg") is not None: built = f["dtype"] + ": " + sf_norm(f["dmsg"])
+        if sf_same(f, "xm", xn, xd) or (built is not None and xn == built): tag = "type: detail message"
+        elif sf_same(f, "ts", xn, xd): tag = "toString"
+        elif sf_same(f, "dmsg", xn, xd): tag = "detail message"
+        elif sf_same(top, "message", xn, xd): tag = "message"
+        elif sf_full(top, "message") is not None and xn == top["type"] + ": " + sf_norm(top["message"]): tag = "type: message"
+        elif any(sf_full(src, k) is not None and sf_fold(src[k]) == xf for src, k in ((f, "xm"), (f, "ts"), (f, "dmsg"), (top, "message"))): tag = "folded"
+        else: continue
+        return top, tag
+    return None, ("message mismatch" if typed else "type mismatch")
+
+
+def sf_partial(n):
+    return n["partial"] or any(sf_partial(s) for s in n["suppressed"]) or (n.get("cause") is not None and sf_partial(n["cause"]))
+
+
+def sf_frames(n, out):
+    """(frames, cut) in the order printStackTrace prints them: own frames (the listener already left out those shared with the enclosing trace,
+    the '... N more' ones: frames_total - in_common are the own ones), then suppressed, then the cause. cut = own frames the listener did not keep."""
+    own = n["frames_total"] - n["in_common"]
+    out.extend(n["frames"][:own]); cut = max(0, own - len(n["frames"]))
+    for s in n["suppressed"]: cut += sf_frames(s, out)
+    if n.get("cause") is not None: cut += sf_frames(n["cause"], out)
+    return cut
+
+
+def sf_rows(top, names, clean):
+    """(frames, causes, dropped) from the exception fields. No message text is ever looked at for a frame or a cause."""
+    shown, flat = [], []
+    dropped = sf_frames(top, flat)                      # frames the listener cut are omitted frames (no silent cuts)
+    for fr in flat:
+        f, ln = fr.get("f"), fr["l"]
+        if f is not None and f in names and re.fullmatch(r"[^():]+\.(?:kt|java)", f) and ln > 0: shown.append("%s:%d" % (f, ln))
+        else: dropped += 1                              # a frame in a file the agent cannot see, native, or without file info
+    causes, n = [], top.get("cause")
+    while n is not None and len(causes) < 3:             # chain only: suppressed exceptions and their causes are not shown
+        if SF_TYPE_RE.fullmatch(n["type"]):             # a type without a package is ignored (as the text path does)
+            msg = n.get("message")
+            first = LINE_BREAK_RE.split(msg, 1)[0] if msg else ""       # first line only; "" counts as no message
+            entry = n["type"] + (": " + one_line(first) if first else "")
+            causes.append(clean(entry.strip())[:300])
+        n = n.get("cause")
+    return shown, causes, dropped
+
+
 class UnreadableResults(Exception):
     pass
 
@@ -383,13 +548,24 @@ def parse_results(resdir):
     except Exception: raise UnreadableResults() from None
 
 
-def filter_results(resdir, ws, guard, ref, prod_names, rule=None):
+def filter_results(resdir, ws, guard, ref, prod_names, rule=None, paths=None):
     """guard = (allow, allow_fqn, deny, work) for the exact revision, or None when the lists could not be built: then no
     message or cause text is shown at all. Frames are kept only for test files (unchanged). Names: see allowed_names (H10);
-    they depend on neither guard nor deny list. Raises UnreadableResults when any result file is not XML."""
+    they depend on neither guard nor deny list. Raises UnreadableResults when any result file is not XML.
+    paths: when a list is passed, one dict per failed test is appended: {"class", "test", "path": "structured" or "text", "why"}. For the coordinator's
+    record only; nothing of it is ever put into the returned lines."""
     names = test_basenames(ws, rule) - prod_names; lines, run, failed, skipped = [], 0, 0, 0
     roots = parse_results(resdir)
     allowed = allowed_names(ws, rule)
+    sf_flags = {}
+    sf, sf_why = load_structured(resdir, SF_MIN_MTIME, sf_flags)
+    want, left = {}, {}                                 # failed XML cases per key; the records of a key are used in order, once each
+    if sf is not None:
+        for root in roots:
+            for tc in root.iter("testcase"):
+                if tc.find("failure") is not None or tc.find("error") is not None:
+                    k = (tc.get("classname", ""), tc.get("name") or ""); want[k] = want.get(k, 0) + 1
+        left = {k: list(v) for k, v in sf.items()}
     for root in roots:
         for tc in root.iter("testcase"):
             run += 1
@@ -419,8 +595,16 @@ def filter_results(resdir, ws, guard, ref, prod_names, rule=None):
                     if m0: return m0.end()
                 return None
             frames, causes, dropped = [], [], 0
+            top, pick_why = None, sf_why
+            if sf is not None:
+                k = (tc.get("classname", ""), tc.get("name") or "")
+                if k not in sf: pick_why = SF_NO_RECORDS_WHY if sf_flags.get("no_records") else "no record for this test"
+                elif want.get(k) != len(sf[k]): pick_why = "record count differs from the XML"   # stale or mixed file: this test uses the text
+                else:
+                    top, pick_why = sf_pick(left[k].pop(0), bad)         # taken in order even when it does not fit
+                    if top is not None and sf_partial(top): top, pick_why = None, "record is partial (cut node or failed getter)"
             pos = copy_end(0) or 0
-            while pos < len(body):
+            while top is None and pos < len(body):          # a usable record: the trace text is not parsed at all
                 eol = body.find("\n", pos); eol = len(body) if eol < 0 else eol
                 flat = one_line(body[pos:eol]).rstrip(); s = flat.lstrip(); nxt = eol + 1
                 if FRAME_RE.fullmatch(s):
@@ -445,6 +629,10 @@ def filter_results(resdir, ws, guard, ref, prod_names, rule=None):
                                 nxt = e; break
                         if len(causes) < 3: causes.append(clean(entry.lstrip()[len("Caused by:"):].strip())[:300])
                 pos = nxt
+            if top is not None: frames, causes, dropped = sf_rows(top, names, clean)
+            if paths is not None:
+                paths.append({"class": tc.get("classname", ""), "test": tc.get("name") or "", "path": "structured" if top is not None else "text",
+                              "why": ("matched on " + pick_why) if top is not None else pick_why})
             more = " (+%d more)" % (len(frames) - 10) if len(frames) > 10 else ""
             # items 9, 11: always exactly these three rows after the FAIL line (2 + 4 leading spaces once main adds its own 2)
             lines.append("    at: " + (", ".join(frames[:10]) + more if frames else "-"))
@@ -577,8 +765,10 @@ def main():
     if role == "ck-mutant": return mutant_main(cmd, cls)
     man, ws, base_tmp, base, acc, rej, dele = sb_ws.classify(role)
     assert re.fullmatch(r"[0-9a-f]{40}", man["rev"]), "revision is not a full commit SHA"   # the lists and the tree must share one exact revision
+    global SF_MIN_MTIME
+    SF_MIN_MTIME = int(time.time())                     # H12: a ck-failures.json older than this run is never used
     runid, rundir = new_run_dir("%s-%s" % (role, datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")))
-    scratch = None; work = None
+    scratch = None; work = None; failure_paths = []
     try:
         rule = test_read_rule(man) if role == "ck-test" else None
         lock = run_lock()
@@ -587,7 +777,7 @@ def main():
         open_to_build(scratch)
         rc, clog, blog, resdir = run_build(role, cmd, cls, scratch, runid)
         if not runner_clear(): refuse_survivors("after the build")
-        clog, blog = collect_outputs(clog, blog, None if rc == 124 else resdir, rundir)   # H5: no results after a timeout
+        clog, blog = collect_outputs(clog, blog, None if rc == 124 else resdir, rundir, SF_MIN_MTIME)   # H5: no results after a timeout
         guard, guard_note, cleaner = None, None, None
         if role == "ck-test":
             work = tempfile.mkdtemp(prefix="ckguard_", dir=M)     # on the build disk, never in /tmp; created only AFTER the ckrunner build has finished (it holds the full forbidden list); removed in the finally below
@@ -610,7 +800,7 @@ def main():
         if omitted: out.append("  (%d diagnostic(s) in files you cannot see were omitted)" % omitted)
         if tests:
             try:
-                lines, run, failed, skipped = filter_results(os.path.join(rundir, "results"), ws, guard, runid, production_basenames(man["rev"]), rule)
+                lines, run, failed, skipped = filter_results(os.path.join(rundir, "results"), ws, guard, runid, production_basenames(man["rev"]), rule, paths=failure_paths)
                 status = "TESTS: run %d, failed %d, skipped %d" % (run, failed, skipped)
             except UnreadableResults:
                 lines, status = [], UNREADABLE_RESULTS
@@ -620,7 +810,8 @@ def main():
             out += ["  " + l for l in lines[:4 * min(room, MAX_LINES // 4)]]   # item 12: never splits a block; at most 30 blocks
             out = [one_line(l) for l in out]              # H10: rejected file names, diagnostics, result text
         print("\n".join(out[:MAX_LINES + 40]))
-        json.dump({"run": runid, "role": role, "cmd": cmd, "class": cls, "rev": man["rev"], "exit": rc, "accepted": [a[1] for a in acc], "rejected": rej}, open(os.path.join(rundir, "record.json"), "w"), indent=1)
+        json.dump({"run": runid, "role": role, "cmd": cmd, "class": cls, "rev": man["rev"], "exit": rc, "accepted": [a[1] for a in acc], "rejected": rej,
+                   "failure_paths": failure_paths}, open(os.path.join(rundir, "record.json"), "w"), indent=1)
         sys.exit(0 if ok else 1)
     finally:
         shutil.rmtree(base_tmp, ignore_errors=True)

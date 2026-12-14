@@ -1,0 +1,151 @@
+name: Structured failures H12
+
+# One-off check for H12 (structured failure capture) on the throw-away branch `ci/structured-h12`, never merged, no pull request.
+# It answers, with a real Gradle 9.3.1 run of real failing JUnit 4 tests: does the listener fire, which message does the XML carry,
+# do class-level failures arrive, which path (structured or text) does the real renderer take for each failure, is the forged
+# nested-cause case closed. See scripts/ci/structured/README.md. NO secret and no other repository is used: the suites that need the
+# CipherKey1 checkout (test_frames.py) are not run here. The workflow has never run when this file was written.
+on:
+  push:
+    branches: [ "ci/structured-h12" ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  structured:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Check out the code as it was before H10 (test_h10_deep compares with it, never mutated)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: 89e7887cc658b6200eb5e3fd821a16284d00a3d219dade0b6413c0cb8cf70338
+          persist-credentials: false
+          path: pre-h10
+
+      - name: Move it out of the workspace
+        run: mv "$GITHUB_WORKSPACE/pre-h10" "$RUNNER_TEMP/pre-h10"
+
+      # Values from the GitHub context are never put into a command line: every path below comes from the runner's own variables.
+      - name: Check that the listener, the renderer, TOOLCHAIN.md and the project exist, and print their sha256 (nothing is pinned)
+        run: |
+          set -euo pipefail
+          git log --oneline -1
+          for f in sep/ckrunner/ck-structured-failures.init.gradle sep/runner/ck_run.py TOOLCHAIN.md \
+                   scripts/ci/structured/accept.py scripts/ci/structured/project/build.gradle scripts/ci/structured/project/settings.gradle; do
+            test -f "$f" || { echo "missing: $f"; exit 1; }
+            sha256sum "$f"
+          done
+          mkdir -p "$RUNNER_TEMP/out"
+          { echo "## Inputs"; echo; echo '```'; sha256sum sep/ckrunner/ck-structured-failures.init.gradle sep/runner/ck_run.py scripts/ci/structured/accept.py; echo '```'; } >> "$RUNNER_TEMP/out/inputs.md"
+          python3 --version
+
+      - name: Download Gradle 9.3.1 and verify its sha256 against TOOLCHAIN.md
+        run: |
+          set -euo pipefail
+          gradle="$(bash scripts/ci/structured/setup_gradle.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/gradle-dist" | tail -n 1)"
+          echo "$gradle"
+          echo "GRADLE_BIN=$gradle" >> "$GITHUB_ENV"
+
+      # A failing test run is the expected outcome and is not judged here; the step fails only when no XML or no JSON was produced.
+      # continue-on-error keeps the later steps (the comparison run, accept, the artifact) running; the last step fails the job.
+      - name: Run the project WITH the listener (failing tests are expected; no XML or no JSON fails the step)
+        id: run_init
+        continue-on-error: true
+        timeout-minutes: 30
+        run: bash scripts/ci/structured/run_project.sh init "$GITHUB_WORKSPACE" "$GRADLE_BIN" "$RUNNER_TEMP/out" "$RUNNER_TEMP/work"
+
+      - name: Run the same project WITHOUT the init script (for comparison)
+        id: run_plain
+        continue-on-error: true
+        timeout-minutes: 30
+        run: bash scripts/ci/structured/run_project.sh plain "$GITHUB_WORKSPACE" "$GRADLE_BIN" "$RUNNER_TEMP/out" "$RUNNER_TEMP/work"
+
+      # Exit 1 means a real check failed; the next steps still run so that every result reaches the artifact.
+      - name: Accept (the real renderer, with the JSON and without it)
+        id: accept
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          rc=0
+          python3 -I scripts/ci/structured/accept.py \
+            --project scripts/ci/structured/project \
+            --renderer sep/runner/ck_run.py \
+            --listener sep/ckrunner/ck-structured-failures.init.gradle \
+            --plain "$RUNNER_TEMP/out/results-plain" \
+            --out "$RUNNER_TEMP/out/accept" \
+            "$RUNNER_TEMP/out/results-init" > "$RUNNER_TEMP/out/accept.stdout.txt" 2> "$RUNNER_TEMP/out/accept.stderr.txt" || rc=$?
+          echo "accept.py exit code $rc"
+          head -c 3000 "$RUNNER_TEMP/out/accept.stderr.txt" || true
+          exit $rc
+
+      - name: "Python suites that cover the change (no secret, so test_frames.py is skipped)"
+        id: suites
+        continue-on-error: true
+        timeout-minutes: 90
+        run: bash scripts/ci/structured/run_suites.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/out" "$RUNNER_TEMP/pre-h10/sep"
+
+      - name: Write the step summary
+        if: always()
+        run: |
+          set -uo pipefail
+          out="$RUNNER_TEMP/out"
+          {
+            echo "# Structured failures H12"
+            echo
+            echo "Workflow has never been run before this report; every expectation in it is a guess until you have read it."
+            echo
+            for f in "$out/inputs.md" "$out/gradle-init.rc" "$out/gradle-plain.rc"; do
+              if [ -f "$f" ]; then case "$f" in *.rc) echo "- $(basename "$f"): $(cat "$f")" ;; *) cat "$f" ;; esac; fi
+            done
+            echo
+            echo "## Python suites"
+            echo
+            if [ -f "$out/suites/summary.md" ]; then cat "$out/suites/summary.md"; else echo "not run"; fi
+            echo
+            if [ -f "$out/accept/accept.md" ]; then
+              # the step summary is limited to 1 MiB: the full text is in the artifact
+              head -c 700000 "$out/accept/accept.md"
+            else
+              echo "accept.py wrote no summary"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload everything
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: structured-h12
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 14
+          overwrite: true
+
+      - name: Fail the job if a check failed
+        if: always()
+        env:
+          RUN_INIT_OUTCOME: ${{ steps.run_init.outcome }}
+          RUN_PLAIN_OUTCOME: ${{ steps.run_plain.outcome }}
+          ACCEPT_OUTCOME: ${{ steps.accept.outcome }}
+          SUITES_OUTCOME: ${{ steps.suites.outcome }}
+        run: |
+          echo "run with listener: $RUN_INIT_OUTCOME, run without: $RUN_PLAIN_OUTCOME, accept: $ACCEPT_OUTCOME, suites: $SUITES_OUTCOME"
+          for o in "$RUN_INIT_OUTCOME" "$RUN_PLAIN_OUTCOME" "$ACCEPT_OUTCOME" "$SUITES_OUTCOME"; do
+            if [ "$o" != success ]; then exit 1; fi
+          done
