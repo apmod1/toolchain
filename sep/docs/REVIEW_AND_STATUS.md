@@ -165,9 +165,9 @@ Letters are from the owner-facing review table. "Advisor #" is the advisor's num
 | H6 | `ck_run.py` rereads `MUTANTS.json` from the workspace instead of the checked bytes. | **Closed 2026-12-07:** both reads use `sb_ws.checked_bytes`. Two cases swap the file after classify; before the fix the runner compiled the swapped mutant. |
 | H7 | An unauthorised test file must not be modifiable, and the observable result of an unauthorised write must not depend on whether the target exists (owner's closure criterion). | **Closed 2026-12-07.** `test_h7_ab.py` 19 of 19 and `mutate_h7.py` 8 of 8 (collector, hook, runner output, build refusal). Live `ck-test` run with the installed hook: Read, Write and `ls` gave identical refusals for existing and missing files, inside the hidden test folder and outside the workspace; nothing was changed or created; the agent folder is writable and readable. Edit was removed (H9). Does NOT make the existence of hidden tests secret (H8). **Re-verified 2026-12-07 with the H8 change** (owner-approved rewording: hidden files are absent from the build tree; presence checks and a same-test-tree case added): `test_h7_ab.py` 20 of 20, `mutate_h7.py` 8 of 8 with a control run. **Closed by the owner 2026-12-07 after the run-folder fix.** Real-build evidence is compile only (no real test run); H10 and H11 stay open. |
 | H8 | The EXISTENCE of hidden tests can still leak through build and test output: duplicate-class compile errors, `test <HiddenClass>` counts, failing test names in `test-all`. | **Closed 2026-12-07** (history follows). At first: open, from reading. 2026-12-07: reproduced in the runner's filter functions with synthetic output (no real build): failing hidden test names, all-test counts and hidden-file diagnostics reach ck-test. **Fixed 2026-12-07:** ck-test's build tree is pruned to the test sources the hook lets it read, other test source sets are removed, and typed tokens and frame names come from readable files only. `test_ck_run.py` 286, `test_h8_blind.py` 68 (written without seeing the code), `mutate_h8.py` 14 of 14. Real builds: stale classes removed on a pruned and on a test-less tree; live `ck-test compile` reported NO-SOURCE. No real test run. Does not cover H10 or H11. **Closed by the owner 2026-12-07 after the run-folder fix.** Real-build evidence is compile only (no real test run); H10 and H11 stay open. |
-| H10 | Test and class names are printed to ck-test with no redaction, leakcheck or length cap (`filter_results`; only a `[...]` suffix is cleaned). | Open. Reproduced 2026-12-07 with synthetic XML. **2026-12-08: first version on `main` (`9543e08`, marked INCOMPLETE). 2026-12-14: round-3 candidate on `ci/mutation-h10c`, not merged** (see "Round 3" below). |
+| H10 | Test and class names are printed to ck-test with no redaction, leakcheck or length cap (`filter_results`; only a `[...]` suffix is cleaned). | Open. Reproduced 2026-12-07 with synthetic XML. **2026-12-08: first version on `main` (`9543e08`, marked INCOMPLETE). 2026-12-14 (later): round-3 candidate committed to local `main` as `6e5df1d`, NOT pushed** (see "Session of 2026-12-14 (later)", which supersedes "Round 3" below). |
 | H11 | Agent-written test code runs over a scratch tree that holds production source (and, before H8, hidden tests), and could read it at runtime. | Open (from reading; not reproduced). Soft control only (brief); the test-JVM sandbox is not built. Since H8 the tree holds no hidden test sources; production source and documents remain. Spec drafts exist outside the repo; nothing built. |
-| H12 | A nested exception message that is not a verbatim copy of the top message can still put fake frame or cause text inside a report row (limit of text parsing). | Drafted, not applied: structured failure capture on the throw-away branch `ci/structured-h12` (pushed 2026-12-14 as `a23d732`; its CI run has not been read yet). See "Item H12" below. |
+| H12 | A nested exception message that is not a verbatim copy of the top message can still put fake frame or cause text inside a report row (limit of text parsing). | Drafted, not applied: structured failure capture on the throw-away branch `ci/structured-h12` (`a23d732`, CI run read 2026-12-14: 0 FAIL, 322 PASS; default-timeout and cycle-probe additions local at `1d9f19f`, not pushed). See "Item H12" and "Session of 2026-12-14 (later)" below. |
 | H9 | The Edit tool checks `old_string` against the real file before the PreToolUse hook runs, so a role could learn whether any file readable by `vboxuser` exists and what it contains (reproduced live; nothing changed. Confirmed from the raw transcript and `role_hook.log`: for one canary path, only the unique-match Edit appears in the hook log; the two Edits answered with tool errors never reached the hook, nor did the Edits on the hidden-test paths, while Read and Write on them did. The order was not found documented in the parts of the hooks docs read). | **Closed 2026-12-07 for the role setup:** Edit removed from `roles.json` and all four role agents (installed by the owner), lint forbids it. Live check on `ck-test`: no Edit tool; the other three roles are covered by their files and the lint, not by a live run. The harness behaviour itself is unchanged: any future tool with input checks ahead of hooks would reopen this. **Follow-up open:** the owner wants Edit back; search later whether the behaviour has changed, and re-run the live canary check before restoring it. **Edit function restored 2026-12-07** by `ck_edit_server.py` (`mcp__ckedit__edit`); built-in Edit stays forbidden. Live on Claude Code 2.1.337, all four roles, headless: (A) installed agent file: own canary created, absent and repeated strings refused, unique edit made; (B) the installed frontmatter with a neutral body (the role briefs decline to probe): every forbidden call refused by the hook with a log line, identical for existing and missing files. Not checked: interactive-session permission prompts. |
 
 **Sandbox prototype, first run (2026-12-07 UTC, `sep/sandbox/`, owner ran it; criteria NOT fully met):** offline compile passed from the read-only cache (322 s); first test run passed, including a Robolectric class loading libsodium and the four probes (365 s); the broken-file compile reported its error under the scratch path; no `ckrunner` process or file outside the run folders in any of the four runs; peak 2.8 GB memory, 1.1 GB per-run disk. **The second test run timed out** (1500 s limit; CPU time 11 min 40 s over 25 min 17 s wall, no test result printed): cause not established, and the carry-over check therefore has not happened.
@@ -208,9 +208,11 @@ Letters are from the owner-facing review table. "Advisor #" is the advisor's num
 - **H10 mutation round 1 (2026-12-08, GitHub Actions, `ci/mutation-h10` at `7257e30`, 30 mutants):** 22 killed by a new test, 1 only by other targeted suites (M29), 0 only by the full suite, 7 SURVIVED: M04 lone `$` allows the empty name; M05 backticks pair across lines; M06 an unopenable source stops the name scan; M14 message cleaned with control characters still in it; M21 compile diagnostics flattened; M22 trace keeps the raw message; M23 trace split with splitlines. No timeout, invalid, flaky or missing. Both baselines passed (826 targeted, 1122 full). 23 of 30 killed (77%), under the 80-85% bar the owner set on 2026-12-07 for the ckedit mutants, applied here by the coordinator: H10 is not merged. Survivors are test gaps; summary in `~/ck-h10-ci/results/`. (12-08 wording: the candidate has been replaced by the round-3 candidate; see Round 3.)
 - **H10 mutation round 2 (2026-12-08, `ci/mutation-h10b` at `4f616e5`, the 7 round-1 survivors):** killed by the new blind suite: M05, M21, M23; SURVIVED: M04, M06, M14, M22. Baselines passed (1249 targeted, 1545 full); no timeout, invalid or missing. 23 killed in round 1 (not re-run) plus 3 in round 2 with one added suite: 26 of 30; runner code unchanged. The round-2 writer was steered to the survivors' areas. 'Full suite' means the driver's list, not every suite. M14's severity rests on the mutant designer's reading, not reproduced. Not merged: M22 (a multi-line top message with frame- or cause-shaped lines would add report lines) and M14 are significant. M22 survived partly because the coordinator's amendment told the writer not to test forged lines, which is right for nested causes but wrong for the top message. CORRECTION (fact check, from reading, not reproduced against the runner): this is probably a CODE gap as well as a test gap. The replacement on the `body.replace(raw, msg, 1)` line does nothing when the trace does not contain the message verbatim (CR line ends; exceptions whose trace text differs, seen as ArrayComparisonFailure in 5 of 134 real single-line failures), and it replaces only the first copy. So SPEC 15 is probably not fully met. Only `Caused by` lines and readable-file frames add report lines; other frame shapes change the omitted count. (12-08 wording: the candidate has been replaced by the round-3 candidate; see Round 3.)
 
-- **Claude Code version (2026-12-08; on 2026-12-14 it is 2.1.346):** then 2.1.339. The H7, H9 and ckedit live checks were made on 2.1.337 and have not been repeated.
+- **Claude Code version (2026-12-08; on 2026-12-14 it is 2.1.346):** then 2.1.339. The H7, H9 and ckedit live checks were made on 2.1.337; SUPERSEDED: repeated and passed on 2.1.346 on 2026-12-14 (`LIVE_HOOK_CHECK.md`).
 
 ## Round 3 (2026-12-14): H10 candidate with known gaps, not merged
+
+*SUPERSEDED the same day: committed to local `main` as `6e5df1d` and both CI runs were read; see "Session of 2026-12-14 (later)" below. The text of this section is the state before that.*
 
 **State.** `main` is still at `9543e08` (the H10 code of 2026-12-08, marked INCOMPLETE). The round-3 candidate lives in `~/ck-h10-round3/code-work/sep/runner/ck_run.py` (sha256 `e308e5f4e43b1f5d3dcdc7b283b2cead1a077249190c6ab2c54efe84c082f211`) and on the throw-away branch `ci/mutation-h10c` (commit `04c58c9`, never merge, no PR). Nothing of round 3 is committed to `main`; that needs the owner's go. The working folder, with every decision and log, is `~/ck-h10-round3/` (start with `PLAN.md`, `AMENDMENTS_R3.md`, `LIMITATIONS.md`, `ROUND3_CI_RESULTS.md`).
 
@@ -222,13 +224,155 @@ Letters are from the owner-facing review table. "Advisor #" is the advisor's num
 
 **Isolation used.** The boxed agents (test writer, coder, mutant designer, structured-capture drafter) ran as separate `claude -p` processes in bubblewrap boxes (`~/ck-h10-round3/iso.py`): no host files except their own folder and read-only system files (`/usr`, a few `/etc` files, `/etc/ssl`, the `claude` binary; the structured-capture drafter also got `/opt/cktools` read-only and its folder was in the session scratchpad), no shared network (the only way out is a proxy that allows `api.anthropic.com:443`), tests executed only in a separate offline executor with source lines removed from the output. A check found that a first version with a shared network could reach the host's X display and a local listener; the version used does not. Each agent holds a Claude login token that, per the documentation page read in the session (not re-verified since), lasts one year with no way to revoke described there; the file is `~/ck-h10-round3/.oauth-token`.
 
-**Follow-up (2026-12-14, pushed as `ci/mutation-h10c` at `0ecffad`; results not read yet).** The owner approved using the two test sentences. A general-purpose agent wrote `sep/test_h10_round3_gaps.py` (68 cases after a verifier's findings: cause entries over 300 characters including several long causes and a cut before redaction, a lone CR in a test-run diagnostic, and the CR/CRLF/LF rule for the top copy and verbatim nested copies); each of the three faults fails it, and it is the only suite that catches `cause_len_400` and `diag_not_flat`. `C_plain_escape` is repaired (it lacked one closing parenthesis) and the driver's `check` now compiles every mutant. A new job `realgradle` runs real Gradle 9.3.1 on a small JUnit 4 project and checks the renderer on the real XML (`scripts/ci/h10real/`): 27 of 32 faults of a verifier were killed, the other five argued as equivalent or masked, and the summary says what the real run does not exercise (the CR rules on the trace body, `main()`'s caps). The frozen list was regenerated (21 entries). An independent advisor reviewed the tests and CI scripts. Edge case left unasserted by the owner: a lone-CR nested `Caused by: <bare dotted name>` (limitation 16 in `LIMITATIONS.md`; Gradle 9.3.1 sources and the XML specification say stock Gradle cannot produce it from the trace text).
+**Follow-up (2026-12-14, pushed as `ci/mutation-h10c` at `0ecffad`; results read later the same day, see the later section).** The owner approved using the two test sentences. A general-purpose agent wrote `sep/test_h10_round3_gaps.py` (68 cases after a verifier's findings: cause entries over 300 characters including several long causes and a cut before redaction, a lone CR in a test-run diagnostic, and the CR/CRLF/LF rule for the top copy and verbatim nested copies); each of the three faults fails it, and it is the only suite that catches `cause_len_400` and `diag_not_flat`. `C_plain_escape` is repaired (it lacked one closing parenthesis) and the driver's `check` now compiles every mutant. A new job `realgradle` runs real Gradle 9.3.1 on a small JUnit 4 project and checks the renderer on the real XML (`scripts/ci/h10real/`): 27 of 32 faults of a verifier were killed, the other five argued as equivalent or masked, and the summary says what the real run does not exercise (the CR rules on the trace body, `main()`'s caps). The frozen list was regenerated (21 entries). An independent advisor reviewed the tests and CI scripts. Edge case left unasserted by the owner: a lone-CR nested `Caused by: <bare dotted name>` (limitation 16 in `LIMITATIONS.md`; Gradle 9.3.1 sources and the XML specification say stock Gradle cannot produce it from the trace text).
 
-**Open.** (1) The results of the follow-up run must be read (artifacts are downloaded by the owner; `gh` is not logged in); `CK_READ_TOKEN` expires about 2026-12-15 and a shard failing at the app checkout means it did. (2) Merging the candidate into `main` is not authorised yet. (3) The agent token file must be deleted when round 3 is closed (deleting does not revoke it).
+**Open (state before the later section; all three are answered there).** (1) The results of the follow-up run must be read (artifacts are downloaded by the owner; `gh` is not logged in); `CK_READ_TOKEN` expires about 2026-12-15 and a shard failing at the app checkout means it did. (2) Merging the candidate into `main` is not authorised yet. (3) The agent token file must be deleted when round 3 is closed (deleting does not revoke it).
 
 ## Item H12 (2026-12-14): structured capture of failures, drafted, not applied
 
+*Update: the CI run (`a23d732`) was read the same day and the default-timeout and probe additions were built locally (`1d9f19f`); see "Session of 2026-12-14 (later)", sections 3 to 5. Nothing is installed.*
+
 The route to closing the limit above: a Gradle test listener in an init script writes the real exception chain (`ck-failures.json`) and the renderer builds `at:` and `causes:` from those fields. A boxed agent drafted it (`~/ck-h10-round3/jvm-capture-draft/`); the advisor's review found that the draft's message matching would probably reject most real failures (checked on 407 failure elements found in local result files, a different set from the 287 and 134 cited elsewhere: 32 match if the detail message has no `<type>: ` prefix, all 407 if it keeps it); real offline Gradle 9.3.1 runs later (a plain Java project on JDK 21, one machine, no Android; copies in `~/ck-h10-round3/jvm-capture-draft/evidence-real-gradle/`) showed that in 35 of 36 failure elements the XML message is the class name plus `": "` plus the bare message (with a null message it is the class name alone). The owner agreed with the review and asked for a separate throw-away branch, `ci/structured-h12` (local checkout `~/ck-h10-ci/c4`; **pushed 2026-12-14 as `a23d732`**, its CI run has not been read yet, the workflow had never run on GitHub before), with general-purpose agents writing and other general-purpose agents verifying. State on 2026-12-14: two writers produced the listener, renderer change, copy-over of the JSON file, a new suite and a CI project with an acceptance script; two verifiers found defects (the listener breaks Gradle builds when the configuration cache is on, a 300-frame cap that changes the rows, an acceptance script that could pass without the structured path, a home-folder hazard in a helper script, six surviving mutants in verifier 1's final report); the writers were sent the fix lists and finished further rounds (a verifier re-check found no blocker; listener budgets, the message form, the hung-JVM flag and line-number bounds are now guarded by unit tests and by real-Gradle cases in the CI project). A runner-like rehearsal of nine Python suites (no home, no app repo, no network, `GITHUB_ACTIONS=true`) passed before the push; `test_frames`, `test_ck_structured_real` and `mutate_handoff` are listed as NOT RUN in the workflow. Decisions D1 to D5 (fall back to text and record which path was taken; accidental-leakage scope; no silent cuts; listener pasteable into `redirect-build.init.gradle`; FAIL line from the XML) are in `~/ck-h10-round3/jvm-capture-draft/DECISIONS_H12.md`. Needs root to install; nothing is installed.
+
+## Session of 2026-12-14 (later): H10 round 3 committed, both CI runs read, live hook check repeated, H12 follow-up built
+
+This section REPLACES the statements above that say the round-3 candidate is not committed, that the follow-up run's results are unread, that the H12 CI
+run is unread, and that the live checks have not been repeated. Everything below is from this session unless marked otherwise.
+
+### 1. H10 round 3 is committed to `main` (local, NOT pushed)
+
+- Owner decision 2026-12-14: "Yes" to committing the round-3 candidate to `main`. Commit `6e5df1d` on `~/toolchain` `main` (parent `92cb199`): the
+  eight `sep/` files of `ci/mutation-h10c` at `0ecffad`: `sep/runner/ck_run.py` (sha256 `e308e5f4e43b1f5d3dcdc7b283b2cead1a077249190c6ab2c54efe84c082f211`,
+  identical to the CI-tested candidate), `sep/test_ck_names.py`, `sep/test_ck_run.py`, `sep/test_frames.py`, `sep/test_h10_blind.py`, `sep/test_h10_deep.py`,
+  and the new `sep/test_h10_round3.py` and `sep/test_h10_round3_gaps.py`. NOT copied: `.github/`, `scripts/ci/**` (the mutation driver, the frozen list, the
+  `h10real` project) and `MUTANTS.json`: they belong to the throw-away branch, which is never merged.
+- Commit message ends with the known limit (a nested message that is not a verbatim copy can still show fake frame or cause text, closed only by H12).
+  No trailers (owner rule; it overrides the attribution reminder). Identity: the machine has no git identity, so the commit used
+  `git -c user.name="apmod1" -c user.email="87587380+apmod1@users.noreply.github.com" commit ...`.
+- Exact commands used to copy and verify (the repo is SHA-256 format; `ci/mutation-h10c` lives in the clone `~/ck-h10-ci/c3`):
+
+```
+cd ~/ck-h10-ci/c3 && git show 0ecffad:sep/runner/ck_run.py | sha256sum      # must print e308e5f4...f211
+for f in sep/runner/ck_run.py sep/test_ck_names.py sep/test_ck_run.py sep/test_frames.py sep/test_h10_blind.py sep/test_h10_deep.py \
+         sep/test_h10_round3.py sep/test_h10_round3_gaps.py; do git -C ~/ck-h10-ci/c3 show 0ecffad:$f > ~/toolchain/$f; done
+# pre-H10 baseline for the deep suite (its control case needs it):
+S=<scratchpad>/base89 ; mkdir -p $S ; git -C ~/toolchain archive 89e7887 sep | tar -x -C $S
+cd ~/toolchain/sep
+SEP_UNDER_TEST=$PWD python3 -I test_h10_round3.py        # expect TOTAL passed 155 / 155
+SEP_UNDER_TEST=$PWD python3 -I test_h10_round3_gaps.py   # 68 / 68
+SEP_UNDER_TEST=$PWD python3 -I test_h10_blind.py         # 266 / 266
+SEP_UNDER_TEST=$PWD SEP_BASELINE=$S/sep python3 -I test_h10_deep.py   # 451 / 451 (takes several minutes)
+python3 -I test_ck_names.py                              # 85 / 85
+python3 -I test_ck_run.py                                # 290 / 290
+cd ~/toolchain && git add <the eight files> && git -c user.name=... -c user.email=... commit -m "..."
+```
+
+  Without `SEP_UNDER_TEST` (and `SEP_BASELINE` for the deep suite) every case fails with "CannotRun ... is not set": that is not a code failure. These six
+  suites passed on the committed files. NOT re-run locally after the copy: `test_frames.py` (needs the app repo), `mutate_*`, and the other suites (they
+  were compared before and after on CI, below).
+- Not pushed. `origin/main` is at `92cb199`; local `main` is ahead (by `6e5df1d` and the docs commit that carries this section). Owner rule: nothing is
+  pushed unless the owner says so.
+
+### 2. The round-3 follow-up CI run (`ci/mutation-h10c` at `0ecffad`) was read
+
+The owner uploaded the artifacts (`Archive_2.zip`: `mutation-baseline`, `mutation-shard-0..7`, `suite-results`, `h10-real-gradle`). Read by unzipping each
+nested zip into its own scratch folder and summarising the JSON with `python3 -I` (never run anything from the archive).
+
+- **Baselines:** both passed (targeted 1500 cases, full 1796).
+- **Mutants:** all 37 mutants FAILED the targeted run, that is killed. `cause_len_400` and `diag_not_flat` (the two earlier survivors) are now killed by
+  `test_h10_round3_gaps`; `C_plain_escape` now compiles and is killed (0 invalid). Not checked: that each mutant is killed by the suite meant for it.
+- **Suites before/after on CI:** identical except the two new suites (155 and 68 cases) and `test_h10_deep` 423 to 451. Three suites fail identically on
+  both sides (`test_ck_edit` 68 of 89, `test_role_hook_offline` 190 of 229, `mutantrole`); the only difference is random temp-folder names in the failure
+  text. Most likely CI environment differences; not verified. (An earlier note also lists `test_lint_cases`; it did not appear in this comparison.)
+- **`realgradle` job (real Gradle 9.3.1, plain Java, JDK 21):** 35 failures rendered. S, A, P, R, C, F, B-lines, B-rows, H all PASS. B-nested is INFO x3:
+  the accepted limit (a nested cause that is not a verbatim copy shows fake text in a row). Not exercised, and said so in the report: the CR/CRLF rules on the
+  trace BODY (the XML parser turns literal CR into LF), `one_line` on cause entries and the FAIL line, and `main()`'s own caps (30 blocks, 160 lines).
+- **Owner actions recorded:** delete the CI secret `CK_READ_TOKEN` (the owner will do it; it expires about 2026-12-15, so a shard failing at the app
+  checkout from then on means it did); delete the agent login token `~/ck-h10-round3/.oauth-token` (done by Claude, `rm`, 2026-12-14; deleting does not
+  revoke the token, per the documentation page read earlier and not re-verified).
+
+### 3. The H12 CI run (`ci/structured-h12` at `a23d732`) was read
+
+The owner uploaded `structured-h12.zip` (sha256 `e7bc84414bd3cfb89ad9a4e848a0e79fbf34e4faba6c4f5db9d491c68ddf3fc4`, verified with `sha256sum`) and
+pasted its report. Unzipped into a scratch folder (`inputs.md`, `suites/`, `results-init/`, `results-plain/`, `gradle-*.log`, `accept.*`).
+
+- **Result:** 0 FAIL, 322 PASS, 25 INFO/NOTE. The nine Python suites run by the workflow passed; `test_frames`, `test_ck_structured_real`, `mutate_handoff` were
+  NOT RUN by design. Inputs (sha256): init script `7ae1e7658dceb2ca2911a49bb67b91ba90f0bdd3ea5f90906437b987d21ddca1`, `ck_run.py` `5e50f6a564fe225fe2b510ced25aa1ffe08b7871ca479cabae7c681feaff47c1`, `accept.py` `6ac34d76bd500e5e1ae8bda43e2e4696b2b52f1f9ec36665c143f8765e58ec3b`.
+- **Structured path:** 38 of 39 failures in the `test` task took it; the one exception (`syntheticOver1024Frames`, 1500 frames) fell back to text because
+  the record is partial: by design. Rows equal between the structured and the text path everywhere except the accepted differences below.
+- **Forged nested text (B1, B2, B3):** with the JSON, the three `ForgedNested*` cases show NO fake cause and NO fake frame (only the real
+  `IllegalStateException: bad state`); the text path on the same cases shows `com.fake.ForgedCause: boom` and the fake frames (lines 99 and 98). So H12 closes
+  the nested-cause limit on this path.
+- **Listener does not change outcomes:** check E, failed testcases identical with and without the init script in every task. Budgets behave as designed
+  (per-task 60000 frames: `budget4`, `budget5` and `chain25` fall back to text). `ck-failures.json` mode 644, no leftover temp file.
+- **Accepted differences (INFO):** (a) a cause whose `toString` is custom: structured shows it, text shows `-`; (b) an empty-message cause shows as its type
+  (structured only); (c) `BrokenToStringTest`: structured `omitted 42`, `at: ...:19`, no cause; text `omitted 56`, `at: ...:13`, cause `toString exploded`. For
+  (c) the JSON has `ts: null` (toString threw) and a 43-frame node with no cause: the structured record is the real throwable; the text path's extra cause
+  and 14 frames come from Gradle's own failure to render the exception into the XML. So (c) is the more accurate side, not a defect (read from the JSON and
+  XML in the artifact; not reproduced separately). The harness downgraded this case to INFO, so it would not have failed either way.
+- **Killed or hung JVM, what the agent sees (from READING `sep/runner/ck_run.py` `main()` on the branch; not run):** for `testExit`, `testHalt` and
+  `testCycle` the JSON is `complete:true`, `records:0`, `no_records_for_failed_task:true`; the XML shows one skipped test and no failure. The report then
+  prints `BUILD FAILED (exit 1)` and `TESTS: run 1, failed 0, skipped 1` with NO failure block and NO reason: Gradle's "Execution failed for task" and
+  "Timeout has been exceeded" lines are dropped (only compile-style `e: file:line:col` diagnostics pass `filter_diagnostics`). The `no_records` flag is used
+  only at `ck_run.py` line 601, as a coordinator-only reason string for a failed test that has no record; a killed JVM has no failed test. A test in
+  `sep/test_ck_structured.py` (around line 492) pins that the printed report says nothing of "killed", "hung", "listener", "recorded". This is not specific to H12:
+  the text path behaves the same.
+- **Cause cycle, what the artifact shows:** `testCycle` ran into Gradle's own 2-minute task timeout ("Requesting stop of task ':testCycle' as it has
+  exceeded its configured timeout of 2m", "Timeout has been exceeded"), with and without the init script; the XML says skipped. So the listener's cycle guard
+  has still never run on a real run, and for an all-`Exception` cycle it probably cannot, because the failure never leaves the test worker.
+
+### 4. A read-only agent's ideas for the cycle guard (model output, partly inferred)
+
+A read-only Explore agent was asked for ideas (no writes, no builds). Its findings, labelled as it labelled them: from `strings` on the Gradle 9.3.1 jars (no
+decompiler): the test worker's `JUnitTestEventAdapter` calls `DefaultThrowableToTestFailureMapper.createFailure`, which has no visited-set; with a two-
+`Exception` cycle no mapper matches, so it probably loops (spin in the test JVM, estimated 75 to 80 percent, NOT verified in bytecode, no thread dump exists).
+`ExceptionPlaceholder` has `dejaVu` and `hasCycle`. Ranked ideas: (1) track unfinished tests in the listener and print a fixed "TEST DID NOT FINISH" block
+(needs a signed-off change to the pinned test near line 492); (2) a default `Test.timeout` from the init script; (3) prove the guard apart from the spin
+(a probe task round-tripping a cyclic Throwable through Gradle's serialiser; or an `AssertionError`-plus-`Exception` cycle in a 30 s task); (4) a separate
+bounded workflow step with a `jstack` of the worker; (5) a test-side RunListener or `-javaagent` (lowest; untrusted, internal API). A web search (three
+queries) found NO issue or document about circular cause chains in Gradle test failures; related: GRADLE-1511 (a test hang from custom exception
+serialisation, fixed in 1.10), gradle/gradle issues 14008 (causes lost in placeholder), 30049, 12302, 17978. So "Gradle's copy of the chain may already be
+acyclic" is an inference, not a documented fact.
+
+### 5. Ideas 2 and 4 are built on `ci/structured-h12` (local commit `1d9f19f`, NOT pushed)
+
+Owner: "Let's keep the CI workflow for a bit later" and "Before you push let me know". Nothing was pushed. Changes in `~/ck-h10-ci/c4` (the local checkout of
+the throw-away branch, never merge):
+
+- `sep/ckrunner/ck-structured-failures.init.gradle`: a default test timeout, set as a CONVENTION (`testTask.timeout.convention(Duration.ofSeconds(n))`), so
+  a timeout the project sets wins. Default `DEFAULT_TIMEOUT_SECONDS = 1200L` (chosen above the agent's suggested 60 to 120 s because the slow build disk once
+  needed 2200 s for a legitimate run; the owner has NOT confirmed the number). `-Dck.testTimeoutSeconds=N` changes it; 0, a bad value or more than 86400
+  sets none.
+- `scripts/ci/structured/project/build.gradle`: the project's own timeouts are skipped when `-PckNoTimeouts` is given, so the init default is the only one.
+- `scripts/ci/structured/cycle_probe.sh` (new, usage `cycle_probe.sh <repo-root> <gradle-launcher> <out-dir> <work-dir> [limit-seconds, default 30]`): runs only
+  `testCycle` with `-I <init script> -Dck.testTimeoutSeconds=<limit> -PckNoTimeouts`, waits for the process matching `pgrep -f 'Gradle Test Executor'`, takes
+  `jstack` (fallback `jcmd <pid> Thread.print`) at about 8, 12 and 16 s, then writes `<out-dir>/cycle-probe/summary.txt` (exit code, wall time, whether the log
+  says "Timeout has been exceeded", whether any dump contains `DefaultThrowableToTestFailureMapper`). It always exits 0: an experiment judged by a person.
+- `.github/workflows/structured-h12.yml`: a new informational step "Cause-cycle probe" (`continue-on-error`, 6 minutes) and its summary in the step summary;
+  it is NOT in the job's pass or fail list.
+- `sep/test_ck_structured.py`: two text-level cases for the convention and the guards (206 to 208 cases, all pass). Mutation check by hand: replacing
+  `.convention(` with `= (` made 2 cases fail; restored. These cases only read the script text; they do not show that Gradle stops a hung task.
+- NOT verified: nothing of this ran on real Gradle (no JUnit jar offline, root disk 90 percent full, the probe needs `mavenCentral`); `pgrep` finding the
+  worker is from memory of Gradle's process names; the workflow changed after its first run, so the changed workflow is untested.
+- To run it later (owner's go needed, it triggers the workflow): `cd ~/ck-h10-ci/c4 && git push origin ci/structured-h12`; then read the job summary
+  section "Cause-cycle probe (informational)" and `cycle-probe/` in the artifact `structured-h12`.
+
+### 6. Live hook check repeated on Claude Code 2.1.346: passed
+
+Full procedure and commands: `sep/docs/LIVE_HOOK_CHECK.md`. Result: 46 new `role_hook.log` lines (12 ck-test, 12 ck-code, 12 ck-mutant, 10 ck-spec), 8 allow
+and 38 deny, no unknown agent type; every decision as expected for all four roles, including the H9 case (existing and missing file give the same refusal)
+and the H7 case (existing and missing hidden test path give the same refusal); canary and guard files unchanged. This closes the earlier "not repeated" notes
+for 2.1.337 -> 2.1.346. Still open: interactive prompts for `mcp__ckedit__edit`, the allowed Bash forms (offline only), the real briefs, whether the version is
+held, and the fail-closed variants. The Claude sign-in ends between 2026-12-16 and 2026-12-19 (a warning printed by every headless run): headless checks and
+boxed-agent runs stop then until `claude auth login` or `claude setup-token`.
+
+### 7. Open decisions for the owner after this session
+
+1. Push `main` (`6e5df1d` and the docs commit) to origin? 2. Push `ci/structured-h12` (`1d9f19f`) to run the probe? 3. Is 1200 s the right default test
+timeout? 4. Treat `BrokenToStringTest` (structured is the more accurate side) as accepted difference (c)? 5. Build idea 1 (the "TEST DID NOT FINISH" block)?
+It needs a signed-off change to the pinned test near line 492 of `test_ck_structured.py`, and is the only item that changes what the agent sees for a killed
+or hung JVM. 6. The sandbox, offline Robolectric, build disk, 600 s ceiling and H11 items of section 10 of the handoff are unchanged.
+
 
 ## Appendix A (appended 2026-12-08): instructions attributed to the owner that were not the owner's (item H10)
 
