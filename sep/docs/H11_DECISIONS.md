@@ -256,6 +256,20 @@ Cost and limits: about 6 minutes plus the first download; the build disk had 2.3
 It proves "this list builds at this revision", not that every future revision builds: the list needs the same check whenever the build files change, and a failure is visible (the intended direction).
 The runner's real path (`ck_run.py` with `prepare_tree` changed, as `ckrunner`) is a later check, after O1 is decided; it needs a code change and a test-first suite.
 
+**Result of the build test (2026-12-14, run by Claude as `vboxuser` with the owner's go; commands exactly as above):**
+- **Reduced tree (keep list incl. `.env.example`): PASS.** `BUILD SUCCESSFUL in 3m 32s`, 30 tasks executed, `SealedBlobEqualityTest` 9 run, 0 failed, 0 errors, 0 skipped (the full-tree control of 2026-12-06 had the same 9 and 0).
+  The tree held only: `.env.example`, `app/` (`build.gradle.kts`, `proguard-rules.pro`, `src/main`, `src/test`), `build.gradle.kts`, `gradle/`, `gradle.properties`, `gradlew`, `gradlew.bat`, `settings.gradle.kts`.
+  Omitted: `.github/`, `.gitignore`, `README.md`, `docs/`, `metadata.json`, `public/`, `scripts/`, `app/.gitignore`, `app/src/androidTest/`. Fresh `out/` and `tmp/` (no earlier output could hide a missing input).
+  This covers one test class (a Robolectric one); the other tests were not run in the reduced tree.
+- **Variant 1, the same tree WITHOUT `.env.example`: FAIL, at configuration, in 23 s.** Message: `A problem occurred configuring project ':app'. > Failed to notify project evaluation listener. > The file
+  '<tree>/.env.example' could not be found`. So the Secrets Gradle Plugin REQUIRES `.env.example` (its `defaultPropertiesFileName`) when `.env` is absent: `.env.example` must stay on the keep list, and the
+  failure is loud and names the path (the intended direction). This was the one real unknown of the static check; it is now answered by a run.
+- **What it shows about O1:** at 747ed8f the build needs no other omitted path for this test class; the list "ck-code's `archive_paths` + `app/src/test` + `.env.example`" builds and runs it. It does not show that other
+  test classes, other revisions or the runner's real path work (that last one is a later check).
+- **Leftovers:** the two throwaway trees `/media/temp_storage/o1-test` (29 MB) and `/media/temp_storage/o1-test-b` (3.6 MB) were NOT deleted: the safety check blocked the removal, so the owner can delete them
+  (`rm -rf /media/temp_storage/o1-test /media/temp_storage/o1-test-b`). The two logs are kept in the session scratchpad only.
+- Not tested (unchanged): the runner's own path as `ckrunner` through `ck_run.py`; a full-suite run in the reduced tree.
+
 ### 3.5 Open before anything is built
 
 1. The bounded experiment of 3.2 (fake JDK home accepted by Gradle 9.3.1 and by AGP's unit-test task; worker survives; loopback; timeout kill; configuration cache), with this named step added
