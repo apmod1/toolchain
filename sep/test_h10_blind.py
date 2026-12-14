@@ -704,8 +704,8 @@ def indented(r):
         s = line.lstrip()
         if s.startswith("FAIL "):
             check(line.startswith("  FAIL "), "bad FAIL indent: " + short(line))
-        if s.startswith("at ") or s.startswith("Caused by:"):
-            check(re.match(r" {6}\S", line), "bad at/Caused by indent: " + short(line))
+        if s.startswith(("at: ", "causes: ", "omitted frames: ")):
+            check(re.match(r" {6}\S", line), "bad at/causes/omitted indent: " + short(line))
 
 
 def one_forged_free_tests_line(r, want):
@@ -750,8 +750,8 @@ def harmless(width):
 def _():
     r = harmless(1)
     ran(r, 6, 6, 0, 6)
-    check(any(x.startswith("      at ") for x in r.lines), "no at line: " + r.show())
-    check(any(x.startswith("      Caused by:") for x in r.lines), "no Caused by line: " + r.show())
+    check(any(x.startswith("      at: ") and x != "      at: -" for x in r.lines), "no at row: " + r.show())
+    check(any(x.startswith("      causes: ") and x != "      causes: -" for x in r.lines), "no causes row: " + r.show())
     check(any("alpha beta" in x for x in r.fail_lines()), "plain message not shown: " + r.show())
 
 
@@ -883,7 +883,7 @@ def _():
     r = many(PROBE, "works")
     one_forged_free_tests_line(r, "TESTS: run 200, failed 200, skipped 0")
     ran(r)
-    detail = [x for x in r.lines if x.startswith(("  FAIL ", "      at ", "      Caused by:"))]
+    detail = [x for x in r.lines if x.startswith(("  FAIL ", "      at: ", "      causes: ", "      omitted frames: "))]
     check(0 < len(detail) <= 120 and len(r.lines) <= 160,
           "%d detail lines, %d lines" % (len(detail), len(r.lines)))
 
@@ -946,7 +946,7 @@ def unreadable(bad_name, content, cmd, success):
     check(r.lines.count(UNREADABLE_LINE) == 1, "unreadable line missing: " + r.show())
     for line in r.out.splitlines():
         check(not line.startswith("TESTS:"), "TESTS line present: " + r.show())
-        check(not line.lstrip().startswith(("FAIL ", "at ", "Caused by:")), "detail line present: " + r.show())
+        check(not line.lstrip().startswith(("FAIL ", "at ", "at: ", "Caused by:", "causes: ", "omitted frames: ")), "detail line present: " + r.show())
     both = r.out + "\n" + r.err
     for pat in LEAKS + (re.escape(BASE),):
         check(not re.search(pat, both), "parser or path text matches %r: %s" % (pat, r.show()))
@@ -1005,8 +1005,8 @@ def _():
             "Caused by: java.lang.IllegalStateException: gamma delta\n")
     r = world().run([(F_PROBE, suite(tc(PROBE, "works", message="boom", body=body)))])
     ran(r, 1, 1, 0, 1)
-    check("      at Probe.kt:5" in r.lines, r.show())
-    check(any(x.startswith("      Caused by:") for x in r.lines), r.show())
+    check("      at: Probe.kt:5" in r.lines, r.show())
+    check(any(x.startswith("      causes: ") and x != "      causes: -" for x in r.lines), r.show())
     check("HiddenQzTest" not in r.out, r.show())
 
 

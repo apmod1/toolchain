@@ -387,7 +387,7 @@ def filter_results(resdir, ws, guard, ref, prod_names, rule=None):
     """guard = (allow, allow_fqn, deny, work) for the exact revision, or None when the lists could not be built: then no
     message or cause text is shown at all. Frames are kept only for test files (unchanged). Names: see allowed_names (H10);
     they depend on neither guard nor deny list. Raises UnreadableResults when any result file is not XML."""
-    names = test_basenames(ws, rule) - prod_names; lines, run, failed, skipped, dropped = [], 0, 0, 0, 0
+    names = test_basenames(ws, rule) - prod_names; lines, run, failed, skipped = [], 0, 0, 0
     roots = parse_results(resdir)
     allowed = allowed_names(ws, rule)
     for root in roots:
@@ -399,8 +399,6 @@ def filter_results(resdir, ws, guard, ref, prod_names, rule=None):
             failed += 1
             raw = bad.get("message") or ""; msg = one_line(raw)
             body = bad.text or ""
-            # the trace repeats the message: its line breaks must not start report lines either
-            if msg != raw and msg.strip(): body = body.replace(raw, msg, 1)
             def clean(text):
                 if guard is None: return "message withheld (redaction lists unavailable)"
                 allow, allow_fqn, deny, work = guard
@@ -409,16 +407,50 @@ def filter_results(resdir, ws, guard, ref, prod_names, rule=None):
                     return "message withheld (ref %s#%d)" % (ref, failed)
                 return out
             lines.append("FAIL %s > %s: %s" % (shown_class(tc.get("classname", "").split(".")[-1], allowed), shown_test(tc.get("name") or "", allowed), clean(msg)[:400]))
-            causes = 0
-            for l in body.split("\n"):
-                flat = one_line(l).rstrip(); s = flat.lstrip()
+            # item 13: a copy of the top-level message at the start of the trace is skipped (CRLF, CR, LF alike); otherwise nothing is.
+            # Fallback (owner, ArrayComparisonFailure): a copy without the attribute's leading "<type>: " counts too.
+            tail = re.sub(r"^[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*: ", "", raw, count=1)
+            pats = []
+            for cand in (raw, tail):
+                if cand: pats.append(re.compile("(?:\r\n|\r|\n)".join(re.escape(p) for p in re.split(r"\r\n|\r|\n", cand))))
+            def copy_end(pos):
+                for pat in pats:
+                    m0 = pat.match(body, pos)
+                    if m0: return m0.end()
+                return None
+            frames, causes, dropped = [], [], 0
+            pos = copy_end(0) or 0
+            while pos < len(body):
+                eol = body.find("\n", pos); eol = len(body) if eol < 0 else eol
+                flat = one_line(body[pos:eol]).rstrip(); s = flat.lstrip(); nxt = eol + 1
                 if FRAME_RE.fullmatch(s):
                     m = re.match(r"at .*\(([^():]+\.(?:kt|java)):(\d+)\)", s)
-                    if m and m.group(1) in names: lines.append("    at %s:%s" % (m.group(1), m.group(2)))
+                    if m and m.group(1) in names: frames.append("%s:%s" % (m.group(1), m.group(2)))
                     else: dropped += 1                  # a frame in any file the agent cannot see, or without file info
-                elif CAUSE_RE.match(flat) and causes < 3:
-                    causes += 1; lines.append("    Caused by: " + clean(s[len("Caused by:"):].strip())[:300])
-    return lines, run, failed, skipped, dropped
+                else:
+                    mc = CAUSE_RE.match(flat)
+                    if mc:
+                        # reviewer decision: a nested cause whose text is a verbatim copy of the top message (after "Caused by: " or after
+                        # "Caused by: <type>: ") gives no frame, cause or omitted count from its continuation lines; the cause line stays,
+                        # also when the 3 slots are full. Its entry shows the copy's FIRST line only (CR, CRLF, LF all end a line);
+                        # whatever follows the copy is handled where it sits.
+                        entry = flat
+                        starts = [pos + len("Caused by: ")]
+                        if mc.group(0).endswith(": "): starts.append(pos + mc.end())
+                        for st in starts:
+                            e = copy_end(st)
+                            if e is not None:
+                                brk = re.search(r"[\r\n]", body[st:e])
+                                if brk: entry = one_line(body[pos:st + brk.start()]).rstrip()
+                                nxt = e; break
+                        if len(causes) < 3: causes.append(clean(entry.lstrip()[len("Caused by:"):].strip())[:300])
+                pos = nxt
+            more = " (+%d more)" % (len(frames) - 10) if len(frames) > 10 else ""
+            # items 9, 11: always exactly these three rows after the FAIL line (2 + 4 leading spaces once main adds its own 2)
+            lines.append("    at: " + (", ".join(frames[:10]) + more if frames else "-"))
+            lines.append("    causes: " + (" | ".join(causes) if causes else "-"))
+            lines.append("    omitted frames: %d" % dropped)
+    return lines, run, failed, skipped
 
 
 def count_all(text, sub):
@@ -578,14 +610,14 @@ def main():
         if omitted: out.append("  (%d diagnostic(s) in files you cannot see were omitted)" % omitted)
         if tests:
             try:
-                lines, run, failed, skipped, dropped = filter_results(os.path.join(rundir, "results"), ws, guard, runid, production_basenames(man["rev"]), rule)
+                lines, run, failed, skipped = filter_results(os.path.join(rundir, "results"), ws, guard, runid, production_basenames(man["rev"]), rule)
                 status = "TESTS: run %d, failed %d, skipped %d" % (run, failed, skipped)
             except UnreadableResults:
-                lines, dropped, status = [], 0, UNREADABLE_RESULTS
-            del out[MAX_LINES + 39:]                      # H10: the caps never remove the status line
+                lines, status = [], UNREADABLE_RESULTS
+            del out[MAX_LINES + 40 - 5:]                  # H10: the caps never remove the status line, and room stays for one whole failure block
             out.append(status)
-            out += ["  " + l for l in lines[:MAX_LINES]]
-            if dropped: out.append("  (%d stack frame(s) in files you cannot see were omitted)" % dropped)
+            room = (MAX_LINES + 40 - len(out)) // 4       # whole failure blocks (4 rows each) that fit under the total cap
+            out += ["  " + l for l in lines[:4 * min(room, MAX_LINES // 4)]]   # item 12: never splits a block; at most 30 blocks
             out = [one_line(l) for l in out]              # H10: rejected file names, diagnostics, result text
         print("\n".join(out[:MAX_LINES + 40]))
         json.dump({"run": runid, "role": role, "cmd": cmd, "class": cls, "rev": man["rev"], "exit": rc, "accepted": [a[1] for a in acc], "rejected": rej}, open(os.path.join(rundir, "record.json"), "w"), indent=1)

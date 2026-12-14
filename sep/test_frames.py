@@ -19,7 +19,7 @@ try:
     lines = ns["filter_results"](T + "/res", T + "/ws", ({"x"}, set(), {"zzz"}, T), "ref", prod)[0]
     text = "\n".join(lines)
     case("production file name is not a frame name (no SecureVaultRepository.kt:267 printed)", "SecureVaultRepository.kt:267" not in text)
-    case("genuine test frame is still printed (T.kt:9)", "at T.kt:9" in text)
+    case("genuine test frame is still printed (T.kt:9)", "at: T.kt:9" in text)
     # test names: the parameter suffix is redacted like a message
     R2 = T + "/res2"; os.makedirs(R2, exist_ok=True)
     open(R2 + "/TEST-y.xml", "w").write('<testsuite name="com.example.T" tests="1" failures="1"><testcase name="t[Row(failedAttempts=3)]" classname="com.example.T"><failure message="boom">x</failure></testcase></testsuite>')
