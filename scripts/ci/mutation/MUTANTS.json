@@ -1,0 +1,446 @@
+[
+ {
+  "id": "class_nested_len",
+  "description": "Nested class names lose the 200-character limit on the whole class part. Breaks SPEC 4 (class part shown only if at most 200 characters).",
+  "expected_effect": "A class part like A$B$C longer than 200 characters made of allowed pieces is shown instead of \u2039withheld\u203a.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "len(cls) <= MAX_NAME and all(",
+    "new": "all("
+   }
+  ]
+ },
+ {
+  "id": "name_len_201",
+  "description": "Head length limit raised from 200 to 201. Breaks SPEC 6 (allowed name of at most 200 characters).",
+  "expected_effect": "A 201-character allowed head or class is shown instead of withheld.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "len(name) <= MAX_NAME and name in allowed",
+    "new": "len(name) <= MAX_NAME + 1 and name in allowed"
+   }
+  ]
+ },
+ {
+  "id": "name_control_shown",
+  "description": "Names containing control characters or tabs are no longer rejected by name_ok. Breaks SPEC 14 and AMENDMENTS 4 (backtick name with tab is withheld).",
+  "expected_effect": "A backtick test name containing a tab is shown.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": " and not CONTROL_RE.search(name)",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "id": "index_digits_11",
+  "description": "Parameter index may have 11 digits. Breaks SPEC 7 (1 to 10 ASCII digits).",
+  "expected_effect": "Suffix [12345678901] is shown unchanged instead of [\u2039withheld\u203a].",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "[0-9]{1,10}\\]",
+    "new": "[0-9]{1,11}\\]"
+   }
+  ]
+ },
+ {
+  "id": "index_prefix_match",
+  "description": "Suffix check uses match instead of fullmatch. Breaks SPEC 7 and 8 (nothing after the ]).",
+  "expected_effect": "Suffix like [1] secret or [1][x] is shown unchanged.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "INDEX_SUFFIX_RE.fullmatch(bracket + rest)",
+    "new": "INDEX_SUFFIX_RE.match(bracket + rest)"
+   }
+  ]
+ },
+ {
+  "id": "suffix_tied_to_head",
+  "description": "A withheld head also withholds a plain index suffix. Breaks SPEC 9 (head and suffix judged separately).",
+  "expected_effect": "Test with unknown head and name[3] prints \u2039withheld\u203a[\u2039withheld\u203a] instead of \u2039withheld\u203a[3].",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "INDEX_SUFFIX_RE.fullmatch(bracket + rest) else",
+    "new": "INDEX_SUFFIX_RE.fullmatch(bracket + rest) and head != WITHHELD_NAME else"
+   }
+  ]
+ },
+ {
+  "id": "digit_word_allowed",
+  "description": "Words starting with a digit become allowed names. Breaks SPEC (a) and AMENDMENTS 5.",
+  "expected_effect": "A name such as 123abc occurring in a source is shown.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if word and not word[0].isdigit(): found.add(word)",
+    "new": "if word: found.add(word)"
+   }
+  ]
+ },
+ {
+  "id": "fixed_name_missing",
+  "description": "classMethod removed from fixed names. Breaks SPEC (c).",
+  "expected_effect": "A failure named classMethod is withheld although it should be shown.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "FIXED_NAMES = (\"initializationError\", \"classMethod\")",
+    "new": "FIXED_NAMES = (\"initializationError\",)"
+   }
+  ]
+ },
+ {
+  "id": "backtick_unpaired",
+  "description": "Backtick names take every segment between backticks, not left-to-right pairs. Breaks SPEC (b) and AMENDMENTS (backticks pair left to right).",
+  "expected_effect": "Text between two backtick names becomes an allowed name.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "line.split(\"`\")[1:-1:2]",
+    "new": "line.split(\"`\")[1:-1]"
+   }
+  ]
+ },
+ {
+  "id": "class_first_part",
+  "description": "Class part taken from the first dot component instead of after the last dot. Breaks SPEC Terms (class part).",
+  "expected_effect": "com.example.FooTest prints com (withheld) instead of FooTest.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "tc.get(\"classname\", \"\").split(\".\")[-1]",
+    "new": "tc.get(\"classname\", \"\").split(\".\")[0]"
+   }
+  ]
+ },
+ {
+  "id": "msg_only_lf",
+  "description": "Failure message only has line feeds replaced. Breaks SPEC 14 (every control character becomes a space before cleaning).",
+  "expected_effect": "A message with CR, tab, U+2028 etc. puts those characters or extra lines into the report.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "msg = one_line(raw)",
+    "new": "msg = raw.replace(\"\\n\", \" \")"
+   }
+  ]
+ },
+ {
+  "id": "causes_four",
+  "description": "Four causes allowed instead of 3. Breaks AMENDMENTS 11 (at most 3 causes).",
+  "expected_effect": "A fourth cause is shown.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "len(causes) < 3",
+    "new": "len(causes) < 4"
+   }
+  ]
+ },
+ {
+  "id": "cause_len_400",
+  "description": "Cause length limit 400 instead of 300. Breaks AMENDMENTS 11 (each at most 300 chars).",
+  "expected_effect": "Cause text longer than 300 characters is shown longer.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": ".strip())[:300])",
+    "new": ".strip())[:400])"
+   }
+  ]
+ },
+ {
+  "id": "frames_eleven",
+  "description": "Eleven frames listed. Breaks AMENDMENTS 11 (at most 10 frames).",
+  "expected_effect": "The 11th frame appears in the at row; (+N more) count is inconsistent.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "\", \".join(frames[:10])",
+    "new": "\", \".join(frames[:11])"
+   }
+  ]
+ },
+ {
+  "id": "at_none_marker",
+  "description": "Empty at row prints 'none' instead of '-'. Breaks AMENDMENTS 11 (at: - when none).",
+  "expected_effect": "Failure without frames prints 'at: none'.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if frames else \"-\")",
+    "new": "if frames else \"none\")"
+   }
+  ]
+ },
+ {
+  "id": "omitted_not_counted",
+  "description": "Dropped frames are not counted. Breaks AMENDMENTS 11 (omitted frames: N for this failure).",
+  "expected_effect": "omitted frames: is always 0.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "else: dropped += 1",
+    "new": "else: pass"
+   }
+  ]
+ },
+ {
+  "id": "omitted_row_when_nonzero",
+  "description": "The omitted frames row is printed only when nonzero. Breaks AMENDMENTS 9 and 11 (always all three rows; 0 is printed).",
+  "expected_effect": "Failures with no omitted frames have only three rows; blocks misalign.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "lines.append(\"    omitted frames: %d\" % dropped)",
+    "new": "if dropped: lines.append(\"    omitted frames: %d\" % dropped)"
+   }
+  ]
+ },
+ {
+  "id": "cap_splits_block",
+  "description": "Failure line cap cuts at a plain line count and can split a block. Breaks AMENDMENTS 12 (cap never splits a failure's four rows).",
+  "expected_effect": "With many failures the report ends in the middle of a failure block.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "lines[:4 * min(room, MAX_LINES // 4)]",
+    "new": "lines[:min(MAX_LINES, MAX_LINES + 40 - len(out))]"
+   }
+  ]
+ },
+ {
+  "id": "status_can_be_cut",
+  "description": "The pre-truncation no longer reserves room for the TESTS line. Breaks SPEC 13 (line caps never remove the TESTS: line).",
+  "expected_effect": "With very many rejected:/diagnostic lines the TESTS: line is cut off.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "del out[MAX_LINES + 40 - 5:]",
+    "new": "del out[MAX_LINES + 40 + 5:]"
+   }
+  ]
+ },
+ {
+  "id": "final_cleanup_lf_only",
+  "description": "Final per-line cleanup only replaces line feed. Breaks SPEC 14 (no control character or tab in any line, including rejected:/warning:/diagnostic lines).",
+  "expected_effect": "File names in rejected: lines with CR, tab or U+2028 pass through.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "out = [one_line(l) for l in out]",
+    "new": "out = [l.replace(\"\\n\", \" \") for l in out]"
+   }
+  ]
+ },
+ {
+  "id": "unicode_seps_kept",
+  "description": "U+2028 and U+2029 no longer cleaned. Breaks SPEC 14 and 15 (splitlines count must not change).",
+  "expected_effect": "A message with U+2028 adds a line under str.splitlines().",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "\\x7f-\\x9f\\u2028\\u2029\\ud800",
+    "new": "\\x7f-\\x9f\\ud800"
+   }
+  ]
+ },
+ {
+  "id": "tab_kept",
+  "description": "Tab is no longer replaced. Breaks SPEC 14 (no tab in any line).",
+  "expected_effect": "A message or file name with a tab prints it.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "[\\x00-\\x1f\\x7f",
+    "new": "[\\x00-\\x08\\x0a-\\x1f\\x7f"
+   }
+  ]
+ },
+ {
+  "id": "unreadable_ignored",
+  "description": "Unparseable result files give an empty result list instead of unreadable. Breaks SPEC 17.",
+  "expected_effect": "A bad XML file prints TESTS: run 0 rather than RESULTS UNREADABLE.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "except Exception: raise UnreadableResults() from None",
+    "new": "except Exception: return []"
+   }
+  ]
+ },
+ {
+  "id": "cause_not_redacted",
+  "description": "Cause text bypasses clean(). Breaks SPEC 20 / Statement 4 of header: result text is redacted, and shown with no text when lists are unavailable.",
+  "expected_effect": "Cause text with private names or unredacted text is shown, also when guard is None.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "causes.append(clean(entry.lstrip()[len(\"Caused by:\"):].strip())[:300])",
+    "new": "causes.append(entry.lstrip()[len(\"Caused by:\"):].strip()[:300])"
+   }
+  ]
+ },
+ {
+  "id": "top_copy_not_skipped",
+  "description": "The copy of the top message at start of the trace is not skipped. Breaks AMENDMENTS 13.",
+  "expected_effect": "Lines inside the copied message can create frames, causes, omitted counts.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "pos = copy_end(0) or 0",
+    "new": "pos = 0"
+   }
+  ]
+ },
+ {
+  "id": "foreign_frames_shown",
+  "description": "Frames are no longer limited to visible test files. Breaks docstring/SPEC 20 and AMENDMENTS 9 (only frames from test files shown).",
+  "expected_effect": "Frames from production files appear in the at row.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if m and m.group(1) in names:",
+    "new": "if m:"
+   }
+  ]
+ },
+ {
+  "id": "names_depend_on_guard",
+  "description": "Names are withheld when the redaction lists were unavailable. Breaks SPEC 10.",
+  "expected_effect": "With guard None, every name is withheld.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "allowed = allowed_names(ws, rule)",
+    "new": "allowed = allowed_names(ws, rule) if guard is not None else set()"
+   }
+  ]
+ },
+ {
+  "id": "unreadable_sources_allowed",
+  "description": "allowed_names also reads test files the role may not read. Breaks SPEC 12 and Terms (readable test source).",
+  "expected_effect": "A name only in a hidden test file is shown.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "    for p in visible_tests(ws, rule):\n        if not p.lower().endswith(TEST_SOURCE_EXT)",
+    "new": "    for p in visible_tests(ws, None):\n        if not p.lower().endswith(TEST_SOURCE_EXT)"
+   }
+  ]
+ },
+ {
+  "id": "errors_not_failures",
+  "description": "<error> elements no longer count as failures. Breaks SPEC 13/19 (counts are those of the result files).",
+  "expected_effect": "Tests with <error> are not counted or listed.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "bad = fl if fl is not None else er",
+    "new": "bad = fl"
+   }
+  ]
+ },
+ {
+  "id": "diag_not_flat",
+  "description": "Test diagnostics are split with universal newlines. Breaks SPEC 14/15 (CR in a diagnostic must not add lines).",
+  "expected_effect": "A diagnostic message with CR splits into extra lines.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "flat=tests)",
+    "new": "flat=False)"
+   }
+  ]
+ },
+ {
+  "id": "C_no_prefix_fallback",
+  "description": "Written by the coordinator, not the designer. The type-prefix fallback for the top and nested message copy is removed (AMENDMENTS 14).",
+  "expected_effect": "Breaks the rule named in the description.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "for cand in (raw, tail):",
+    "new": "for cand in (raw,):"
+   }
+  ]
+ },
+ {
+  "id": "C_cap_room_1",
+  "description": "Written by the coordinator, not the designer. Lines before TESTS: may use the room of the guaranteed failure block (AMENDMENTS 15).",
+  "expected_effect": "Breaks the rule named in the description.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "del out[MAX_LINES + 40 - 5:]",
+    "new": "del out[MAX_LINES + 40 - 1:]"
+   }
+  ]
+ },
+ {
+  "id": "C_old_cap_slice",
+  "description": "Written by the coordinator, not the designer. The old row slice can split a failure block at the 160-line total cap (AMENDMENTS 15).",
+  "expected_effect": "Breaks the rule named in the description.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "lines[:4 * min(room, MAX_LINES // 4)]",
+    "new": "lines[:MAX_LINES]"
+   }
+  ]
+ },
+ {
+  "id": "C_more_dropped",
+  "description": "Written by the coordinator, not the designer. The (+N more) marker after 10 frames is dropped (AMENDMENTS 11).",
+  "expected_effect": "Breaks the rule named in the description.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "(\", \".join(frames[:10]) + more if frames else \"-\")",
+    "new": "(\", \".join(frames[:10]) if frames else \"-\")"
+   }
+  ]
+ },
+ {
+  "id": "C_plain_escape",
+  "description": "Written by the coordinator, not the designer. The copy matcher treats CR, CRLF and LF as different line ends (AMENDMENTS 13, 17).",
+  "expected_effect": "Breaks the rule named in the description.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "re.compile(\"(?:\\r\\n|\\r|\\n)\".join(re.escape(p) for p in re.split(r\"\\r\\n|\\r|\\n\", cand))))",
+    "new": "re.compile(re.escape(cand))"
+   }
+  ]
+ },
+ {
+  "id": "C_not_flattened_last",
+  "description": "Written by the coordinator, not the designer. Rejected file names and diagnostics are no longer flattened as the last step (SPEC 14).",
+  "expected_effect": "Breaks the rule named in the description.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "out = [one_line(l) for l in out]",
+    "new": "pass"
+   }
+  ]
+ },
+ {
+  "id": "C_nested_first_line_lf",
+  "description": "Written by the coordinator, not the designer. A nested copy's first line ends only at LF, not CR (AMENDMENTS 17).",
+  "expected_effect": "Breaks the rule named in the description.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "brk = re.search(r\"[\\r\\n]\", body[st:e])",
+    "new": "brk = re.search(r\"\\n\", body[st:e])"
+   }
+  ]
+ }
+]

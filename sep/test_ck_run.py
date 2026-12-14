@@ -152,9 +152,9 @@ for leak in ("secretField", "SecureVaultRepository", "StrongBoxKeyStoreManager",
 case("output says 1 diagnostic in files you cannot see was omitted", "yes", "yes" if "1 diagnostic(s) in files you cannot see were omitted" in out else "no")
 # The stub fixture repo is too small to build redaction lists, so the runner must FAIL CLOSED: the message is withheld.
 case("output: failing test name is shown, message withheld (fail closed, lists too small)", "yes", "yes" if "FAIL T > breaks: message withheld (redaction lists unavailable)" in out and "expected:<1>" not in out else "no")
-case("output: the test-file frame is kept", "yes", "yes" if "at T.kt:42" in out else "no")
-case("output: 3 frames from other files omitted", "yes", "yes" if "3 stack frame(s) in files you cannot see were omitted" in out else "no")
-case("output: cause message withheld too (fail closed)", "yes", "yes" if "Caused by:" in out and "Failed to persist telemetry" not in out else "no")
+case("output: the test-file frame is kept", "yes", "yes" if "at: T.kt:42" in out else "no")
+case("output: 3 frames from other files omitted", "yes", "yes" if "omitted frames: 3" in out else "no")
+case("output: cause message withheld too (fail closed)", "yes", "yes" if "causes: message withheld" in out and "Failed to persist telemetry" not in out else "no")
 case("output: counts", "yes", "yes" if "TESTS: run 2, failed 1, skipped 0" in out else "no")
 case("scratch tree is deleted afterwards", "none", "none" if not glob.glob(Mdir + "/ck-run/*") else "LEFT")
 case("no log or results folder left on the build disk", "none", "none" if not glob.glob(Mdir + "/compile-*.log") and not glob.glob(Mdir + "/build-*.log") and not glob.glob(Mdir + "/results/*") else "LEFT")
@@ -180,8 +180,8 @@ case("lists: compile leaves no redaction work folder", "none", "none" if not glo
 p = run_lists("ck-test", "test", "T"); o = p.stdout
 case("lists: test run has no 'lists unavailable' note", "absent", "absent" if "unavailable" not in o else "PRESENT")
 case("lists: failing test message with no private name is shown", "yes", "yes" if "FAIL T > breaks: expected:<1> but was:<2>" in o else "no: " + o[-300:])
-case("lists: cause message has the denied word redacted, the rest kept", "yes", "yes" if "Caused by: java.lang.IllegalStateException: Failed to persist \u2039internal\u203a" in o and "telemetry" not in o else "no: " + o[-300:])
-case("lists: cause text that redaction keeps but leakcheck flags is withheld", "yes", "yes" if "Caused by: message withheld (ref " in o and "sneakyword" not in o else "no: " + o[-300:])
+case("lists: cause message has the denied word redacted, the rest kept", "yes", "yes" if "causes: java.lang.IllegalStateException: Failed to persist \u2039internal\u203a" in o and "telemetry" not in o else "no: " + o[-300:])
+case("lists: cause text that redaction keeps but leakcheck flags is withheld", "yes", "yes" if any(e.startswith("message withheld (ref ") for l in o.split("\n") if l.startswith("      causes: ") for e in l[len("      causes: "):].split(" | ")) and "sneakyword" not in o else "no: " + o[-300:])
 case("lists: test run leaks no private name or production frame", "absent", "absent" if not any(x in o for x in ("SecureVaultRepository", "recordProtectionStatus", "StrongBoxKeyStoreManager", "SECRET-PRODUCTION-LOG-LINE", ":777", ":401")) else "LEAKED")
 case("lists: test run leaves no redaction work folder", "none", "none" if not glob.glob(Mdir + "/ckguard_*") else "LEFT")
 p = run("ck-test", "test-all", mode="pass"); case("test-all works", "0", str(p.returncode))
@@ -583,9 +583,9 @@ def h_lists():
     return sh(sys.executable, "-I", "-c", code, env=dict(HENV, STUB_MODE="fail", STUB_EXTRA="1")).stdout
 wfile(HW, TS + "/T.kt", "class hiddenStep03\n"); out = h_lists()      # a word the lists redact unless the agent typed it
 case("H8: main(): a word only a hidden workspace test holds is still redacted", "yes", yn("BUILD FAILED" in out and "T.kt:51" in out and "hiddenStep03" not in out, out))
-case("H8: main(): a hidden workspace file does not make its stack frames visible", "yes", yn("TESTS: run 2" in out and "at T.kt:42" not in out, out))
+case("H8: main(): a hidden workspace file does not make its stack frames visible", "yes", yn("TESTS: run 2" in out and "T.kt:42" not in "".join(l for l in out.split("\n") if l.startswith("      at:")), out))
 os.remove(HW + "/" + TS + "/T.kt"); wfile(HW, AG + "/T.kt", "class hiddenStep03\n"); out = h_lists()
-case("H8: control: the agent's own file does count as typed and keeps its frames", "yes", yn("hiddenStep03" in out and "at T.kt:42" in out, out))
+case("H8: control: the agent's own file does count as typed and keeps its frames", "yes", yn("hiddenStep03" in out and "at: T.kt:42" in out, out))
 os.remove(HW + "/" + AG + "/T.kt")
 
 # a revision with NO test source: nothing makes check_path open the manifest, so only the up-front check can refuse

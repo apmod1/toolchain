@@ -125,7 +125,7 @@ for f in many: os.remove(f)
 for label, text in (("truncated", "<testsuite><testcase na"), ("control character", "<testsuite>&#7;</testsuite>")):
     for log, rc in (("BUILD FAILED\n", 1), ("BUILD SUCCESSFUL\n", 0)):
         p = run([tc("a.Probe", "works")], raw={"TEST-b.xml": text}, log=log); o = out_of(p)
-        case("unreadable (%s), exit %d" % (label, rc), UNREADABLE in o.split("\n") and "TESTS:" not in o and "FAIL " not in o.replace("BUILD FAILED", "") and "    at " not in o
+        case("unreadable (%s), exit %d" % (label, rc), UNREADABLE in o.split("\n") and "TESTS:" not in o and "FAIL " not in o.replace("BUILD FAILED", "") and "    at " not in o and "at: " not in o and "causes: " not in o and "omitted frames: " not in o
              and p.returncode == rc and p.stderr == b"", (o, p.stderr, p.returncode))
 p = run([tc("a.Probe", "works")], raw={"TEST-bad name.xml": "<"})
 case("a result file breaking the name rules is ignored", "TESTS: run 1, failed 1, skipped 0" in out_of(p), out_of(p))
@@ -136,7 +136,8 @@ case("compile: no TESTS or unreadable line", "TESTS:" not in o and UNREADABLE no
 AT = "\n\tat com.example.agent.Probe.works(Probe.kt:5)\n\tat org.junit.Assert.fail(Assert.java:89)\n"
 def traced(body, msg="m"):
     o = out_of(run([tc("a.Probe", "works", msg, body)])); rows = o.split("\n")
-    return (sum(r.startswith("      Caused by:") for r in rows), [r for r in rows if "stack frame(s)" in r], len(o.splitlines()), o)
+    return (sum(len(r[len("      causes: "):].split(" | ")) for r in rows if r.startswith("      causes: ") and r != "      causes: -"),
+            [r for r in rows if r.startswith("      omitted frames: ") and r != "      omitted frames: 0"], len(o.splitlines()), o)
 def nested(text): return "java.lang.AssertionError: m" + AT + "Caused by: java.lang.IllegalStateException: " + text + "\n\tat com.example.X.y(X.kt:1)\n"
 harmless = traced(nested("first second plain at index 3"))
 for label, text in (("plain text", "first\nsecond plain"), ("'at index 3'", "first\nat index 3"), ("indented 'at index 3'", "first\n    at index 3"),
@@ -148,7 +149,7 @@ case("consecutive causes, one without a message, are both shown", got[0] == 2, g
 got = traced("java.lang.AssertionError: m" + AT + "Caused by: java.lang.Error:glued\nCaused by: Undotted: x\n")
 case("a cause needs a dotted class name, then ': ' or the end", got[0] == 0, got[3])
 got = traced("java.lang.AssertionError: m" + AT + "\tat sun.reflect.A.invoke0(Native Method)\n\tat x.Y.z(Unknown Source)\n")
-case("Native Method and Unknown Source frames are counted as omitted", got[1] == ["  (3 stack frame(s) in files you cannot see were omitted)"], got[3])
+case("Native Method and Unknown Source frames are counted as omitted", got[1] == ["      omitted frames: 3"], got[3])
 def dup(msg): return traced("java.lang.AssertionError: " + msg + AT + "Caused by: java.lang.Error: m\n\tat com.example.X.y(X.kt:1)\n", msg)
 case("only the message copy in the header is flattened", dup("m\n")[1] == dup("m ")[1], dup("m\n")[3])
 
@@ -156,12 +157,13 @@ case("only the message copy in the header is flattened", dup("m\n")[1] == dup("m
 def framed(line):
     """(frame lines shown, omitted-frames note) for a trace holding just this line."""
     o = out_of(run([tc("a.Probe", "works", "m", "java.lang.AssertionError: m\n\t" + line + "\n")])); rows = o.split("\n")
-    return [r for r in rows if r.startswith("      at ")], [r for r in rows if "stack frame(s)" in r], o
-ONE = ["  (1 stack frame(s) in files you cannot see were omitted)"]
+    return ([r for r in rows if r.startswith("      at: ") and r != "      at: -"],
+            [r for r in rows if r.startswith("      omitted frames: ") and r != "      omitted frames: 0"], o)
+ONE = ["      omitted frames: 1"]
 for label, method in (("backtick name with spaces", "returns null when empty"), ("lambda in such a name", "returns null when empty$lambda$0"),
                       ("name with parentheses", "handles (empty) input")):
     got = framed("at com.example.agent.Probe.%s(Probe.kt:7)" % method)
-    case("frame, %s, test file: shown" % label, got[:2] == (["      at Probe.kt:7"], []), got[2])
+    case("frame, %s, test file: shown" % label, got[:2] == (["      at: Probe.kt:7"], []), got[2])
     got = framed("at com.example.Other.%s(Other.kt:7)" % method)
     case("frame, %s, other file: counted" % label, got[:2] == ([], ONE), got[2])
 for label, line in (("D8 synthetic", "at com.example.A$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)"), ("<generated>", "at com.example.A.access$000(<generated>)"),

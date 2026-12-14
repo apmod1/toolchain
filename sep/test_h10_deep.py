@@ -501,10 +501,8 @@ def indentation_ok(rep):
         s = line.lstrip()
         if s.startswith("FAIL "):
             need(line.startswith("  FAIL "), "FAIL indentation: %r" % line)
-        elif s.startswith("at "):
-            need(line.startswith("      at "), "at indentation: %r" % line)
-        elif s.startswith("Caused by:"):
-            need(line.startswith("      Caused by:"), "cause indentation: %r" % line)
+        elif s.startswith(("at: ", "causes: ", "omitted frames: ")):
+            need(re.match(r" {6}\S", line), "row indentation: %r" % line)
 
 
 def clean_lines(rep):
@@ -544,6 +542,9 @@ def both(tag, text, visible):
     return [hidden("%s [test part]" % tag, text), chidden("%s [class part]" % tag, text)]
 
 
+MAX_FAILURES = 30   # at most 30 failures fit under the 120-line cap (AMENDMENTS_R3, costs)
+
+
 def name_batch(title, probes, rejected_ok=False, witness=(), present=(), **kw):
     """witness: words written in this batch's own sources. They must be shown in the same run,
     or no case of the batch passes, so an absence check cannot pass on a missing source.
@@ -553,24 +554,28 @@ def name_batch(title, probes, rejected_ok=False, witness=(), present=(), **kw):
     sourced = bool(kw.get("files") or kw.get("modify"))
     unguarded = absence and sourced and not witness
     witnesses = [shown("control: source witness %s" % w[:40], w) for w in witness]
-    all_probes = ([("control: Probe > works", PKG + "Probe", "works", "Probe", "works")]
-                  + witnesses + probes)
-    cases = [tc(cls=p[1], name=p[2], msg="mark %03d" % i) for i, p in enumerate(all_probes)]
-    assert len(cases) <= 110, title
+    fixed = [("control: Probe > works", PKG + "Probe", "works", "Probe", "works")] + witnesses
+    room = MAX_FAILURES - len(fixed)          # the 120-line cap holds 30 failures (4 rows each)
+    chunks = [probes[k:k + room] for k in range(0, len(probes), room)] or [[]]
     needed = list(present) + list(kw.get("files") or {})
-    rep = run_of(cases=cases, present=needed, **kw)
+    runs = []
+    for chunk in chunks:
+        all_probes = fixed + chunk
+        cases = [tc(cls=p[1], name=p[2], msg="mark %03d" % i) for i, p in enumerate(all_probes)]
+        runs.append((all_probes, cases, run_of(cases=cases, present=needed, **kw)))
 
     def line_for(r, i):
         found = [x for x in r.fails() if x.endswith(": mark %03d" % i)]
         return found[0] if len(found) == 1 else r.fails()[i]
 
-    def check(i):
+    def check(c, i):
+        all_probes, cases, rep = runs[c]
         need(not unguarded, "test bug: batch has absence checks and no source witness")
         r = rep()
         happened(r, len(cases))
         if not rejected_ok:
             no_rejections(r)
-        for j in list(range(1 + len(witnesses))) + [i]:
+        for j in list(range(len(fixed))) + [i]:
             p = all_probes[j]
             want = "  FAIL %s > %s: " % (p[3], p[4])
             got = line_for(r, j)
@@ -578,13 +583,18 @@ def name_batch(title, probes, rejected_ok=False, witness=(), present=(), **kw):
                 want, got[:260],
                 (" ; header: %r" % r.lines[:8]) if rejected_ok else ""))
 
-    for i, p in enumerate(all_probes):
-        if p[0].startswith("control: "):
-            label = "control: %s: %s" % (title, p[0][len("control: "):])
-        else:
-            label = "%s: %s" % (title, p[0])
-        case(label, lambda i=i: check(i))
-    return rep
+    for c, (all_probes, _cases, _rep) in enumerate(runs):
+        for i, p in enumerate(all_probes):
+            if c > 0 and i < len(fixed):
+                continue            # the controls are checked in every run, reported once
+            if p[0].startswith("control: "):
+                label = "control: %s: %s" % (title, p[0][len("control: "):])
+            else:
+                label = "%s: %s" % (title, p[0])
+            case(label, lambda c=c, i=i: check(c, i))
+    first = runs[0][2]
+    first.all_runs = [(rep, len(cases)) for _p, cases, rep in runs]
+    return first
 
 
 # ---- Terms (a): words ------------------------------------------------------
@@ -833,12 +843,13 @@ ctl_run = name_batch("S6/S14 control characters in names", ctl_probes,
 
 
 def ctl_clean():
-    r = ctl_run()
-    happened(r, len(ctl_probes) + 2)  # plus the Probe control and the source witness
-    need(any(x.startswith("  FAIL Probe > ZqOuter: ") for x in r.fails()),
-         "source witness not shown: %r" % r.fails()[:3])
-    clean_lines(r)
-    indentation_ok(r)
+    for rep, n in ctl_run.all_runs:
+        r = rep()
+        happened(r, n)  # Probe control, source witness and up to 28 probes per run
+        need(any(x.startswith("  FAIL Probe > ZqOuter: ") for x in r.fails()),
+             "source witness not shown: %r" % r.fails()[:3])
+        clean_lines(r)
+        indentation_ok(r)
 
 
 case("S14 control characters in names reach no report line", ctl_clean)
@@ -988,6 +999,13 @@ case("control: S10 the two fixtures differ in redaction-list availability", list
 # statements 14 and 15: space-twin comparisons
 # ----------------------------------------------------------------------------
 def twin_cases(title, dirty_cases, clean_cases, positive=None, extra=None, **kw):
+    if len(dirty_cases) > MAX_FAILURES:
+        # at most 30 failures fit under the 120-line cap: one run per part
+        for k in range(0, len(dirty_cases), MAX_FAILURES):
+            twin_cases("%s [part %d]" % (title, k // MAX_FAILURES + 1),
+                       dirty_cases[k:k + MAX_FAILURES], clean_cases[k:k + MAX_FAILURES],
+                       positive=positive, extra=extra, **kw)
+        return None
     n = len([c for c in clean_cases if c["kind"] != "skipped"])
     skipped = len(clean_cases) - n
     dirty = run_of(cases=dirty_cases, **kw)
@@ -1126,7 +1144,7 @@ for index, group in enumerate((MID[:4], MID[4:])):
     twin_cases("look-alike text after a mid-line character in a trace, group %d" % (index + 1),
                [tc(msg="m", body=b) for b in bodies],
                [tc(msg="m", body=flat(b, keep="\n")) for b in bodies],
-               positive=["Caused by:", "at Probe.kt:5"])
+               positive=["left", "at: Probe.kt:5"])
 
 
 def cause_frame_body(c):
@@ -1141,7 +1159,7 @@ for index, start in enumerate((0, 18)):
     twin_cases("cause and frame text, group %d" % (index + 1),
                [tc(msg="m", body=cause_frame_body(c)) for c in group],
                [tc(msg="m", body=flat(cause_frame_body(c), keep="\n")) for c in group],
-               positive=["Caused by:", "at Probe.kt:5"])
+               positive=["left", "at: Probe.kt:5"])
 
 odd_frames = []
 for c in MID:
@@ -1160,7 +1178,7 @@ def cause_token(title, dirty, clean):
         d = dirty()
         happened(d, len(odd_frames))
         need("hiddenStep02" in d.raw_results(), "token not in the unfiltered XML")
-        need("Caused by:" in clean().out, "no cause line in the harmless run")
+        need(re.search(r"^      causes: (?!-$)", clean().out, re.M), "no cause row in the harmless run")
         need("hiddenStep02" not in d.out, "denied name printed in %r"
              % [x for x in d.lines if "hiddenStep02" in x][:3])
 
@@ -1402,7 +1420,8 @@ def cause_check(i):
     r = cause_run()
     happened(r, len(CAUSES))
     block = blocks(r)[i]
-    causes = [x for x in block if x.startswith("      Caused by:")]
+    row = [x[len("      causes: "):] for x in block if x.startswith("      causes: ")]
+    causes = [] if not row or row[0] == "-" else row[0].split(" | ")
     need(causes and "alphareal" in causes[0], "valid cause missing: %r" % block)
     need(len(causes) == CAUSES[i][2], "%d cause lines, wanted %d: %r"
          % (len(causes), CAUSES[i][2], block))
@@ -1414,9 +1433,13 @@ for i, (label, _b, _n) in enumerate(CAUSES):
 
 
 def frame_total(rep):
-    shown_n = sum(1 for x in rep.lines if x.startswith("      at "))
-    omitted = re.findall(r"^\s*\((\d+) stack frame\(s\) in files you cannot see were omitted\)",
-                         rep.out, re.M)
+    shown_n = 0
+    for x in rep.lines:
+        if x.startswith("      at: ") and x != "      at: -":
+            text = x[len("      at: "):]
+            m = re.match(r"^(.*) \(\+(\d+) more\)$", text)
+            shown_n += (len(m.group(1).split(", ")) + int(m.group(2))) if m else len(text.split(", "))
+    omitted = re.findall(r"^      omitted frames: (\d+)$", rep.out, re.M)
     return shown_n + sum(int(x) for x in omitted)
 
 
@@ -1434,7 +1457,7 @@ def noise():
     a, b = base_run(), noise_run()
     happened(a, 1)
     happened(b, 1)
-    need("      at Probe.kt:5" in a.lines, "control frame missing: %r" % a.lines)
+    need("      at: Probe.kt:5" in a.lines, "control frame missing: %r" % a.lines)
     need(a.norm() == b.norm(), "non-frame lines changed the report: %r vs %r" % (b.lines,
                                                                                  a.lines))
 
