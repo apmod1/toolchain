@@ -12,6 +12,10 @@ spec, review documents) at run time". Threat model throughout the drafts: accide
    wording: "Don't say 'block app/src/main and allow everything else'." So O3 is to be described, designed and reviewed as a positive list of what the
    test worker needs, never as a list of folders to block. The coordinator's analysis of both is in section 3 (analysis, NOT yet owner decisions).
 4. Not decided in this message: O1 (cut the scratch tree), O2 (the sandbox cut-over), D1 to D12 of `H11_shit.md`, and the brief change F1.
+5. **Later the same day, after a Landlock probe (section 3.6): the draft's O3 stands as written (SPEC 3.2, J1 to J9: fixed grant lists, write restriction, descriptors closed,
+   scopes), with ONE change: the launcher is written in C, not Python.** The coordinator's alternative notes in sections 3.3 (per-run grant list derived from Gradle's
+   classpath) and the read-only-only ruleset discussed in 3.6 are NOT adopted; they stay on record as considered. Corrections found in the probe that apply INSIDE the
+   draft's design (they narrow its fixed lists, they do not change it) are in 3.6.
 
 ## 1. What O3 is (from SPEC.md section 4 and 3.2, restated)
 
@@ -99,7 +103,7 @@ what AGP's unit-test task does with `javaLauncher`. Full list of silent-drop ris
 2026-12-14; the experiment's core: a symlink-farm fake home with a logging `bin/java`, set through an init script, one trivial test, check the probe call, the worker
 command line and `@argfile`, a Landlock deny on a probe file, loopback, a timeout kill, and the same with `--configuration-cache`.
 
-### 3.3 (b) Allowlist, not denylist
+### 3.3 (b) Allowlist, not denylist (considered; the per-run derived list is NOT adopted: the draft's constant lists (J3) stand, see decision 5)
 
 Landlock is an allowlist by construction: the ruleset declares which access rights it HANDLES and every handled right is denied on every path that has no rule
 granting it. There is no way to say "everything except X". So the real change is in how the list is built: positively, from what the test worker needs, never
@@ -130,7 +134,7 @@ as "the tree minus the source". Proposed structure (analysis, to be confirmed by
 7. **Limit that remains (L7):** class DIRECTORIES on the classpath live in the shared `out/`; stale files in exactly those folders stay readable. Gradle removed stale
    classes in the one case checked (handoff section 10); not checked elsewhere. Whether Kotlin incremental caches hold source text is unverified.
 
-### 3.4 (a) C binary instead of Python
+### 3.4 (a) C binary instead of Python (ADOPTED by the owner, decision 5)
 
 Assessment: **yes, with conditions; the case is robustness and audit size, not a security gap in Python** (the launcher runs under the trusted Gradle process before
 any test code exists). For C: raw `landlock_*` syscalls and the kernel header give exact struct layouts (no `ctypes` structure mismatches); a static binary has no
@@ -141,11 +145,60 @@ root and compared; memory-safety discipline in the list parser; reproducibility 
 J1 to J7 and J9 can be tested by running small probe programs through the launcher in temp folders, tests first, as the owner requires. Fail-closed (J5) and pass-through
 (J7) behave the same as in the Python design. The Python version stays useful as a prototype for the grant-list recording step.
 
+### 3.6 Landlock probe, 2026-12-14 (measured on this machine; scratch program, no root, nothing installed)
+
+A static C program (source below) applied a ruleset that HANDLES only `LANDLOCK_ACCESS_FS_READ_FILE | LANDLOCK_ACCESS_FS_READ_DIR`, granted one folder (`allow/`), then
+probed. Kernel `7.0.0-48-generic`, Landlock ABI 8. Results:
+
+| # | Attempt | Result |
+|---|---|---|
+| 1 | open a granted file for read | OK |
+| 2 | open a not-granted file for read | EACCES |
+| 3 | list a not-granted dir / a granted dir | EACCES / OK |
+| 4 | open a NONEXISTENT file in a not-granted dir | ENOENT (existence oracle, L6) |
+| 5 | `stat()` of a not-granted file | OK (metadata visible, L6) |
+| 6 | create and write a file in a not-granted dir | **OK** (write rights were not handled) |
+| 7 | hardlink a not-granted file into the granted dir | EXDEV (reparenting is always denied unless REFER is granted) |
+| 8 | rename a file from a not-granted dir into the granted dir | EXDEV |
+| 9 | symlink in the granted dir to the secret: create / open through it | OK / EACCES |
+| 10 | open a granted file for append | OK (write not handled) |
+| 11 | read through a descriptor opened BEFORE the restriction | **OK: the secret's content** (hence J6) |
+| 12 | `openat(dirfd opened before, "secret.txt")` | EACCES |
+| 13 | `/proc/self/cwd/../deny/secret.txt` | EACCES |
+| 14 | `/proc/self/environ` and the parent's `/proc/<ppid>/environ`, `/etc/hostname` (none granted) | EACCES |
+| 15 | exec a binary from a not-granted folder (EXECUTE not handled) | **EACCES** (the kernel opens the file for reading, so exec needs a READ grant) |
+
+What this means for the draft (all inside its design):
+- The denial follows the file actually opened, not the path string: symlink, `/proc/self/cwd` and dirfd tricks end in EACCES.
+- J2 (write restriction) is needed: a read-only ruleset leaves writes anywhere the user can write (N8, A3/H3). Persistence in shared `out/` or the caches would let a planted file be
+  loaded by the NEXT run's unrestricted Gradle process. Keep the write family handled and grant only the per-run temp folder.
+- J6 (close descriptors above 2) is needed (row 11). J9 (abstract-socket and signal scopes) is separate from the filesystem rights and must be added to the ruleset (ABI 6 or later; here 8).
+- Exec is already confined to read-granted files (row 15); handling EXECUTE as well is optional hardening.
+- Within the fixed grant lists: do NOT grant the whole shared `gradle-home` (it holds `daemon/` logs with build and test output including hidden test names, file-hash caches and other
+  runs' state): grant the dependency jar folders and the worker jar folder found by the recording run (3.3 point 5). Do NOT grant whole `/proc` or `/etc`: `/proc/self` plus the few files
+  the JVM reads, and single `/etc` files (other `ckrunner` processes' `environ` and `cmdline` are readable by the same user otherwise). Granting `app/src/test` equals what ck-test
+  already sees only because H8 prunes the tree; the worker probably needs test CLASSES and resources, not test sources, so start without it and add it only if the recording run shows a need.
+- Still open whatever the grant lists are: L6 (existence and metadata of a denied path are visible: rows 4 and 5); a helper process outside the domain that answers requests on loopback or
+  a local socket can still read files for the test (L4, N6, N7: O2 only).
+
+Reproduce (scratch folder only; the program needs no privilege):
+
+```
+S=<scratch>/ll ; mkdir -p $S/allow $S/deny $S/bin ; echo OK-ALLOWED > $S/allow/ok.txt ; echo SECRET-SRC > $S/deny/secret.txt
+# $S/scat.c: opens argv[1] read-only, prints "scat read ok: <content>" or the open error; $S/t.c: the probe below
+gcc -static -o $S/bin/scat $S/scat.c ; gcc -O1 -static -o $S/t $S/t.c ; $S/t $S
+```
+
+`t.c`, in outline (all calls are raw `syscall(SYS_landlock_*)`, header `<linux/landlock.h>`): before restricting, open `deny/secret.txt` and the `deny` directory (rows 11 and 12);
+`landlock_create_ruleset` with `handled_access_fs = READ_FILE | READ_DIR`; `landlock_add_rule(PATH_BENEATH)` on an `O_PATH` fd of `allow/` with both rights;
+`prctl(PR_SET_NO_NEW_PRIVS, 1)`; `landlock_restrict_self`; then rows 1 to 15 above with `open`, `opendir`, `stat`, `link`, `rename`, `symlink`, `read`, `openat`, and a `fork` + `execl` of `bin/scat`
+on `deny/secret.txt`. The 2026-12-14 session transcript holds the full source; a production launcher test suite should start from these rows (tests first, owner rule).
+
 ### 3.5 Open before anything is built
 
 1. The bounded experiment of 3.2 (fake JDK home accepted by Gradle 9.3.1 and by AGP's unit-test task; worker survives; loopback; timeout kill; configuration cache).
 2. The recording run of 3.3 point 5 on a real Robolectric test, and the owner's review of the resulting list.
 3. Whether the init script can hand the classpath to a launcher that Gradle itself starts (environment of the worker, `jvmArgumentProviders`, or a root-owned file).
-4. Owner decisions: D4 (install the launcher at all: now answered "go with O3"), the J-statements (accept J1 to J9 as written), D12 (canary or live probe for L8), D11
+4. Owner decisions: D4 (answered: go with O3, in C), the J-statements (decision 5 keeps J1 to J9 as written; the owner has not said "accepted" for each separately), D12 (canary or live probe for L8), D11
    (O1 + O3 without O2 as closing H11, or only with accepted leftovers).
 5. A root install: the binary, the fake JDK home, a changed `redirect-build.init.gradle`. One sudo command per line, to be written when the design is frozen.

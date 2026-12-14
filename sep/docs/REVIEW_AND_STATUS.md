@@ -381,7 +381,7 @@ Owner: "go with O3", drop O4 for now but keep it on record as a revivable option
 everything else"). Recorded in `sep/docs/H11_DECISIONS.md`: the decisions; O4 as written and the advisor's cost analysis verbatim (variants a, b and the cheap
 c "init script deletes the source after compile", none of it built or run); a research agent's reading of whether Gradle accepts a launcher as `Test.executable`
 (probably yes if it is `<fake-java-home>/bin/java`, passes Gradle's probe and execs; from `master` source, not run); and the coordinator's analysis of the two
-modifications. Facts measured on this machine: Landlock active, ABI 8, gcc present, static link works. Nothing of O3 is built; the open items are listed in section 3.5 of that file.
+modifications. Facts measured on this machine: Landlock active, ABI 8, gcc present, static link works, and a Landlock probe (section 3.6 of that file). Later the same day the owner kept the draft's O3 (J1 to J9, fixed grant lists) with one change: the launcher is written in C, not Python. Nothing of O3 is built; the open items are listed in section 3.5 of that file.
 
 ## Appendix A (appended 2026-12-08): instructions attributed to the owner that were not the owner's (item H10)
 
