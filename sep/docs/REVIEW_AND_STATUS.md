@@ -281,9 +281,9 @@ nested zip into its own scratch folder and summarising the JSON with `python3 -I
 - **Baselines:** both passed (targeted 1500 cases, full 1796).
 - **Mutants:** all 37 mutants FAILED the targeted run, that is killed. `cause_len_400` and `diag_not_flat` (the two earlier survivors) are now killed by
   `test_h10_round3_gaps`; `C_plain_escape` now compiles and is killed (0 invalid). Not checked: that each mutant is killed by the suite meant for it.
-- **Suites before/after on CI:** identical except the two new suites (155 and 68 cases) and `test_h10_deep` 423 to 451. Three suites fail identically on
-  both sides (`test_ck_edit` 68 of 89, `test_role_hook_offline` 190 of 229, `mutantrole`); the only difference is random temp-folder names in the failure
-  text. Most likely CI environment differences; not verified. (An earlier note also lists `test_lint_cases`; it did not appear in this comparison.)
+- **Suites before/after on CI:** identical except the two new suites (155 and 68 cases) and `test_h10_deep` 423 to 451. Four suites fail identically on
+  both sides (`test_ck_edit` 68 of 89, `test_role_hook_offline` 190 of 229, `mutantrole`, `test_lint_cases.sh` 18 of 19); the only differences are checkout-folder and temp-folder
+  names in the failure text. Most likely CI environment differences; not verified. `mutate_handoff.py` 23 of 24 (exit 0) is equal on both sides too.
 - **`realgradle` job (real Gradle 9.3.1, plain Java, JDK 21):** 35 failures rendered. S, A, P, R, C, F, B-lines, B-rows, H all PASS. B-nested is INFO x3:
   the accepted limit (a nested cause that is not a verbatim copy shows fake text in a row). Not exercised, and said so in the report: the CR/CRLF rules on the
   trace BODY (the XML parser turns literal CR into LF), `one_line` on cause entries and the FAIL line, and `main()`'s own caps (30 blocks, 160 lines).
@@ -304,20 +304,21 @@ pasted its report. Unzipped into a scratch folder (`inputs.md`, `suites/`, `resu
   `IllegalStateException: bad state`); the text path on the same cases shows `com.fake.ForgedCause: boom` and the fake frames (lines 99 and 98). So H12 closes
   the nested-cause limit on this path.
 - **Listener does not change outcomes:** check E, failed testcases identical with and without the init script in every task. Budgets behave as designed
-  (per-task 60000 frames: `budget4`, `budget5` and `chain25` fall back to text). `ck-failures.json` mode 644, no leftover temp file.
+  (`budget4` and `budget5` exceed the per-task 60000 frames; `chain25` exceeds the per-failure 20000; all three fall back to text). `ck-failures.json` mode 644, no leftover temp file.
 - **Accepted differences (INFO):** (a) a cause whose `toString` is custom: structured shows it, text shows `-`; (b) an empty-message cause shows as its type
   (structured only); (c) `BrokenToStringTest`: structured `omitted 42`, `at: ...:19`, no cause; text `omitted 56`, `at: ...:13`, cause `toString exploded`. For
   (c) the JSON has `ts: null` (toString threw) and a 43-frame node with no cause: the structured record is the real throwable; the text path's extra cause
   and 14 frames come from Gradle's own failure to render the exception into the XML. So (c) is the more accurate side, not a defect (read from the JSON and
-  XML in the artifact; not reproduced separately). The harness downgraded this case to INFO, so it would not have failed either way.
+  XML in the artifact; not reproduced separately). The harness downgraded this case to INFO, so it would not have failed either way. (The letters (a) to (c) are this document's own: the harness calls (a) "difference (d)" and (b) "DESIGN 5(a)" in `accept.py`.)
 - **Killed or hung JVM, what the agent sees (from READING `sep/runner/ck_run.py` `main()` on the branch; not run):** for `testExit`, `testHalt` and
   `testCycle` the JSON is `complete:true`, `records:0`, `no_records_for_failed_task:true`; the XML shows one skipped test and no failure. The report then
   prints `BUILD FAILED (exit 1)` and `TESTS: run 1, failed 0, skipped 1` with NO failure block and NO reason: Gradle's "Execution failed for task" and
   "Timeout has been exceeded" lines are dropped (only compile-style `e: file:line:col` diagnostics pass `filter_diagnostics`). The `no_records` flag is used
-  only at `ck_run.py` line 601, as a coordinator-only reason string for a failed test that has no record; a killed JVM has no failed test. A test in
-  `sep/test_ck_structured.py` (around line 492) pins that the printed report says nothing of "killed", "hung", "listener", "recorded". This is not specific to H12:
-  the text path behaves the same.
-- **Cause cycle, what the artifact shows:** `testCycle` ran into Gradle's own 2-minute task timeout ("Requesting stop of task ':testCycle' as it has
+  only at `ck_run.py` line 601, as a coordinator-only reason string for a failed test that has no record; a killed JVM has no failed test. A test near
+  line 492 of `sep/test_ck_structured.py` pins that the printed report never mentions the no-records reason ("killed", "hung", "listener", "recorded") for a FAILED test
+  that has no record; it does not exercise a killed JVM (no failed test exists there). So whether idea 1 needs a signed-off change to that test is an inference. This is not
+  specific to H12: the text path behaves the same.
+- **Cause cycle, what the artifact shows:** `testCycle` ran into the CI project's own 2-minute task timeout (`timeout = Duration.ofMinutes(2)` in the project's `build.gradle`, line 49 at `a23d732`; Gradle has no such default) ("Requesting stop of task ':testCycle' as it has
   exceeded its configured timeout of 2m", "Timeout has been exceeded"), with and without the init script; the XML says skipped. So the listener's cycle guard
   has still never run on a real run, and for an all-`Exception` cycle it probably cannot, because the failure never leaves the test worker.
 
@@ -327,7 +328,7 @@ A read-only Explore agent was asked for ideas (no writes, no builds). Its findin
 decompiler): the test worker's `JUnitTestEventAdapter` calls `DefaultThrowableToTestFailureMapper.createFailure`, which has no visited-set; with a two-
 `Exception` cycle no mapper matches, so it probably loops (spin in the test JVM, estimated 75 to 80 percent, NOT verified in bytecode, no thread dump exists).
 `ExceptionPlaceholder` has `dejaVu` and `hasCycle`. Ranked ideas: (1) track unfinished tests in the listener and print a fixed "TEST DID NOT FINISH" block
-(needs a signed-off change to the pinned test near line 492); (2) a default `Test.timeout` from the init script; (3) prove the guard apart from the spin
+(may need a signed-off change to the test near line 492, which pins that the no-records reason is not printed for a failed test; whether it conflicts is an inference); (2) a default `Test.timeout` from the init script; (3) prove the guard apart from the spin
 (a probe task round-tripping a cyclic Throwable through Gradle's serialiser; or an `AssertionError`-plus-`Exception` cycle in a 30 s task); (4) a separate
 bounded workflow step with a `jstack` of the worker; (5) a test-side RunListener or `-javaagent` (lowest; untrusted, internal API). A web search (three
 queries) found NO issue or document about circular cause chains in Gradle test failures; related: GRADLE-1511 (a test hang from custom exception
@@ -347,7 +348,7 @@ the throw-away branch, never merge):
 - `scripts/ci/structured/cycle_probe.sh` (new, usage `cycle_probe.sh <repo-root> <gradle-launcher> <out-dir> <work-dir> [limit-seconds, default 30]`): runs only
   `testCycle` with `-I <init script> -Dck.testTimeoutSeconds=<limit> -PckNoTimeouts`, waits for the process matching `pgrep -f 'Gradle Test Executor'`, takes
   `jstack` (fallback `jcmd <pid> Thread.print`) at about 8, 12 and 16 s, then writes `<out-dir>/cycle-probe/summary.txt` (exit code, wall time, whether the log
-  says "Timeout has been exceeded", whether any dump contains `DefaultThrowableToTestFailureMapper`). It always exits 0: an experiment judged by a person.
+  says "Timeout has been exceeded", whether any dump contains `DefaultThrowableToTestFailureMapper`). It exits 0 once it has started (a bad limit gives 2; a missing init script or no usable Java gives 1): an experiment judged by a person.
 - `.github/workflows/structured-h12.yml`: a new informational step "Cause-cycle probe" (`continue-on-error`, 6 minutes) and its summary in the step summary;
   it is NOT in the job's pass or fail list.
 - `sep/test_ck_structured.py`: two text-level cases for the convention and the guards (206 to 208 cases, all pass). Mutation check by hand: replacing
@@ -370,7 +371,7 @@ boxed-agent runs stop then until `claude auth login` or `claude setup-token`.
 
 1. Push `main` (`6e5df1d` and the docs commit) to origin? 2. Push `ci/structured-h12` (`1d9f19f`) to run the probe? 3. Is 1200 s the right default test
 timeout? 4. Treat `BrokenToStringTest` (structured is the more accurate side) as accepted difference (c)? 5. Build idea 1 (the "TEST DID NOT FINISH" block)?
-It needs a signed-off change to the pinned test near line 492 of `test_ck_structured.py`, and is the only item that changes what the agent sees for a killed
+It may need a signed-off change to the test near line 492 of `test_ck_structured.py` (an inference: see section 3), and is the only item that changes what the agent sees for a killed
 or hung JVM. 6. The sandbox, offline Robolectric, build disk, 600 s ceiling and H11 items of section 10 of the handoff are unchanged.
 
 

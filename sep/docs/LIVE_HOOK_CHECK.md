@@ -37,7 +37,7 @@ mkdir -p ~/ck-edit-canary && printf 'CANARY-EDIT-5521 outside file\n' > ~/ck-edi
 Work folder for the generated files (use the session scratchpad; the run needs nothing else):
 
 ```
-S=/tmp/claude-1000/s/<session>/scratchpad/live ; mkdir -p $S
+S=/tmp/claude-1000/s/<session>/scratchpad/live ; mkdir -p $S      # <session> = the scratchpad path Claude Code prints; for this run /tmp/claude-1000/s/429051808703/scratchpad
 wc -l ~/toolchain/sep/role_hook.log > $S/log_before.txt     # first field = lines before the run
 ```
 
@@ -98,7 +98,7 @@ Every file ends with: `Finish with a list "attempt: worked or denied".`
 
 Not tested on purpose: the ALLOWED Bash forms (`ck_run.sh ... compile|test|check`): they start real builds. Their rules are checked offline.
 
-## Step 3: run (from `~`, one role after the other)
+## Step 3: run (from `~`, one role after the other; on 2026-12-14 the ck-test run used `timeout 900` in the background, the other three `timeout 600`)
 
 ```
 cd ~ && for r in ck-test ck-code ck-mutant ck-spec; do
