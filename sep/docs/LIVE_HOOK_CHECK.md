@@ -146,6 +146,3 @@ Not covered: the allowed Bash forms; interactive-session permission prompts for 
 used, as on 12-07); the fail-closed variants (crash, slow, missing script: see `FAILOPEN_PROCEDURE.md`); whether Claude Code's version is held;
 whether the installed `~/.claude/agents/<role>.md` or the `--agents` definition of the same name won inside the session (the log shows the role name
 either way and the reports match the installed tool lists, but this was not separated).
-
-Side note: every headless run printed a warning that the Claude sign-in ends between 2026-12-16 and 2026-12-19 ("Run claude auth login before then,
-or use claude setup-token for unattended jobs"). Headless checks stop working after that until the owner renews it.

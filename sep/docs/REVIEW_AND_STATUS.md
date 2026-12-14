@@ -287,9 +287,9 @@ nested zip into its own scratch folder and summarising the JSON with `python3 -I
 - **`realgradle` job (real Gradle 9.3.1, plain Java, JDK 21):** 35 failures rendered. S, A, P, R, C, F, B-lines, B-rows, H all PASS. B-nested is INFO x3:
   the accepted limit (a nested cause that is not a verbatim copy shows fake text in a row). Not exercised, and said so in the report: the CR/CRLF rules on the
   trace BODY (the XML parser turns literal CR into LF), `one_line` on cause entries and the FAIL line, and `main()`'s own caps (30 blocks, 160 lines).
-- **Owner actions recorded:** delete the CI secret `CK_READ_TOKEN` (the owner will do it; it expires about 2026-12-15, so a shard failing at the app
-  checkout from then on means it did); delete the agent login token `~/ck-h10-round3/.oauth-token` (done by Claude, `rm`, 2026-12-14; deleting does not
-  revoke the token, per the documentation page read earlier and not re-verified).
+- **Recorded:** the agent login token file `~/ck-h10-round3/.oauth-token` was deleted by Claude (`rm`, 2026-12-14; deleting does not
+  revoke the token, per the documentation page read earlier and not re-verified). The CI secret `CK_READ_TOKEN` was last stated to expire about 2026-12-15, so a CI shard failing at the app
+  checkout from then on means it did.
 
 ### 3. The H12 CI run (`ci/structured-h12` at `a23d732`) was read
 
@@ -364,8 +364,7 @@ Full procedure and commands: `sep/docs/LIVE_HOOK_CHECK.md`. Result: 46 new `role
 and 38 deny, no unknown agent type; every decision as expected for all four roles, including the H9 case (existing and missing file give the same refusal)
 and the H7 case (existing and missing hidden test path give the same refusal); canary and guard files unchanged. This closes the earlier "not repeated" notes
 for 2.1.337 -> 2.1.346. Still open: interactive prompts for `mcp__ckedit__edit`, the allowed Bash forms (offline only), the real briefs, whether the version is
-held, and the fail-closed variants. The Claude sign-in ends between 2026-12-16 and 2026-12-19 (a warning printed by every headless run): headless checks and
-boxed-agent runs stop then until `claude auth login` or `claude setup-token`.
+held, and the fail-closed variants.
 
 ### 7. Open decisions for the owner after this session
 
@@ -387,9 +386,6 @@ modifications. Facts measured on this machine: Landlock active, ABI 8, gcc prese
 ### 9. Updates after the owner's later messages (2026-12-14)
 
 - **D11 answered:** H11 closes only with O1 AND O2 AND O3, each with the modifications in `H11_DECISIONS.md` (decision 8). O2 (the sandbox cut-over, with A3/H3 and its open items) is therefore part of closing H11.
-- **CI secret:** the earlier `CK_READ_TOKEN` was deleted by the owner (it was about to expire); the owner will regenerate a new one and KEEP the secret set in the repo for future CI runs ("in case we need it"). The state of
-  the new token (scope, expiry) is not known to the coordinator.
-- **Claude sign-in renewed by the owner** (this supersedes the expiry warning in section 6). Checked: `claude auth status` reports `loggedIn: true`, `authMethod: claude.ai`; the new expiry date was not checked.
 - **Throwaway trees** `/media/temp_storage/o1-test` and `o1-test-b` were deleted by the owner (checked with `ls /media/temp_storage`: not there).
 - Pushes: `main` (`1455461`) and `~/.claude` (`165e582`) were pushed by the owner's instruction; `ci/structured-h12` was not.
 
