@@ -35,6 +35,11 @@ spec, review documents) at run time". Threat model throughout the drafts: accide
    and its timings, offline Robolectric, the 600 s ceiling, the cut-over design); suggested tracker wording once all three are done (SPEC section 5): "Source and documents not readable by test code; compiled production
    classes are." L1, L2 and L6 stay recorded as accepted limits.
 
+9. **`app/src/debug/` stays OUT of O1's keep list (owner, 2026-12-14).** Limitation, recorded with the decision: (1) if a later revision adds code under `app/src/debug/` that main or the tests reference, the `debugUnitTest` compile FAILS LOUDLY and the list needs one entry;
+   (2) if it adds debug-only files that nothing references by name (a debug `AndroidManifest.xml`, `res/`, `assets/`), there is NO compile error and the ck-test tree silently builds a different merged manifest and resources than an owner or CI build of the full tree, so Robolectric results can differ silently;
+   "fails loudly" holds only for referenced code. Neither exists at 747ed8f; the same holds for other build-type source sets (a `ciDebug` build type exists). A proposal to make case (2) loud (T9: refuse a `ck-test` run when the revision has tracked files under `app/src/` outside `main/`, `test/`, `androidTest/`) is in
+   `~/ck-h11-draft/O1_SPEC.md` and is NOT adopted until the owner decides.
+
 ## 1. What O3 is (from SPEC.md section 4 and 3.2, restated)
 
 A small root-owned program is set as the `Test` task's executable by the root-owned init script. It applies a Landlock ruleset to itself and `exec`s the
