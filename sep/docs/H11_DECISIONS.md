@@ -194,6 +194,30 @@ gcc -static -o $S/bin/scat landlock_probe_scat.c ; gcc -O1 -static -o $S/t landl
 `prctl(PR_SET_NO_NEW_PRIVS, 1)`; `landlock_restrict_self`; then rows 1 to 15 above with `open`, `opendir`, `stat`, `link`, `rename`, `symlink`, `read`, `openat`, and a `fork` + `execl` of `bin/scat`
 on `deny/secret.txt`. The full source is in `sep/docs/landlock_probe_t.c` and `sep/docs/landlock_probe_scat.c` (the helper), unchanged from the run, so the reproduce commands use them: `gcc -O1 -static -o $S/t sep/docs/landlock_probe_t.c ; gcc -static -o $S/bin/scat sep/docs/landlock_probe_scat.c`. A production launcher test suite should start from these rows (tests first, owner rule).
 
+### 3.7 Does the test worker read `src/main` at run time? (advisor's item 3; read-only check, 2026-12-14, revision 747ed8f)
+
+Question: if Robolectric or AGP read the source tree while a test runs, no launcher could ever exclude it. Result, from reading `~/CipherKey1` (git objects only, no build run now)
+and one artifact of the 2026-12-06 owner build of the same revision:
+
+- `app/build.gradle.kts` line 76: `testOptions { unitTests { isIncludeAndroidResources = true } }`. With it, AGP generates `com/android/tools/test_config.properties`. The real one from the
+  owner build (`/media/temp_storage/owner-build/out/app/intermediates/unit_test_config_directory/debugUnitTest/generateDebugUnitTestConfig/out/com/android/tools/test_config.properties`,
+  dated 2026-12-06) reads: `android_custom_package=com.example`, `android_merged_assets=../../out/app/intermediates/assets/debug/mergeDebugAssets`,
+  `android_merged_manifest=../../out/app/intermediates/packaged_manifests/debugUnitTest/processDebugUnitTestManifest/AndroidManifest.xml`,
+  `android_resource_apk=../../out/app/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_`. **All three point into the shared `out/`
+  intermediates, none into `src/main`.** The paths are relative to the worker's working directory (the module folder), which resolves to `strongbox-build/out` in the runner layout.
+  So Robolectric's resources, assets and manifest do not need the source tree. (This is the config file, not a traced run: that Robolectric reads nothing else from the tree is
+  still confirmed only by the recording run, 3.3 point 5.)
+- There is no `robolectric.properties` and there are no non-`.kt` files under `app/src/test` at 747ed8f (no test resources).
+- **One existing test does read the source tree at run time:** `app/src/test/java/com/example/ProductionSourceHygieneTest.kt` (lines 15 and 17) looks for `File("src/main/java")` or
+  `File("app/src/main/java")` relative to the working directory and fails if it cannot find it ("the hygiene scan must not pass vacuously"). The other grep hits for `src/main`, `app/`,
+  `user.dir`, `File("")`, `File(".")` and `../` were the same file and a string literal in `InstallIdFormatTest` (not a file read). Consequences: (1) it is a hidden test (H8), so it is not in
+  `ck-test`'s tree and does not run in a ck-test run; (2) in an owner run of the full suite under the launcher (statement M5) it is EXPECTED to fail or behave differently, and must be listed as an
+  explained difference; what exactly it does under EACCES is not tested (`isDirectory` on a denied path still succeeds because metadata is visible; the walk would not); (3) it could serve as a
+  natural canary for owner runs (D12): green under the launcher would mean the restriction is not applied. Unverified.
+- Grants this implies, as constants (J3), narrowly: the three `intermediates/` folders above (and the Robolectric offline inputs), not `out/app` as a whole. The variant names (`debug`,
+  `debugUnitTest`) are in the paths, so an AGP or variant change breaks them visibly (upkeep).
+- Not checked here: whether the Kotlin incremental caches in `out/` hold source text (L7); the recording run.
+
 ### 3.5 Open before anything is built
 
 1. The bounded experiment of 3.2 (fake JDK home accepted by Gradle 9.3.1 and by AGP's unit-test task; worker survives; loopback; timeout kill; configuration cache).
