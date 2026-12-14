@@ -1,0 +1,151 @@
+# H11: decisions and options record (2026-12-14)
+
+Background: `~/ck-h11-draft/` (SPEC.md options O0 to O4, NOTES.md, H11_shit.md; drafts of 2026-12-07/08, not reviewed line by line since; they live
+outside git). H11 is the item "test code that ck-test writes runs during the build and could read the build tree (production source, the security
+spec, review documents) at run time". Threat model throughout the drafts: accidental leakage by an honest agent, not a hostile one.
+
+## Owner decisions of 2026-12-14
+
+1. **Go with O3** (a root-owned launcher, built on Landlock, that starts the Gradle TEST WORKER JVM inside a file-access restriction).
+2. **O4 is dropped for now and kept on record as an option that can be revived** (section 2 below, with the advisor's words).
+3. Two modifications to O3 were asked about: (a) a C binary instead of Python; (b) the Landlock rules built as an allowlist, not a denylist. The owner's
+   wording: "Don't say 'block app/src/main and allow everything else'." So O3 is to be described, designed and reviewed as a positive list of what the
+   test worker needs, never as a list of folders to block. The coordinator's analysis of both is in section 3 (analysis, NOT yet owner decisions).
+4. Not decided in this message: O1 (cut the scratch tree), O2 (the sandbox cut-over), D1 to D12 of `H11_shit.md`, and the brief change F1.
+
+## 1. What O3 is (from SPEC.md section 4 and 3.2, restated)
+
+A small root-owned program is set as the `Test` task's executable by the root-owned init script. It applies a Landlock ruleset to itself and `exec`s the
+real `java`; the worker JVM and every process it starts inherit the restriction (Landlock domains cannot be widened from inside). Statements J1 to J9 of
+SPEC 3.2 stay the acceptance list: grant lists are constants (J3), a grant entry that is or passes through a symlink is refused (J4), no partial
+application (J5), descriptors other than 0 to 2 closed (J6), arguments and exit status pass through (J7), a missing launcher means no ck-test run (J8),
+no abstract-socket or signal access outside the restriction (J9). Known limits stay: L1 (bytecode readable), L2 (reflection), L3 (output channels), L6
+(metadata of a denied path visible), L7 (state in shared `out/`, caches), L8 (a restriction that is silently not applied looks like a green run).
+
+## 2. O4, parked (option kept for a possible revival)
+
+### 2.1 O4 as written in SPEC.md section 4
+
+> **O4. Two phases: compile, then test without the source.** Strongest separation, and can remove L4 only if phase two runs without
+> Gradle. With Gradle, missing sources change the compile task inputs (a real compile with no test source removed earlier test
+> classes); both wrappers refuse `-x`. Without Gradle, an own JUnit launcher must reproduce classpath, Robolectric configuration,
+> filters and XML reports. High cost and maintenance. Not recommended now.
+
+### 2.2 The advisor's cost analysis (2026-12-14), verbatim
+
+The question put to the advisor: how much would O4 actually cost. Its answer, unedited:
+
+> # O4 cost: the draft priced only the two expensive variants. A cheaper one needs checking first.
+>
+> Your read of `ck-run-gradle` is the right starting point. It accepts no `-x`, no `-D`/`-P` and no phase flag, and `sudo` strips the environment, so a second Gradle invocation cannot be signalled without a root reinstall. Here are three variants for the owner, cheapest last. All of this comes from reading the code, not from running anything.
+>
+> **(a) O4 without Gradle (your own JUnit launcher). Weeks of work, and it resets H10 and H12.**
+> - You would have to rebuild the AGP unit-test classpath: the mockable `android.jar`, `R.jar`, the class dirs, the offline Robolectric `android-all`, and the test dependencies from `gradle-home`.
+> - You would also need `test_config.properties` for Robolectric, an equivalent of the `--tests *.X` filter, and an XML writer.
+> - **The hidden cost:** the round-3 suites, the `realgradle` acceptance and all of H12 are calibrated to Gradle's XML. That covers the message format `type: msg`, `classMethod`, CR written as entities, and killed tests showing as skipped. The H12 listener is also a Gradle `TestListener`. A new XML producer voids that evidence, and the CI real-Gradle jobs would have to be redone against it.
+> - It also needs maintenance after every AGP and Robolectric upgrade.
+>
+> **(b) O4 with Gradle, two invocations. Needs root changes to both the wrapper and the init script.**
+> - Phase 2 has to force-skip every task that reads `src/main`: compile, resource merge, `generateDebugUnitTestConfig`, and kapt/ksp if present. Otherwise Gradle reruns them on the emptied tree and deletes classes, which is the draft's own observation.
+> - Two Gradle startups on the slow disk count against the 600 s ceiling.
+>
+> **(c) One invocation; the init script deletes the source after compile. The draft never priced this.**
+> - Add a `Test.doFirst` hook to the init script that removes `app/src/main`, `docs/`, `public/` and `README.md` from the per-run scratch tree. It runs after compile and before the worker JVM forks.
+> - This gives O4's separation of source text for that tree. It needs no `executable` swap, so the question the research agent is chasing doesn't arise.
+> - It also gives O1's effect without O1's compile risk, because deletion happens after compile. `.env.example` and the keep list stop mattering.
+> - **Cost:**
+>   - One root install of `redirect-build.init.gradle`. That file is already the planned home for the offline Robolectric settings and the H12 listener, so the installs can be bundled.
+>   - A small postcondition in `ck_run.py`: after a test run, fail closed if `app/src/main` still exists. That turns L8 (a silent non-application) into a visible failure.
+>   - One real build to prove it works.
+> - **Verify before claiming any of this:**
+>   1. Robolectric and AGP don't read `src/main` at test runtime. Check `git -C ~/CipherKey1 show 747ed8f:app/build.gradle.kts` for `includeAndroidResources`, and confirm `test_config.properties` points into the build intermediates.
+>   2. Gradle 9.3.1 doesn't warn or fail when inputs of a task that already ran in the same build are deleted.
+>   3. `ckrunner` can actually delete inside the scratch tree. It should be group-writable (2770); check that no subdirectory has the sticky bit.
+> - **What it does not close:**
+>   - L1 (readable bytecode) stays.
+>   - L7 stays: the shared `out/`, `gradle-home` and the Kotlin incremental caches. Whether those caches hold source text is unverified.
+>   - The deletion is done by the same user that runs the tests. Anything else `ckrunner` can reach stays reachable.
+>
+> **A bounded experiment that needs no root:** an owner build on a throwaway copy at 747ed8f.
+> - Run `gradle -I <scratch init> :app:testDebugUnitTest --tests '*.<a Robolectric class>'` with the `doFirst` deletion in the scratch init script.
+> - Add one probe test that asserts `File("src/main")` does not exist at runtime.
+> - The last owner build took about 6 minutes. The root disk is 90% full, so check free space first. This needs the owner's go.
+>
+> **How to present it.** The drafts' threat model is accidental leakage by an honest agent, and the scan plus the brief are already the guard for that. O3 and O4 defend against hostile reading. Present (a) and (b) as poor value under the current model. Present (c) as cheap enough that the threat-model question matters less, labelled clearly as a candidate to verify, not a finding. Don't build anything: the owner asked about cost. When the `Test.executable` research comes back, add it to the O3 cost. It doesn't change (c).
+
+Status of O4: **parked, not rejected.** Nothing was built or run. How to revive: (c) is the cheapest first step (its three "verify before claiming" checks and the
+no-root experiment above); (a) and (b) only if the owner wants the stronger separation and accepts the cost and the loss of the H10/H12 evidence.
+Note for a reviver: (c) works only if nothing in the test run reads `src/main` at run time; check that first.
+
+## 3. O3 design notes: the two proposed modifications (coordinator's analysis; read and probed, nothing built)
+
+### 3.1 Facts established on this machine (2026-12-14, by running read-only checks)
+
+- Kernel `7.0.0-48-generic`; `/sys/kernel/security/lsm` lists `landlock`; the Landlock ABI query (`landlock_create_ruleset(NULL, 0, VERSION)`, creates nothing) returns **8**.
+  J5's minimum of 6 is met with room.
+- `/usr/bin/gcc` exists; `/usr/include/linux/landlock.h` exists; a trivial program linked with `gcc -static` builds and runs (816 KB). Not checked:
+  a static `glibc` build of code that calls `getpwnam` or other NSS functions (not needed by the launcher), `musl-gcc` (absent), reproducibility of a build.
+- `ckrunner` is uid 994, groups `ckrunner`, `ckbuild`.
+
+### 3.2 Does Gradle accept a launcher as `Test.executable`? (research agent, 2026-12-14; model output; read `master`, not the 9.3.1 tag; NOT run)
+
+Probably yes, but only as a JDK-shaped path: Gradle takes `<executable>/../..` as a JDK home, builds a toolchain launcher from it and probes it by running
+`<home>/bin/java -Xmx32m -Xms32m -cp . <Probe>` and parsing stdout. So the launcher has to be `<fake-java-home>/bin/java` (a symlink farm of a real JDK with
+`bin/java` replaced), has to let the probe call through, and must `exec` the real java. A mismatch between `executable` and an explicit `javaLauncher` is a loud
+error (`validateExecutableMatchesToolchain`), not a silent drop; a canonical-path match through a symlink would pass. The worker is started through
+`GradleWorkerMain` with an `@argfile` classpath and its config on stdin (user reports, source not fetched), so the launcher must not fork, redirect stdin or
+print to stdout. No user report of wrapper scripts as `Test.executable` was found. Unverified: whether Gradle also wants `lib/`, `release` or `bin/javac`, and
+what AGP's unit-test task does with `javaLauncher`. Full list of silent-drop risks and the 10-step bounded experiment are in the session transcript of
+2026-12-14; the experiment's core: a symlink-farm fake home with a logging `bin/java`, set through an init script, one trivial test, check the probe call, the worker
+command line and `@argfile`, a Landlock deny on a probe file, loopback, a timeout kill, and the same with `--configuration-cache`.
+
+### 3.3 (b) Allowlist, not denylist
+
+Landlock is an allowlist by construction: the ruleset declares which access rights it HANDLES and every handled right is denied on every path that has no rule
+granting it. There is no way to say "everything except X". So the real change is in how the list is built: positively, from what the test worker needs, never
+as "the tree minus the source". Proposed structure (analysis, to be confirmed by the experiment below):
+
+1. **Fixed, root-owned part** (constants in the launcher or a root-owned file; J3): the real JDK tree (read and execute); the shared libraries and the few
+   system files the JVM reads at start (found by tracing, not guessed); `/dev/null`, `/dev/zero`, `/dev/urandom`; `/proc/self`; the offline Robolectric inputs
+   (`/opt/ck-robolectric`); the read-only dependency cache the sandbox already stages.
+2. **Per-run part, derived from Gradle's own view of the test task**: the init script (root-owned, in the Gradle process) hands the launcher the exact entries
+   of the task's runtime classpath (`testTask.classpath`): jar FILES as single-file read rules, class and resource DIRECTORIES as read rules. No parent of a source
+   folder is ever granted, so nothing has to be subtracted (Landlock cannot subtract). The per-run temporary folder (`java.io.tmpdir`, where libsodium is
+   extracted and loaded from, M3) is the only read-write, execute-capable grant. The worker's own control files (the `@argfile` and Gradle's worker temp
+   entries) are added from the actual launch arguments.
+3. **Handled but never granted:** write, create, rename, delete and truncate everywhere else; execute everywhere else; `/proc` of other processes; abstract Unix
+   sockets and signals outside the domain (ABI 6 scopes). Network rights are NOT handled (the worker's loopback connection to Gradle uses a dynamic port; D9 accepts
+   loopback until O2), so network stays as it is.
+4. **The generated part is checked, not trusted blindly:** the launcher refuses (exit 97, nothing started) any entry that is a symlink or passes through one (J4),
+   that is not under an expected parent, or that equals or contains a folder on a root-owned "must not appear in any grant" list (an assertion on the generated list,
+   not the policy: it catches an AGP or build-script change that puts a source folder on the classpath). This keeps J3 true: only root-owned code and the trusted
+   Gradle process (not the agent) contribute entries, and the agent's test code does not exist yet when the list is read.
+5. **How the list is found:** by recording, then freezing. One owner run of a real Robolectric test under `strace -f -e trace=%file` (or a Landlock-audit
+   equivalent) gives the set of paths the worker really opens; the fixed list is derived from that, reviewed by the owner, and frozen. Failure direction is
+   intended: a missing grant makes tests fail with an access error (visible), and J5 makes a missing restriction refuse to start. Upkeep after every Gradle,
+   AGP, Robolectric or JDK upgrade stays (already in the draft's O3 cost).
+6. **Probe and the launcher's own path:** a call that matches exactly Gradle's probe shape passes straight through to the real java without applying the
+   restriction. This cannot be abused: test code is already inside an inherited domain (it cannot leave it, only add restrictions), and Gradle's own probe was never in
+   one. The launcher's path itself is not granted execute inside the domain.
+7. **Limit that remains (L7):** class DIRECTORIES on the classpath live in the shared `out/`; stale files in exactly those folders stay readable. Gradle removed stale
+   classes in the one case checked (handoff section 10); not checked elsewhere. Whether Kotlin incremental caches hold source text is unverified.
+
+### 3.4 (a) C binary instead of Python
+
+Assessment: **yes, with conditions; the case is robustness and audit size, not a security gap in Python** (the launcher runs under the trusted Gradle process before
+any test code exists). For C: raw `landlock_*` syscalls and the kernel header give exact struct layouts (no `ctypes` structure mismatches); a static binary has no
+interpreter, no `PYTHONPATH`/site/environment-driven loading and no dynamic loader to influence (no `LD_PRELOAD`); `exec` with no fork is the natural shape; startup is
+negligible next to a JVM either way. Against: needs a compiler at install time (gcc is present here); a root-owned binary is harder to review than a script, so the
+install procedure must ship the SOURCE (about 200 lines, no dynamic allocation, fixed arrays), the exact build command, and the sha256 of the binary, built by the owner as
+root and compared; memory-safety discipline in the list parser; reproducibility of the build is not established. Offline tests need no root (Landlock is unprivileged):
+J1 to J7 and J9 can be tested by running small probe programs through the launcher in temp folders, tests first, as the owner requires. Fail-closed (J5) and pass-through
+(J7) behave the same as in the Python design. The Python version stays useful as a prototype for the grant-list recording step.
+
+### 3.5 Open before anything is built
+
+1. The bounded experiment of 3.2 (fake JDK home accepted by Gradle 9.3.1 and by AGP's unit-test task; worker survives; loopback; timeout kill; configuration cache).
+2. The recording run of 3.3 point 5 on a real Robolectric test, and the owner's review of the resulting list.
+3. Whether the init script can hand the classpath to a launcher that Gradle itself starts (environment of the worker, `jvmArgumentProviders`, or a root-owned file).
+4. Owner decisions: D4 (install the launcher at all: now answered "go with O3"), the J-statements (accept J1 to J9 as written), D12 (canary or live probe for L8), D11
+   (O1 + O3 without O2 as closing H11, or only with accepted leftovers).
+5. A root install: the binary, the fake JDK home, a changed `redirect-build.init.gradle`. One sudo command per line, to be written when the design is frozen.
