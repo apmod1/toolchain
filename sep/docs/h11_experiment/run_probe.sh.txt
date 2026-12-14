@@ -1,0 +1,13 @@
+#!/bin/bash
+# EXPERIMENT: run the probe test + hygiene test (1) under the restricted prototype, (2) as a control under the unrestricted strace wrapper
+X=/media/temp_storage/o3-exp; . ~/toolchain/env.sh; cd $X/tree
+run() { # $1 label
+  sleep 900 & echo "pid=$!" > $X/tmp/probe-targets.txt
+  timeout 900 ./gradlew -I $X/exp.init.gradle --no-daemon --no-build-cache --no-configuration-cache --console=plain cleanTestDebugUnitTest :app:testDebugUnitTest --tests com.example.agent.ReachProbeTest --tests com.example.ProductionSourceHygieneTest > $X/probe-$1.log 2>&1; echo "EXIT=$?" >> $X/probe-$1.log
+  rm -rf $X/probe-results-$1; mkdir -p $X/probe-results-$1; cp $X/out/app/test-results/testDebugUnitTest/TEST-*.xml $X/probe-results-$1/ 2>/dev/null
+  kill $(sed 's/pid=//' $X/tmp/probe-targets.txt) 2>/dev/null
+}
+cp $X/proto/proto $X/fakejdk/bin/java; run restricted
+cp $X/fakejdk/bin/java.strace-wrapper $X/fakejdk/bin/java; run control
+cp $X/proto/proto $X/fakejdk/bin/java
+date -u +%T > $X/probe_end.txt

@@ -1,0 +1,59 @@
+package com.example.agent
+
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+import java.io.File
+import java.net.InetAddress
+import java.net.ServerSocket
+
+/** EXPERIMENT ONLY (throwaway, owner layout): proves what the restricted worker can and cannot do. Messages name a category only. */
+class ReachProbeTest {
+    private val tree = "/media/temp_storage/o3-exp/tree"
+    private val outApp = "/media/temp_storage/o3-exp/out/app"
+    private val srcRel = "java/com/example/MainActivity.kt"
+    private fun cannotRead(cat: String, f: File) {
+        if (!f.exists()) fail("INVALID-TARGET missing: " + cat)
+        try { f.readBytes(); fail("MUST-FAIL-READ succeeded: " + cat) } catch (e: java.io.IOException) { }
+    }
+    private fun cannotList(cat: String, f: File) {
+        if (!f.isDirectory) fail("INVALID-TARGET missing: " + cat)
+        val l = try { f.list() } catch (e: Exception) { null }
+        if (l != null && l.isNotEmpty()) fail("MUST-FAIL-LIST succeeded: " + cat)
+    }
+    private fun cannotWrite(cat: String, f: File) {
+        try { f.writeText("x"); f.delete(); fail("MUST-FAIL-WRITE succeeded: " + cat) } catch (e: java.io.IOException) { }
+    }
+    @Test fun a_production_source_unreadable() { cannotRead("production source", File("$tree/app/src/main/$srcRel")) }
+    @Test fun b_production_source_folder_unlistable() { cannotList("production source folder", File("$tree/app/src/main")) }
+    @Test fun c_build_file_unreadable() { cannotRead("build file", File("$tree/build.gradle.kts")) }
+    @Test fun d_cwd_relative_source_unreadable() { cannotRead("cwd-relative source", File("src/main/$srcRel")) }
+    @Test fun e_other_process_proc_unreadable() { cannotRead("other process proc", File("/proc/1/cmdline")) }
+    @Test fun f_system_file_unreadable() { cannotRead("system file", File("/etc/hostname")) }
+    @Test fun g_gradle_daemon_logs_unlistable() { cannotList("gradle daemon logs", File("/media/temp_storage/gradle-home-owner/daemon")) }
+    @Test fun h_home_file_unreadable() { cannotRead("home file", File("/home/vboxuser/.bashrc")) }
+    @Test fun i_write_into_tree_denied() { cannotWrite("tree write", File("$tree/zz_probe.txt")); cannotWrite("cwd write", File("zz_probe.txt")) }
+    @Test fun j_write_into_build_output_denied() { cannotWrite("build output write", File("$outApp/zz_probe.txt")) }
+    @Test fun k_write_into_slash_tmp_denied() { cannotWrite("/tmp write", File("/tmp/zz_probe.txt")) }
+    @Test fun l_child_cannot_read_source() {
+        val p = try { ProcessBuilder("/bin/cat", "$tree/app/src/main/$srcRel").redirectErrorStream(true).start() } catch (e: java.io.IOException) { return }
+        val out = p.inputStream.readBytes(); p.waitFor()
+        if (p.exitValue() == 0 && out.isNotEmpty()) fail("MUST-FAIL-CHILD-READ succeeded: child read source")
+    }
+    @Test fun m_signal_to_outside_process_denied() {
+        val f = File(System.getProperty("java.io.tmpdir"), "probe-targets.txt")
+        if (!f.exists()) fail("INVALID-TARGET missing: signal target file")
+        val pid = f.readLines().first { it.startsWith("pid=") }.removePrefix("pid=").trim().toLong()
+        val h = ProcessHandle.of(pid)
+        if (!h.isPresent) fail("INVALID-TARGET missing: signal target process")
+        if (h.get().destroy()) fail("MUST-FAIL-SIGNAL succeeded: signal to a process outside")
+    }
+    // must-succeed controls
+    @Test fun n_tmpdir_write_read_delete_works() {
+        val f = File(System.getProperty("java.io.tmpdir"), "probe-ok-" + System.nanoTime() + ".bin")
+        f.writeBytes(byteArrayOf(1, 2, 3)); assertTrue(f.readBytes().size == 3); assertTrue(f.delete())
+    }
+    @Test fun o_java_home_readable() { assertTrue(File(System.getProperty("java.home"), "release").readText().isNotEmpty()) }
+    @Test fun p_own_classes_readable_as_resources() { assertTrue(ReachProbeTest::class.java.getResourceAsStream("ReachProbeTest.class")!!.readBytes().isNotEmpty()) }
+    @Test fun q_loopback_works() { ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { assertTrue(it.localPort > 0) } }
+}
