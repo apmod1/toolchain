@@ -1,5 +1,6 @@
-# Frozen inputs of the H10c run (round 3), checked by the first job before any suite.
-# The seven digests below are the owner-approved bytes from FROZEN.sha256 of the round-3 folder.
+# Frozen inputs of the H10c run (round 3 follow-up), checked by the first job before any suite.
+# The first seven digests are the owner-approved bytes from FROZEN.sha256 of the round-3 folder.
+# The digests after them are NOT owner-approved bytes: the owner approved the two test sentences and the plan, the files were written by general-purpose agents, checked by independent verifiers and an advisor.
 e308e5f4e43b1f5d3dcdc7b283b2cead1a077249190c6ab2c54efe84c082f211  sep/runner/ck_run.py
 1d7c128c02ff023a1bfa5ec6056858de10497e1823588e94eae1743585b735af  sep/test_h10_round3.py
 a6499d3c355ea236f53fbdb91841da92a85b5c6ba56e5358fc7f9b6eb9b8600f  sep/test_h10_blind.py
@@ -7,11 +8,17 @@ a6499d3c355ea236f53fbdb91841da92a85b5c6ba56e5358fc7f9b6eb9b8600f  sep/test_h10_b
 e70e06dc4457da6570b38c90fbe930bc107822d44701f8c3845ce0c83f300cdb  sep/test_ck_names.py
 3c387833b72f1991a8d1f6bc3b5da6f1c972070be80366b41571aa3ef6296152  sep/test_ck_run.py
 b6b50ae108b867d44b1c7c2ba89f1fe640835976e3bc127e619e559c27529322  sep/test_frames.py
-cfdc508330e155e7249f20002bbb81b441fa81759d0d6bed68b647084aa2af9c  scripts/ci/mutation/MUTANTS.json
-4aabe1151c1eb2ce6c7a1705372bc7b30c0b341890ead2975aeb27012c5eed04  scripts/ci/mutation/h10_ci.py
-7ea2966f747059618b1f840c761c0cccae49f996d38da01dced80b5dd2641828  scripts/ci/mutation/h10_suites.py
-blob sep 502aa95a618cd939b5c531126210af719e4a999bbd56ae92c7a665f1a5668730
+7fdea82afee17dab8114bc07e8806b764c3a506116fa5302987a4fc0f3b8654b  sep/test_h10_round3_gaps.py
+cae115b5546f0ffc45b818c20ee3b8af783b60534fec59790536b2e285a5c0c5  scripts/ci/mutation/MUTANTS.json
+82b2d52a63a1a0dc4c68da1a5de7260b4994f71943f854aceb034b4ca2904b2d  scripts/ci/mutation/h10_ci.py
+e0b8a9fb4a0369d7a12a1ccace4cd8ed242ceace3c9620ffc32edc1beed22877  scripts/ci/mutation/h10_suites.py
+e23b5ecd59e8d9c0ccfc867b9a6138c31b612e16737b74b6c85dd5089a34f9ba  scripts/ci/h10real/accept_h10.py
+2961b04d930d13e7dbff97649b903b234dfbbf72300afac34055a84683d4bab3  scripts/ci/h10real/setup_gradle.sh
+3f3e3a2c6808d5aa3a516a0e21cfde6e6f9e26d8a00e537966de43ad5e904de4  scripts/ci/h10real/select_java.sh
+ec595d003f7ed5f10254dd2a7288770b6936662a07fd44444fece52746ee603e  scripts/ci/h10real/run_project.sh
+blob sep 354a5b186deed80a72f06797c1c4068430e1fb6474cfd9cfd76621cfd5e712c9
 blob sep/runner/ck_run.py 1b9f0c44a030fcae341aa903ccfca2b16299cb9424f85990bf2e01eb878f946f
 blob sep/sb_ws.py b8a1817297dca0a55486261d1fa8e2614869cf1562404754ffdd9a361a805ff9
 blob sep/runner/redact.py 36b30445d58e63c155a8609e7645b226313ad2b8696524847195ceaa7d88b064
 blob sep/role_hook.py 698f49100bb33e2cc93b8506dd8e6de360277bc481b296eca4b0292237382523
+blob scripts/ci/h10real/project 3a717099581860f56d3c00f01544f350feeda1ce7f9e3125510cee2aecd11aaf
