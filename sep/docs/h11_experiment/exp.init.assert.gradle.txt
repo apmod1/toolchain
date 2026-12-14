@@ -1,0 +1,24 @@
+// Used only for the OWNER's direct ./gradlew runs (the sb*_mutate.py drivers): ./gradlew -I ~/toolchain/owner-build.init.gradle ...
+// Same purpose as redirect-build.init.gradle, but every path is owner-only (/media/temp_storage/o3-exp, mode 700, created by vboxuser).
+// ckrunner can neither write the build outputs this run trusts nor plant files in the test JVMs' java.io.tmpdir (lazysodium loads native code from there).
+// Never point an owner-run build at /media/temp_storage/strongbox-build/{out,tmp}: ckrunner can write those.
+// This file lives in the owner's home so ckrunner cannot read or swap it. The directories must exist (the drivers create them with install -d -m 700).
+allprojects {
+    layout.buildDirectory.set(new File("/media/temp_storage/o3-exp/out", project.path == ":" ? "root" : project.path.substring(1).replace(':', '_')))
+    tasks.withType(org.gradle.api.tasks.testing.Test).configureEach {
+        systemProperty 'java.io.tmpdir', '/media/temp_storage/o3-exp/tmp'
+        executable = '/media/temp_storage/o3-exp/fakejdk/bin/java'
+        // PREREQUISITES (experiment): redirect what the recording showed in HOME and /tmp, and use Robolectric's offline jar folder
+        systemProperty 'jna.tmpdir', '/media/temp_storage/o3-exp/tmp'
+        systemProperty 'user.home', '/media/temp_storage/o3-exp/tmp/home'
+        systemProperty 'robolectric.offline', 'true'
+        systemProperty 'robolectric.dependency.dir', '/opt/ck-robolectric'
+        jvmArgs '-XX:-UsePerfData'
+        environment 'TMPDIR', '/media/temp_storage/o3-exp/tmp'
+        environment 'HOME', '/media/temp_storage/o3-exp/tmp/home'
+        doFirst {
+            if (executable != '/media/temp_storage/o3-exp/fakejdk/bin/java') throw new GradleException("CK-CHECK executable was overwritten: " + executable)
+            println "CK-CHECK executable ok: " + executable + " | launcher: " + (javaLauncher.isPresent() ? javaLauncher.get().executablePath.asFile : 'none')
+        }
+    }
+}

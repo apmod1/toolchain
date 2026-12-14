@@ -1,0 +1,7 @@
+#!/bin/bash
+X=/media/temp_storage/o3-exp; . ~/toolchain/env.sh; cd $X/tree
+cp $X/proto/proto $X/fakejdk/bin/java
+for v in assert launcher; do
+  timeout 900 ./gradlew -I $X/exp.init.$v.gradle --no-daemon --no-build-cache --no-configuration-cache --console=plain cleanTestDebugUnitTest :app:testDebugUnitTest --tests com.example.ExampleRobolectricTest > $X/check-$v.log 2>&1; echo "EXIT=$?" >> $X/check-$v.log
+done
+date -u +%T > $X/checks_end.txt
