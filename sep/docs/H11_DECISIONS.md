@@ -16,6 +16,13 @@ spec, review documents) at run time". Threat model throughout the drafts: accide
    scopes), with ONE change: the launcher is written in C, not Python.** The coordinator's alternative notes in sections 3.3 (per-run grant list derived from Gradle's
    classpath) and the read-only-only ruleset discussed in 3.6 are NOT adopted; they stay on record as considered. Corrections found in the probe that apply INSIDE the
    draft's design (they narrow its fixed lists, they do not change it) are in 3.6.
+6. **Owner agreements on the advisor's review (2026-12-14, later):** (a) an explicit **no-passthrough rule**: the launcher applies the restriction to EVERY invocation, including Gradle's
+   JDK probe (`<home>/bin/java -Xmx32m -Xms32m -cp . <Probe>`); no argument-shape or other detection may skip it (a detection mismatch would be a silent, unrestricted worker: an L8 fail-open);
+   the probe's temp folder is granted instead, and "the probe passes under the restriction" is a named step of the bounded experiment (3.5). This REPLACES point 6 of section 3.3, which
+   suggested a probe pass-through and was wrong. (b) The owner **accepts the cost of C**: the grant lists are compiled in as constants (J3), so the launcher has NO list parser at all (a smaller
+   audit), and every change of a granted path means a recompile and a root reinstall (binary, source, build command and sha256 per the install procedure in 3.4). (c) Item 1 is added to
+   3.5. The advisor's other inherited gaps (J3 constants against per-run paths: list what lives in the shared `$BUILD/tmp` before freezing it as a grant; class-directory grants must be narrow,
+   never `out/app` as a whole) are recorded in 3.5 as open items, not yet answered.
 
 ## 1. What O3 is (from SPEC.md section 4 and 3.2, restated)
 
@@ -128,9 +135,8 @@ as "the tree minus the source". Proposed structure (analysis, to be confirmed by
    equivalent) gives the set of paths the worker really opens; the fixed list is derived from that, reviewed by the owner, and frozen. Failure direction is
    intended: a missing grant makes tests fail with an access error (visible), and J5 makes a missing restriction refuse to start. Upkeep after every Gradle,
    AGP, Robolectric or JDK upgrade stays (already in the draft's O3 cost).
-6. **Probe and the launcher's own path:** a call that matches exactly Gradle's probe shape passes straight through to the real java without applying the
-   restriction. This cannot be abused: test code is already inside an inherited domain (it cannot leave it, only add restrictions), and Gradle's own probe was never in
-   one. The launcher's path itself is not granted execute inside the domain.
+6. **Probe and the launcher's own path:** ~~a call that matches exactly Gradle's probe shape passes straight through unrestricted~~ **WITHDRAWN, see decision 6(a): there is no
+   passthrough; the probe runs under the restriction with its temp folder granted.** The launcher's own path is not granted for reading inside the domain.
 7. **Limit that remains (L7):** class DIRECTORIES on the classpath live in the shared `out/`; stale files in exactly those folders stay readable. Gradle removed stale
    classes in the one case checked (handoff section 10); not checked elsewhere. Whether Kotlin incremental caches hold source text is unverified.
 
@@ -218,11 +224,48 @@ and one artifact of the 2026-12-06 owner build of the same revision:
   `debugUnitTest`) are in the paths, so an AGP or variant change breaks them visibly (upkeep).
 - Not checked here: whether the Kotlin incremental caches in `out/` hold source text (L7); the recording run.
 
+### 3.8 O1's risk: does the build need a path the keep list omits? (static result and the test plan, 2026-12-14; the build test is NOT run)
+
+O1 = cut `ck-test`'s scratch tree down. Candidate keep list (NOTES.md in the H11 draft, D3): ck-code's `archive_paths` (`app/src/main`, `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`,
+`gradle`, `gradlew`, `gradlew.bat`, `app/build.gradle.kts`, `app/proguard-rules.pro`) plus `app/src/test` plus `.env.example`. At 747ed8f the tracked paths it would OMIT are: `.github/`, `.gitignore`,
+`README.md`, `docs/`, `metadata.json`, `public/`, `scripts/`, `app/.gitignore`, `app/src/androidTest/`.
+
+Static check (reading the build files in git; "from reading", not a build): `build.gradle.kts`, `settings.gradle.kts` and `gradle.properties` reference no file at all (no `includeBuild`, no `buildSrc`,
+no `file(`). `app/build.gradle.kts` references: `${rootDir}/my-upload-key.jks` and `${rootDir}/debug.keystore` and an env-var keystore (signing configs; `file()` only builds a path, and those keystores are
+untracked, so every tree built from git already lacks them), `proguard-rules.pro` (kept), and the Secrets Gradle Plugin's `.env` / `.env.example` (lines 83 to 87). Nothing references `metadata.json`,
+`docs/`, `public/`, `scripts/`, `README.md`, `.github/` or `androidTest` (a gradle unit-test task does not compile that source set). One test comment mentions `docs/SECURITY_REVIEW_B1-B6.md` (a comment, not a read);
+the only run-time source read in the tests is `ProductionSourceHygieneTest` (reads `src/main/java`, which O1 keeps). So the one real unknown is the Secrets plugin: whether it tolerates `.env.example`
+missing (the candidate list keeps it anyway). Not checked: anything the Kotlin, KSP, Compose or AGP plugins read implicitly; only a build shows that.
+
+The test (owner-run, no root; same way as the 2026-12-06 owner build, which took 6m17s and passed 9 tests at this revision, so the FULL-tree control already exists):
+
+```
+. ~/toolchain/env.sh
+T=/media/temp_storage/o1-test ; install -d -m 700 $T $T/tree $T/out $T/tmp
+git -C ~/CipherKey1 archive 747ed8f app/src/main app/src/test build.gradle.kts settings.gradle.kts gradle.properties gradle gradlew gradlew.bat \
+    app/build.gradle.kts app/proguard-rules.pro .env.example | tar -x -C $T/tree
+sed "s#/media/temp_storage/owner-build#$T#g" ~/toolchain/owner-build.init.gradle > $T/o1.init.gradle       # fresh out/ and tmp/ so no old outputs can hide a missing input
+cd $T/tree && ./gradlew -I $T/o1.init.gradle --no-daemon --no-build-cache --no-configuration-cache --console=plain \
+    :app:testDebugUnitTest --tests com.example.SealedBlobEqualityTest > $T/build.log 2>&1 ; echo EXIT=$?
+```
+
+Pass: `BUILD SUCCESSFUL`, 9 tests run, 0 failed (the control's numbers). A failure names the missing path in the log; add that one path to the list and rerun (each rerun about 6 minutes).
+Isolating variants, only if it fails or to learn the rule: (1) the same tree with `.env.example` removed (does the Secrets plugin need it); (2) the full tree minus one omitted entry at a time.
+A second, separate check after that: a test that does read the documents or the source (`ProductionSourceHygieneTest`) in the reduced tree, to see that the `src/main` it needs is present.
+Cost and limits: about 6 minutes plus the first download; the build disk had 2.3 GB free on 2026-12-14 (`out/` of a clean owner build was 25 MB after cleanup; a full build is larger); delete `$T` afterwards.
+It proves "this list builds at this revision", not that every future revision builds: the list needs the same check whenever the build files change, and a failure is visible (the intended direction).
+The runner's real path (`ck_run.py` with `prepare_tree` changed, as `ckrunner`) is a later check, after O1 is decided; it needs a code change and a test-first suite.
+
 ### 3.5 Open before anything is built
 
-1. The bounded experiment of 3.2 (fake JDK home accepted by Gradle 9.3.1 and by AGP's unit-test task; worker survives; loopback; timeout kill; configuration cache).
-2. The recording run of 3.3 point 5 on a real Robolectric test, and the owner's review of the resulting list.
-3. Whether the init script can hand the classpath to a launcher that Gradle itself starts (environment of the worker, `jvmArgumentProviders`, or a root-owned file).
-4. Owner decisions: D4 (answered: go with O3, in C), the J-statements (decision 5 keeps J1 to J9 as written; the owner has not said "accepted" for each separately), D12 (canary or live probe for L8), D11
+1. The bounded experiment of 3.2 (fake JDK home accepted by Gradle 9.3.1 and by AGP's unit-test task; worker survives; loopback; timeout kill; configuration cache), with this named step added
+   (decision 6): **the JDK probe passes UNDER the restriction** (the launcher restricts the probe like any other call, with the probe's temp folder granted; no pass-through). Check
+   that Gradle's probe output is parsed correctly, that the real worker's command line (with the `@argfile`) works under the same constant grants, and that no step relies on an unrestricted call.
+2. Before freezing grants (advisor): the worker's `java.io.tmpdir`, the `@argfile` and Gradle's worker temp entries must sit under CONSTANT parents. The runner wrapper sets `TMPDIR=$BUILD/tmp`, so that is
+   the likely constant; it is shared, so list what else lives there first. Grant the compiled-class and merged-resource folders narrowly, never `out/app` as a whole (the Kotlin incremental caches live there; whether they hold source text is
+   unverified, L7, N1).
+3. The recording run of 3.3 point 5 on a real Robolectric test, and the owner's review of the resulting list.
+4. (Moot under decision 5, which keeps constant grant lists and drops the per-run list.) Whether the init script can hand the classpath to a launcher that Gradle itself starts (environment of the worker, `jvmArgumentProviders`, or a root-owned file).
+5. Owner decisions: D4 (answered: go with O3, in C), the J-statements (decision 5 keeps J1 to J9 as written; the owner has not said "accepted" for each separately), D12 (canary or live probe for L8), D11
    (O1 + O3 without O2 as closing H11, or only with accepted leftovers).
-5. A root install: the binary, the fake JDK home, a changed `redirect-build.init.gradle`. One sudo command per line, to be written when the design is frozen.
+6. A root install: the binary, the fake JDK home, a changed `redirect-build.init.gradle`. One sudo command per line, to be written when the design is frozen.
