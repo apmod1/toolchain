@@ -307,7 +307,7 @@ The wrapper wrote the call (argv, cwd, pid, stdin, fds) to a log and then `exec 
 
 **What this still does not show:** it is a RECORDING, not a restricted run: no Landlock was applied, so it does not prove the tests pass with only these grants (the next step: a throwaway C launcher built from the grant list, run on the same two tests; any EACCES then shows a missing grant). It is the owner layout, not the runner layout (HOME, JDK path,
 Gradle home, `$BUILD/tmp`, `/opt/ck-robolectric` and the android-all source differ). Two test classes only; the whole suite may touch more. strace covered file syscalls only (no `%network`). The worker's file descriptors were not inspected under a real launcher (bash's own fds 3, 10, 11, 255 show in the wrapper's log and prove nothing).
-Cleanup: `/media/temp_storage/o3-exp` (about 30 MB of logs and outputs plus `out/`) is still there; deleting it is left to the owner (the safety check refuses `rm -rf` on top-level drive paths).
+Cleanup: `/media/temp_storage/o3-exp` (about 71 MB in all) is still there; deleting it is left to the owner (the safety check refuses `rm -rf` on top-level drive paths).
 
 ### 3.5 Open before anything is built
 
