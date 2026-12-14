@@ -1,0 +1,6 @@
+# Same JUnit version as the app's version catalog (refs app-libs.versions.toml: junit = "4.13.2").
+[versions]
+junit = "4.13.2"
+
+[libraries]
+junit = { group = "junit", name = "junit", version.ref = "junit" }

@@ -409,13 +409,13 @@
  },
  {
   "id": "C_plain_escape",
-  "description": "Written by the coordinator, not the designer. The copy matcher treats CR, CRLF and LF as different line ends (AMENDMENTS 13, 17).",
+  "description": "Written by the coordinator, not the designer. The copy matcher treats CR, CRLF and LF as different line ends (AMENDMENTS 13, 17). Repaired: the first version had one closing parenthesis too few and did not compile.",
   "expected_effect": "Breaks the rule named in the description.",
   "edits": [
    {
     "file": "sep/runner/ck_run.py",
     "old": "re.compile(\"(?:\\r\\n|\\r|\\n)\".join(re.escape(p) for p in re.split(r\"\\r\\n|\\r|\\n\", cand))))",
-    "new": "re.compile(re.escape(cand))"
+    "new": "re.compile(re.escape(cand)))"
    }
   ]
  },

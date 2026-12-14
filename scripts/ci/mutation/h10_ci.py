@@ -27,11 +27,23 @@ HANG_LIMIT = min(LIMIT, 600)
 
 RAW = json.load(open(os.path.join(HERE, "MUTANTS.json"), encoding="utf-8"))
 FILES = sorted({e["file"] for m in RAW for e in m["edits"]})
-assert all(re.fullmatch(r"sep/(runner/)?[a-z_0-9]+\.py", f) and not os.path.basename(f).startswith(("test_", "mutate_")) for f in FILES), FILES
+
+
+def file_problem(f):
+    """Why a mutant may not name this file (None when it may). A bad name is reported by `check` and refused by every other mode."""
+    if not (re.fullmatch(r"sep/(runner/)?[a-z_0-9]+\.py", f) and not os.path.basename(f).startswith(("test_", "mutate_"))):
+        return "file %r is not a production source (sep/<name>.py or sep/runner/<name>.py, never test_* or mutate_*)" % f
+    if not os.path.isfile(os.path.join(ROOT, f)):
+        return "file %r does not exist in the checkout" % f
+    return None
+
+
+BAD_FILES = dict((f, file_problem(f)) for f in FILES if file_problem(f))
+FILES = [f for f in FILES if f not in BAD_FILES]
 PATHS = dict((f, os.path.join(ROOT, f)) for f in FILES)
 
 # Tests added in this round. A kill that includes one of them is group 1.
-NEW_CLASSES = ["test_h10_round3"]
+NEW_CLASSES = ["test_h10_round3", "test_h10_round3_gaps"]
 CLASSES_A = NEW_CLASSES + ["test_h10_deep", "test_h10_blind", "test_ck_names", "test_frames", "test_ck_diag", "test_sb_ws", "test_ck_run"]
 FULL = CLASSES_A + ["test_h7_ab", "test_h8_blind", "test_redact", "test_handoff", "test_sandbox", "test_spec_gate", "test_repo_hygiene"]
 TARGETED = {"A": CLASSES_A}
@@ -240,7 +252,14 @@ def mode_check():
     per_part = {}
     for mid, part, _, edits in MUT:
         try:
-            apply_edits(origs, edits)
+            for f in sorted({e[0] for e in edits}):
+                if f in BAD_FILES:
+                    raise AnchorError(BAD_FILES[f])
+            for key, text in apply_edits(origs, edits).items():
+                try:                                    # the mutated file must still compile (an invalid mutant scores nothing)
+                    compile(text, key, "exec")
+                except (SyntaxError, ValueError) as e:
+                    raise AnchorError("mutated %s does not compile: %s" % (key, e))
             ok = True
         except AnchorError as e:
             ok = False
@@ -479,6 +498,10 @@ def main():
     a = sys.argv[1:]
     if not a:
         print(__doc__)
+        return 2
+    if BAD_FILES and a[0] != "check":
+        for f, why in sorted(BAD_FILES.items()):
+            print("refused: " + why)
         return 2
     if a[0] == "list":
         for m in MUT:

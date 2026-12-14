@@ -13,7 +13,7 @@ sys.dont_write_bytecode = True
 import json, os, re, subprocess, tempfile
 
 SUITES = [
-    "test_h10_round3.py", "test_h10_blind.py", "test_h10_deep.py", "test_ck_names.py", "test_ck_run.py", "test_frames.py",
+    "test_h10_round3.py", "test_h10_round3_gaps.py", "test_h10_blind.py", "test_h10_deep.py", "test_ck_names.py", "test_ck_run.py", "test_frames.py",
     "test_ck_diag.py", "test_ck_edit.py", "test_h7_ab.py", "test_h8_blind.py", "test_handoff.py", "test_hook_offline.py",
     "test_redact.py", "test_repo_hygiene.py", "test_role_hook_offline.py", "test_sandbox.py", "test_sb_ws.py", "test_spec_gate.py",
     "test_lint_cases.sh", "leakcheck/test_leakcheck.py", "mutantrole/test_mutantrole.py", "sigsheet/test_sigsheet.py",

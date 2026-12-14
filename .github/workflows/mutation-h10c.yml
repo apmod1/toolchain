@@ -6,7 +6,7 @@ name: Mutation H10c
 # state before round 3 (9543e08) and on this branch and compares them (summary and artifact). Then 8 shards apply the 30 mutants of
 # scripts/ci/mutation/MUTANTS.json (written by a separate agent that saw no tests) one at a time with scripts/ci/mutation/h10_ci.py
 # and upload their raw results. Verdicts are made afterwards with `h10_ci.py summarize` on the downloaded artifacts (no
-# download-artifact step is used). No write access. One secret: CK_READ_TOKEN, a fine-grained token with read-only contents access
+# download-artifact step is used). A fifth job, `realgradle`, runs real Gradle 9.3.1 on a small JUnit 4 project and checks the H10 renderer on the real XML. No write access. One secret: CK_READ_TOKEN, a fine-grained token with read-only contents access
 # to apmod1/CipherKey1, used by one checkout in the jobs that run suites (test_frames reads that revision's file names).
 on:
   push:
@@ -272,3 +272,57 @@ jobs:
           path: mutant-results/
           if-no-files-found: warn
           retention-days: 14
+
+  # Real Gradle 9.3.1 on a small JUnit 4 project with failing tests (including forged messages and harmless twins): the REAL XML goes through
+  # the H10 renderer (sep/runner/ck_run.py of this checkout) and scripts/ci/h10real/accept_h10.py checks the H10 rules on it. No secret, no
+  # CipherKey1 checkout, no third-party action beyond checkout and upload-artifact. Failing tests are expected; the job fails only when no XML
+  # is produced or accept_h10.py exits non-zero. Never run on GitHub before this was written (UNVERIFIED: runner Java, download, Gradle resolution).
+  realgradle:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Download and verify Gradle 9.3.1
+        run: |
+          set -euo pipefail
+          gradle="$(bash scripts/ci/h10real/setup_gradle.sh "$RUNNER_TEMP/gradle-dist")"
+          echo "GRADLE_BIN=$gradle" >> "$GITHUB_ENV"
+
+      - name: Run the project's tests with real Gradle (failing tests are expected)
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          bash scripts/ci/h10real/run_project.sh "$GRADLE_BIN" "$RUNNER_TEMP/h10real-out" "$RUNNER_TEMP/h10real-work"
+
+      - name: Run the H10 renderer on the real XML and check the rules
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          sha256sum sep/runner/ck_run.py scripts/ci/h10real/accept_h10.py
+          rc=0
+          python3 -I scripts/ci/h10real/accept_h10.py --project scripts/ci/h10real/project --renderer sep/runner/ck_run.py \
+            --out "$RUNNER_TEMP/h10real-out/accept" "$RUNNER_TEMP/h10real-out/results" > "$RUNNER_TEMP/h10real-out/accept.stdout" 2>&1 || rc=$?
+          echo "accept_h10.py exit code: $rc"
+          if [ -f "$RUNNER_TEMP/h10real-out/accept/accept_h10.md" ]; then
+            head -c 900000 "$RUNNER_TEMP/h10real-out/accept/accept_h10.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            { echo "accept_h10.py wrote no summary (exit code $rc):"; echo '```'; head -c 20000 "$RUNNER_TEMP/h10real-out/accept.stdout"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          grep -E '^\| [A-Z]' "$RUNNER_TEMP/h10real-out/accept.stdout" | head -n 40 || true
+          exit "$rc"
+
+      - name: Upload real XML, logs and summary
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: h10-real-gradle
+          path: ${{ runner.temp }}/h10real-out/
+          if-no-files-found: warn
+          retention-days: 14
+          overwrite: true

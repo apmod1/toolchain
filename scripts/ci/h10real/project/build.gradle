@@ -1,0 +1,20 @@
+// Synthetic project for the H10 real-Gradle check. See README at the end of scripts/ci/h10real/accept_h10.py (docstring) for the cases.
+// Plain Java plugin, JUnit 4 only. Gradle 9.3.1 is chosen by the workflow, not by a wrapper.
+plugins {
+    id 'java'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation libs.junit
+}
+
+tasks.withType(Test).configureEach {
+    useJUnit()
+    reports.html.required = false
+    timeout = java.time.Duration.ofMinutes(10)      // a hung test JVM must not eat the whole job
+    // failing tests are the point of this project; the workflow runs gradle with --continue and judges the XML, not the exit code
+}
