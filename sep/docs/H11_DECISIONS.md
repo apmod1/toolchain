@@ -29,6 +29,12 @@ spec, review documents) at run time". Threat model throughout the drafts: accide
    whenever the build files change. Not yet implemented; the runner change (`prepare_tree`) follows the usual route (spec, blind tests, separate code, mutation check). O1 alone does not close H11
    (production source stays readable): see D11.
 
+8. **D11 answered (owner, 2026-12-14, later): H11 closes only with O1 AND O2 AND O3, each with the modifications recorded here** (O1 with the `.env.example` keep list, decision 7; O2 the sandbox cut-over;
+   O3 the C Landlock launcher with J1 to J9 and no probe passthrough, decisions 5 and 6). The alternative "O1 + O3 with the leftovers accepted in writing" is NOT chosen. Consequences: until all three are installed
+   and checked the H11 tracker stays Open; O2 is therefore part of closing H11, not a side track, and it carries its own open items (A3/H3, the sandbox install procedure that does not exist yet, the slow build disk
+   and its timings, offline Robolectric, the 600 s ceiling, the cut-over design); suggested tracker wording once all three are done (SPEC section 5): "Source and documents not readable by test code; compiled production
+   classes are." L1, L2 and L6 stay recorded as accepted limits.
+
 ## 1. What O3 is (from SPEC.md section 4 and 3.2, restated)
 
 A small root-owned program is set as the `Test` task's executable by the root-owned init script. It applies a Landlock ruleset to itself and `exec`s the
@@ -271,7 +277,7 @@ The runner's real path (`ck_run.py` with `prepare_tree` changed, as `ckrunner`) 
   failure is loud and names the path (the intended direction). This was the one real unknown of the static check; it is now answered by a run.
 - **What it shows about O1:** at 747ed8f the build needs no other omitted path for this test class; the list "ck-code's `archive_paths` + `app/src/test` + `.env.example`" builds and runs it. It does not show that other
   test classes, other revisions or the runner's real path work (that last one is a later check).
-- **Leftovers:** the two throwaway trees `/media/temp_storage/o1-test` (29 MB) and `/media/temp_storage/o1-test-b` (3.6 MB) were NOT deleted: the safety check blocked the removal, so the owner can delete them
+- **Leftovers:** the two throwaway trees `/media/temp_storage/o1-test` (29 MB) and `/media/temp_storage/o1-test-b` (3.6 MB) were first NOT deleted (the safety check blocked the removal); the owner deleted them later the same day (checked: gone from `/media/temp_storage`). The original note: the owner can delete them
   (`rm -rf /media/temp_storage/o1-test /media/temp_storage/o1-test-b`). The two logs are kept in the session scratchpad only.
 - Not tested (unchanged): the runner's own path as `ckrunner` through `ck_run.py`; a full-suite run in the reduced tree.
 
@@ -286,5 +292,5 @@ The runner's real path (`ck_run.py` with `prepare_tree` changed, as `ckrunner`) 
 3. The recording run of 3.3 point 5 on a real Robolectric test, and the owner's review of the resulting list.
 4. (Moot under decision 5, which keeps constant grant lists and drops the per-run list.) Whether the init script can hand the classpath to a launcher that Gradle itself starts (environment of the worker, `jvmArgumentProviders`, or a root-owned file).
 5. Owner decisions: D4 (answered: go with O3, in C), the J-statements (decision 5 keeps J1 to J9 as written; the owner has not said "accepted" for each separately), D12 (canary or live probe for L8), D11
-   (O1 + O3 without O2 as closing H11, or only with accepted leftovers).
+   (answered by decision 8: all three, O1 + O2 + O3).
 6. A root install: the binary, the fake JDK home, a changed `redirect-build.init.gradle`. One sudo command per line, to be written when the design is frozen.
