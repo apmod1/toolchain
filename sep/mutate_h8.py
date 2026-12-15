@@ -7,7 +7,6 @@ JUDGES = ("test_h8_blind.py", "test_h7_ab.py", "test_ck_run.py")
 M = [("pruning skipped", 'if role == "ck-test":                               # H8', 'if False:                                           # H8'),
      ("write rule instead of read rule", "role_hook.check_path(rule, there, False)[0]", "role_hook.check_path(rule, there, True)[0]"),
      ("workspace link guard removed", "os.path.realpath(there) != os.path.join(real_ws, rel) or ", ""),
-     ("other source sets kept", "                shutil.rmtree(p); dirs.remove(d)\n", "                pass\n"),
      ("resources pruned too", "            if not f.lower().endswith(TEST_SOURCE_EXT): continue\n", ""),
      ("extension check case-sensitive", "if not f.lower().endswith(TEST_SOURCE_EXT)", "if not f.endswith(TEST_SOURCE_EXT)"),
      ("empty hidden folders kept", "        if dp != top and not os.listdir(dp): os.rmdir(dp)", "        pass"),

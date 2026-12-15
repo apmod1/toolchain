@@ -123,8 +123,6 @@ RESOURCES = {
 OTHER_SETS = {
     "app/src/androidTest/java/com/example/DeviceTest.kt": "MARK_ANDROIDTEST",
     "app/src/androidTest/resources/device.txt": "MARK_ANDROIDTEST_RES",
-    "app/src/testDebug/java/com/example/DebugOnlyTest.kt": "MARK_TESTDEBUG",
-    "app/src/testDebug/resources/debug.txt": "MARK_TESTDEBUG_RES",
 }
 
 
@@ -512,7 +510,7 @@ def test_main():
     tree_case("4: non-source test resources stay",
               lambda: all(content(record, f) == t for f, t in RESOURCES.items()),
               lambda: [f for f, t in RESOURCES.items() if content(record, f) != t])
-    for source_set in ("app/src/androidTest", "app/src/testDebug"):
+    for source_set in ("app/src/androidTest",):
         tree_case("4: other test source set absent: " + source_set,
                   lambda: not [f for f in list(record["files"]) + record["dirs"]
                                if f.startswith(source_set + "/")],

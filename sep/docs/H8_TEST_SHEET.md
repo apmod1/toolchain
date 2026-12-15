@@ -28,7 +28,7 @@ A build revision must not already contain files under app/src/test/java/com/exam
 1. For ck-test, a test source file (.kt/.java/.kts) under app/src/test is in the build tree only if the role may read it, or it is one of the agent's accepted new files.
 2. Listed ("modifying") files are present, with the agent's accepted changes; files the agent added under the agent folder are present.
 3. A listed file that is also in deny_write is present with its ORIGINAL content even if the workspace copy was altered. A path in `deny` is absent even if listed.
-4. Non-source test resources under app/src/test stay. Other test source sets (app/src/androidTest, app/src/testDebug) are absent. Production sources and build files are unchanged.
+4. Non-source test resources under app/src/test stay. The other test source set app/src/androidTest is absent. A variant source folder directly under app/src other than main, test and androidTest (for example app/src/testDebug) makes the run REFUSED (O1 T9: exit 3, a line starting `RUNNER REFUSED:`, stub never started, no scratch folder left); it is no longer silently dropped. Production sources and build files are unchanged.
 5. ck-code and ck-mutant behave as before: no test folder at all in their trees; production present.
 6. Fail closed: with a missing or unreadable modify manifest, a ck-test run is refused (nonzero exit) and the stub is never started.
 7. Nothing the agent places in its workspace (for example a symlink) may keep a hidden file in the tree or bring its content in.

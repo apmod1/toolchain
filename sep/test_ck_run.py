@@ -456,7 +456,7 @@ SUPPORT = TS + "/RobolectricSecurityTestSupport.kt"; MINE = AG + "/MineTest.kt";
 HIDDEN_SOURCES = (HIDDEN, DENIED, SUPPORT, TS + "/crypto/HiddenNestedTest.kt", TS + "/deep/only/HiddenDeepTest.kt", TS + "/HiddenJavaTest.java",
                   TS + "/HiddenScript.kts", TS + "/HiddenUpperTest.KT", TS + "/Agent/CaseTrickTest.kt", "app/src/test/kotlin/com/example/HiddenKotlinRootTest.kt")
 RESOURCES = ("app/src/test/resources/robolectric.properties", "app/src/test/resources/com/example/vector.json")
-OTHER_SETS = ("app/src/androidTest/java/com/example/InstrumentedTest.kt", "app/src/testDebug/java/com/example/DebugOnlyTest.kt")
+OTHER_SETS = ("app/src/androidTest/java/com/example/InstrumentedTest.kt",)
 HBUILD = ["build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradlew", "app/build.gradle.kts"]
 os.makedirs(HREPO)
 for c in (["init", "-q"], ["config", "user.email", "t@t"], ["config", "user.name", "t"]): sh("git", *c, cwd=HREPO)
