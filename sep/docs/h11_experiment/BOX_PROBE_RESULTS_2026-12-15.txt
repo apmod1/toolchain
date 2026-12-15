@@ -37,3 +37,11 @@ Not tested here: that a restricted JVM tolerates the denials (Q12, E3); the exec
      unrestricted tracer -> target outside any domain: ALLOWED
      RESTRICTED tracer   -> same target outside the domain: Operation not permitted
    So Landlock itself restricts ptrace of processes outside the domain. (A first probe without the PR_SET_PTRACER step was inconclusive: Yama denied the unrestricted control too.)
+
+5. REFER unhandled (box_refer_probe.c; direct and inside the box, identical). RW-family rights handled and granted on one folder, REFER NOT handled:
+     hard link a -> a2 (same directory)           ALLOWED
+     rename a2 -> a3 (same directory)             ALLOWED
+     rename a3 -> sub/a3 (different directory)    Invalid cross-device link (EXDEV)
+     hard link a -> sub/a4 (different directory)  Invalid cross-device link (EXDEV)
+     symlink sym -> a (same directory)            ALLOWED
+   So leaving REFER unhandled denies cross-directory rename and hard link, also inside a granted folder; same-directory operations stay governed by the other handled rights.
