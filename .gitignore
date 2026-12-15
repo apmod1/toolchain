@@ -20,3 +20,11 @@ sep/hook.log
 sep/runs/
 sep/collected/
 *.injected/
+
+# agent isolation tooling (sep/isolation): never commit a login token or agent sessions
+/sep/isolation/.oauth-token
+/sep/isolation/homes/
+/sep/isolation/net/
+/sep/isolation/logs/
+/sep/isolation/*-work/
+/sep/isolation/exec/
