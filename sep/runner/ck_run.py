@@ -45,8 +45,8 @@ MUTANT_ROOT = "app/src/main/"
 MAX_EDITS = 50
 TEST_ROOT = "app/src/test"
 # O1: the ONLY tracked paths a ck-test build gets, matched by path component; a constant, never read from roles.json or the workspace
-KEEP_TEST = (".env.example", "build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradle", "gradlew", "gradlew.bat",
-             "app/build.gradle.kts", "app/proguard-rules.pro", "app/src/main", TEST_ROOT)
+KEEP_TEST = (".env.example", "build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradle/", "gradlew", "gradlew.bat",
+             "app/build.gradle.kts", "app/proguard-rules.pro", "app/src/main/", TEST_ROOT + "/")   # trailing slash: a tracked FILE of that name is not extracted
 ALLOWED_SRC = ("main", "test", "androidTest")          # the only entries directly under app/src/ a ck-test revision may have (T9)
 TEST_SOURCE_EXT = (".kt", ".java", ".kts")          # compiled sources; every other file under TEST_ROOT is a resource and stays
 CLASS_RE = re.compile(r"[A-Za-z0-9]{1,80}")
@@ -147,20 +147,21 @@ def refuse_tree(why):
 
 def printable(name):
     """One line, whatever the bytes of a tracked name are: every non-printable character becomes an escape."""
-    return "".join(c if c.isprintable() else "\\u%04x" % ord(c) if ord(c) > 0xff else "\\x%02x" % ord(c) for c in name)
+    return "".join(c if c.isprintable() else "\\U%08x" % ord(c) if ord(c) > 0xffff else "\\u%04x" % ord(c) if ord(c) > 0xff else "\\x%02x" % ord(c) for c in name)
 
 
 def check_source_sets(rev):
     """O1 T9: a variant source folder (or any other entry) directly under app/src/ would be missing from the reduced tree and make
     the build differ silently, so the run is refused. Called before the scratch folder exists."""
     try:
-        out = sb_ws.git("ls-tree", "-z", "--name-only", rev, "app/src/")
+        out = sb_ws.git("ls-tree", "-z", "--name-only", rev, "--", "app/src/")
         extra = [n for n in out.decode("utf-8", "surrogateescape").split("\0") if n and n.rsplit("/", 1)[-1] not in ALLOWED_SRC]
     except BaseException as e:
         if isinstance(e, KeyboardInterrupt): raise
         refuse_tree(type(e).__name__)
     if extra:
-        refuse_tree("%s is not a source set a ck-test run can build" % printable(extra[0]))
+        shown = ", ".join(printable(n) for n in extra[:10]) + (" (+%d more)" % (len(extra) - 10) if len(extra) > 10 else "")
+        refuse_tree("%s: not source sets a ck-test run can build" % shown)
 
 
 def test_read_rule(man):
@@ -232,24 +233,30 @@ def prepare_tree(role, ws, rev, accepted, tmp, rule=None):
             if isinstance(e, KeyboardInterrupt): raise
             refuse_read_rule(e)
     import grp
-    try: gid = grp.getgrnam("ckbuild").gr_gid
-    except KeyError: gid = -1                              # no ckbuild group on this machine: leave the group alone
-    if gid not in os.getgroups(): gid = -1                 # not a member in this process (log-in pending): cannot chown; the separate-user build will then fail visibly
-    for root, dirs, files in os.walk(scratch):           # ckrunner (group ckbuild) builds here: the tree must be group-writable
-        for name in dirs + files + [""]:
-            p = os.path.join(root, name)
-            if not os.path.islink(p) and os.path.exists(p): os.chown(p, -1, gid)
-        for d in dirs:
-            p = os.path.join(root, d)
-            if os.path.isdir(p) and not os.path.islink(p):
-                os.chmod(p, (os.stat(p).st_mode | 0o2070) & 0o7777)   # group rwx, setgid so new entries join ckbuild
-        for f in files:
-            p = os.path.join(root, f)
-            if not os.path.islink(p): os.chmod(p, os.stat(p).st_mode | 0o060)   # group rw
-    if role in ("ck-code", "ck-mutant"): shutil.rmtree(os.path.join(scratch, "app/src/test"), ignore_errors=True)
-    for kind, rel, _ in accepted:   # the bytes that passed classify, not a second read of the workspace
-        dst = os.path.join(scratch, rel); os.makedirs(os.path.dirname(dst), exist_ok=True)
-        with open(dst, "wb") as fh: fh.write(sb_ws.checked_bytes(ws, rel))
+    try:
+        try: gid = grp.getgrnam("ckbuild").gr_gid
+        except KeyError: gid = -1                              # no ckbuild group on this machine: leave the group alone
+        if gid not in os.getgroups(): gid = -1                 # not a member in this process (log-in pending): cannot chown; the separate-user build will then fail visibly
+        for root, dirs, files in os.walk(scratch):           # ckrunner (group ckbuild) builds here: the tree must be group-writable
+            for name in dirs + files + [""]:
+                p = os.path.join(root, name)
+                if not os.path.islink(p) and os.path.exists(p): os.chown(p, -1, gid)
+            for d in dirs:
+                p = os.path.join(root, d)
+                if os.path.isdir(p) and not os.path.islink(p):
+                    os.chmod(p, (os.stat(p).st_mode | 0o2070) & 0o7777)   # group rwx, setgid so new entries join ckbuild
+            for f in files:
+                p = os.path.join(root, f)
+                if not os.path.islink(p): os.chmod(p, os.stat(p).st_mode | 0o060)   # group rw
+        if role in ("ck-code", "ck-mutant"): shutil.rmtree(os.path.join(scratch, "app/src/test"), ignore_errors=True)
+        for kind, rel, _ in accepted:   # the bytes that passed classify, not a second read of the workspace
+            dst = os.path.join(scratch, rel); os.makedirs(os.path.dirname(dst), exist_ok=True)
+            with open(dst, "wb") as fh: fh.write(sb_ws.checked_bytes(ws, rel))
+    except BaseException as e:                          # O1 T6 (owner review 2026-12-15): ANY error while building the ck-test tree refuses; the name of
+        if role != "ck-test": raise                      # the scratch folder is not known to the caller yet, so it is removed here (ck-code and ck-mutant: as before, T5)
+        shutil.rmtree(scratch, ignore_errors=True); report_leftover(scratch)
+        if isinstance(e, KeyboardInterrupt): raise
+        refuse_tree(type(e).__name__)
     return scratch                      # still 0700: call open_to_build once nothing more will be written
 
 
