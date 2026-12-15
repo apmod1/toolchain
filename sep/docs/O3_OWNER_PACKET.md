@@ -78,3 +78,46 @@ Proposed default: approve all five "YES" rows as the O3 spec has them (each is m
 6. Commit gate as for O1: one commit with spec, sheet, suite, code and the records, after the live steps pass.
 
 Out of scope: O2 (the sandbox cut-over; carries A3/H3, the slow build disk, the 600 s ceiling).
+
+## 7. Owner answers (2026-12-15)
+
+**How these were given.** The owner pasted a detailed review of this packet (author not stated; it is the text that starts "1. Spec ambiguities to tighten before freezing") and wrote: "Follow its detailed guidance. If you have doubt, consult an advisor." The coordinator therefore records the review's verdicts as the owner's answers, subject to the doubts below, which were checked (two by measurement). The advisor then reviewed draft 4: it found two contradictions in the new step table (the Java path was granted although J1 forbids an implicit grant; the `/proc/<pid>` grant was missing from the steps), both fixed in the spec; it also found that the boxed-agent route had unchecked prerequisites (section 8). They are NOT the owner's own wording; the owner has not read draft 4 of the spec.
+
+| Q | Answer recorded | Note |
+|---|---|---|
+| 1 D12 | **(b)** accept L8, J18, live probe after each toolchain or init change | J18 compares for exact equality with the canonical launcher path; Phase C exercises the throw path |
+| 2 | skip a missing grant entry | only for `CK_RX`, `CK_RO`, `CK_RW`; never `CK_JAVA_PATH`; never-list checks are lexical and first; a dangling symlink refuses |
+| 3 | `argv[0]` = the real Java path | |
+| 4 | prefix + token from a closed set | |
+| 5 | `REFER` stays unhandled | revisit after E7 |
+| 6 | handle `EXECUTE` | |
+| 7 | header hook yes | contract: `{ 0 }` is a valid empty list; `CK_JAVA_PATH` must be in `CK_RX` |
+| 8 | J4 applies to the Java path | |
+| 9 | ABI-too-low | upgraded: test it offline with a build whose `CK_MIN_ABI` exceeds the kernel's; only the production value 6 is a review item |
+| 10 | caller closed 0, 1 or 2: unspecified | |
+| 11 | sudo steps after the design is frozen | |
+| 12 | stays OPEN until E3 and E8 | |
+| 13 | yes to all four | plus: a malformed never-list entry makes the launcher refuse |
+| 14 | H12 separate | |
+| 15 | boxed agents for both the writer and the code agent | one boxed C implementation + the blind suite + line-by-line review; a second implementation only if the owner asks. The owner must re-create `~/ck-h10-round3/.oauth-token` (now: wherever `sep/isolation/iso.py` is copied to) in a separate terminal |
+| 16 | layout B first | |
+| 17 | seccomp injector for J5 | J6 mandates `close_range(3, ~0U, 0)` so the injected `close_range` failure matches the implementation |
+
+Also approved by the review: the beyond-wording changes J2a, J4 (skip), J5 (exit 97 and prefix), J7 (`argv[0]`), the statements J10 to J17, **J18**, and the worker-only temp folder `strongbox-build/tmp/worker`.
+
+**Checked before recording (doubts):**
+1. *J5 against J6.* The review is right: J5 said the restriction is applied last among the steps that can fail while the measured fault set includes a failing `close_range` after it. Draft 4 gives the exact order of steps (spec 2.1a) and rewords J5.
+2. *Dangling symlinks and `openat2`.* Measured 2026-12-15 on this kernel: with `O_PATH | O_CLOEXEC` and `RESOLVE_NO_SYMLINKS`, a dangling or valid symlink as the last component gives `ELOOP` and a missing path `ENOENT`, as the review says; **but adding `O_NOFOLLOW` makes the last-component symlink open successfully as the link itself.** The review did not say so; the spec now forbids `O_NOFOLLOW`.
+3. *File rights masks.* The prototype already masks by `S_ISDIR`; the exact masks are now spelled out.
+4. *Not verified by running:* that `close_range` is available on every kernel the runner will see (it needs Linux 5.9; ABI 6 for Landlock implies a far newer kernel, so the question is moot for the launcher, but a failing `close_range` is a refusal either way).
+
+## 8. Gates before any agent is launched (advisor, 2026-12-15, and what was done)
+
+1. **Draft 4 has not been read by the owner.** Section 6 requires approval of the WHOLE document. Show the owner the difference between drafts 3 and 4 (spec sections 0c, 2.1a, J1, J4, J5, J6, J14, J18, 2.2a, the header contract) and get that approval before `O3_SHEET.md` is revised.
+2. **The sheet must then carry, in its own words:** the header format (`CK_JAVA_PATH`, `CK_MIN_ABI`, the list macros, `{ 0 }` as the empty list), `CK_JAVA_PATH` covered by `CK_RX`, `-DCK_MIN_ABI=999`-style testing of the low-ABI refusal, exit 97 and the prefix `ck-testjvm: refused:`, and the injector contract: which syscalls (`create`, `add`, `restrict`, `prctl`, `close_range`), which errnos, and whether the writer receives `inject.c` (Q17 says yes for the injector approach; nothing else from `h11_experiment/` may reach either agent).
+3. **`sep/isolation/iso.py` must be adapted for O3, and that is a change to security tooling that the owner must see.** It hard-codes the H10 revision `9543e08`, the H10 inputs and `STRIP_FILES`, the roles `test`/`code`/`design`/`jvm`, and an executor that runs ONE Python file against `sep/`. For O3 the executor must also compile C from the code agent's source with `-DCK_GRANT_HEADER`, run the writer's tests against the binary, and scrub the output of source lines. What changes will be written down and shown before use.
+4. **Probe the mechanism inside the box (DONE 2026-12-15, offline):** Landlock ABI 8, a filesystem restriction, the abstract-socket scope and the signal scope all behave inside `bwrap --unshare-all` exactly as outside, and the seccomp injector works unprivileged inside it (`h11_experiment/BOX_PROBE_RESULTS_2026-12-15.txt`). Not yet checked: a compiled launcher with a test header inside the real executor box, and the real `claude -p` inside the box (needs the token).
+5. **Owner action for the boxed route (Q15):** re-create the login token in a SEPARATE terminal (`claude setup-token`, then `(umask 077; cat > .oauth-token)` next to the copy of `iso.py` that is actually run; never inside the repository). Until then no boxed agent can start.
+6. **D12 (b) rests on discipline, so the triggers are written down** (spec J18): a Gradle upgrade, an AGP bump, a JDK change, any change of the init script, a reinstall of the launcher or of the fake java home, a change of the grant table each require rerunning the live probe.
+7. **Commit draft 4 locally; do not push it** until the owner has read it.
+

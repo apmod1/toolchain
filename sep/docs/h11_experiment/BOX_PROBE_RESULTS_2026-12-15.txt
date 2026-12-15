@@ -1,0 +1,26 @@
+O3 probes of 2026-12-15 (kernel 7.0.0-48, Landlock ABI 8). Sources: box_landlock_probe.c, openat2_probe.py, inject.c (injector, 3.11).
+
+1. Landlock and both scopes inside the isolation box.
+   Box = `bwrap --unshare-all --die-with-parent --new-session`, read-only /usr and symlinks for bin/lib/lib64, /proc, /dev, tmpfs /tmp
+   (the same shape as base_box() in sep/isolation/iso.py), plus the probe binary (static, built with `gcc -O1 -static`).
+   box_landlock_probe: creates an abstract unix socket and a ruleset BEFORE restricting (fs handled: read file; scopes: abstract socket and signal), forks a child, restricts it.
+   Result, direct and inside the box (identical):
+     abi=8
+     restrict_self: ok
+     read /etc/passwd (no grant): Permission denied
+     connect to abstract socket outside the domain: Operation not permitted
+     signal a process outside the domain: Operation not permitted
+   So the mechanism works inside `--unshare-all` (network namespace unshared).
+
+2. The seccomp injector inside the same box (syntax: `inject <ERRNO> <create|add|restrict|prctl|close_range> <arg2|-1> prog...`;
+   NOTE: an unknown syscall name silently falls back to setdomainname, i.e. injects nothing).
+     inject ENOSYS create -1 /box_landlock_probe   -> abi=-1 (Function not implemented): the failure reaches the program
+     inject EPERM restrict -1 /box_landlock_probe  -> restrict_self: Operation not permitted
+     inject EPERM close_range -1 /box_landlock_probe (unrelated syscall) -> runs normally (control)
+   So the injector works unprivileged inside the box.
+
+3. openat2 flags for the launcher (see openat2_probe.py for the table): with O_PATH|O_CLOEXEC and RESOLVE_NO_SYMLINKS a missing path gives ENOENT, a regular
+   file opens, a dangling or valid symlink as the last component gives ELOOP, a symlink in the middle gives ELOOP; adding O_NOFOLLOW makes the last-component
+   symlink open successfully as the link itself, so the launcher must not pass O_NOFOLLOW.
+
+Not tested here: that a restricted JVM tolerates the denials (Q12, E3); the executor box running a compiled launcher with -DCK_GRANT_HEADER; the real `claude -p` inside the box (needs the owner's token).

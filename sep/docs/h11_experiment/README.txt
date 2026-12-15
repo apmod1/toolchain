@@ -14,3 +14,5 @@ run_checks.sh.txt           runs the two variants on ExampleRobolectricTest.
 
 Reproducibility (corrected after the fact check, 2026-12-14): these files reproduce the results only PARTLY. Not stored here: the recording wrapper (`fakejdk/bin/java.strace-wrapper`), the fake-JDK symlink recipe, the tree setup and the recording-run init script. The `*.gradle.txt` and `*.sh.txt` files must be renamed (drop `.txt`) before use;
 `run_checks.sh.txt` expects `exp.init.assert.gradle` and `exp.init.launcher.gradle` beside it, and the prototype `proto` built into `fakejdk/bin/java`. The recording-run evidence file does not itself say that the pid names 876719 and 876672 are hsperfdata file names (that note is in ../H11_DECISIONS.md 3.9).
+
+O3 probes of 2026-12-15: box_landlock_probe.c, openat2_probe.py, BOX_PROBE_RESULTS_2026-12-15.txt (Landlock, the two scopes and the injector inside a bwrap --unshare-all box; the openat2 flag table behind J4 of ../O3_SPEC.md).
