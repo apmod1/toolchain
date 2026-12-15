@@ -1,5 +1,7 @@
 # O3 (the test-JVM launcher): decision packet for the owner (2026-12-15)
 
+**Status (read this first).** Section 5 holds the questions as PROPOSED defaults. Section 7 records the PROVISIONAL answers (taken from a pasted external review that the owner told the coordinator to follow). `O3_SPEC.md` draft 4 awaits ONE final owner approval of the whole document. That approval would freeze the MECHANISM CONTRACT (handled rights, order of steps, refusal behaviour, header format, experiment steps) so that a blind writer and a code agent can start against a test table. It does NOT approve the PRODUCTION GRANT TABLE (paths and rights of the spec's 2.2a), which stays provisional until the live evidence (E3, E10, E12) exists and gets its own final review before the installation is accepted. Q12 (does the `/proc/<pid>` grant satisfy the JVM) stays open as an empirical question, not an owner decision.
+
 Purpose: everything that must be settled BEFORE any blind test writer or code agent is launched. The lesson of O1: the T10 statement and two sheet defects were found after the
 writer had started, which caused the "monkeypatching" episode. Nothing here is built. Basis: `H11_DECISIONS.md` decisions 1 to 9 and sections 3.2 to 3.11, the O3 spec (`O3_SPEC.md`,
 draft 3 next to this file), the second advisor review of 2026-12-15, and read-only checks made today (section 4). Each open question has a PROPOSED DEFAULT; "yes" to a default is enough.
@@ -56,7 +58,7 @@ Proposed default: approve all five "YES" rows as the O3 spec has them (each is m
 | 4 | Stderr on refusal | fixed prefix `ck-testjvm: refused:` plus a token from a closed set; tests assert only the prefix |
 | 5 | REFER / J2a | keep unhandled; revisit after E7 |
 | 6 | Handle EXECUTE (J12a) | yes |
-| 7 | Test hook: `-DCK_GRANT_HEADER='"/abs/table.h"'` for tests, production build without it | yes. The sheet must state the exact header format (`CK_JAVA_PATH`, `CK_MIN_ABI`, list macros `CK_RX`, `CK_RO`, `CK_RW`, `CK_NEVER_C`, `CK_NEVER_S`) as a contract the writer depends on |
+| 7 | Test hook: `-DCK_GRANT_HEADER='"/abs/table.h"'` for tests, production build without it | yes. The sheet must state the exact header format (`CK_JAVA_PATH`, `CK_MIN_ABI`, list macros `CK_RX`, `CK_RO`, `CK_RW`, `CK_NEVER_C`, `CK_NEVER_S`; an empty list is `{ 0 }`, every list ends with the `0` sentinel) as a contract the writer depends on. `CK_JAVA_PATH` must be COVERED by `CK_RX` (equal to an RX entry or below an RX directory entry), not necessarily listed |
 | 8 | Apply J4 (symlink refusal) to the Java path | yes |
 | 9 | Real ABI-too-low cannot be faked offline | accept: review item + a test constant for the minimum |
 | 10 | Caller closed 0, 1 or 2 | unspecified; accept |
@@ -91,9 +93,9 @@ Out of scope: O2 (the sandbox cut-over; carries A3/H3, the slow build disk, the 
 | 4 | prefix + token from a closed set | |
 | 5 | `REFER` stays unhandled | revisit after E7 |
 | 6 | handle `EXECUTE` | |
-| 7 | header hook yes | contract: `{ 0 }` is a valid empty list; `CK_JAVA_PATH` must be in `CK_RX` |
+| 7 | header hook yes | contract: `{ 0 }` is a valid empty list; `CK_JAVA_PATH` must be covered by `CK_RX` (equal to an entry or below a directory entry) |
 | 8 | J4 applies to the Java path | |
-| 9 | ABI-too-low | upgraded: test it offline with a build whose `CK_MIN_ABI` exceeds the kernel's; only the production value 6 is a review item |
+| 9 | ABI-too-low | upgraded: test it offline with a TEST HEADER that defines `CK_MIN_ABI` above the kernel's (for example 999; no command-line `-DCK_MIN_ABI`, which the header could overwrite); only the production value 6 is a review item |
 | 10 | caller closed 0, 1 or 2: unspecified | |
 | 11 | sudo steps after the design is frozen | |
 | 12 | stays OPEN until E3 and E8 | |
@@ -114,9 +116,9 @@ Also approved by the review: the beyond-wording changes J2a, J4 (skip), J5 (exit
 ## 8. Gates before any agent is launched (advisor, 2026-12-15, and what was done)
 
 1. **Draft 4 has not been read by the owner.** Section 6 requires approval of the WHOLE document. Show the owner the difference between drafts 3 and 4 (spec sections 0c, 2.1a, J1, J4, J5, J6, J14, J18, 2.2a, the header contract) and get that approval before `O3_SHEET.md` is revised.
-2. **The sheet must then carry, in its own words:** the header format (`CK_JAVA_PATH`, `CK_MIN_ABI`, the list macros, `{ 0 }` as the empty list), `CK_JAVA_PATH` covered by `CK_RX`, `-DCK_MIN_ABI=999`-style testing of the low-ABI refusal, exit 97 and the prefix `ck-testjvm: refused:`, and the injector contract: which syscalls (`create`, `add`, `restrict`, `prctl`, `close_range`), which errnos, and whether the writer receives `inject.c` (Q17 says yes for the injector approach; nothing else from `h11_experiment/` may reach either agent).
+2. **The sheet must then carry, in its own words:** the header format (`CK_JAVA_PATH`, `CK_MIN_ABI`, the list macros, `{ 0 }` as the empty list), `CK_JAVA_PATH` covered by `CK_RX` (equal to an entry or below a directory entry), the single-file rights masks, a test header that defines `CK_MIN_ABI` above the kernel's (for example 999) for the low-ABI refusal, exit 97 and the prefix `ck-testjvm: refused:`, and the injector contract: which syscalls (`create`, `add`, `restrict`, `prctl`, `close_range`), which errnos, and whether the writer receives `inject.c` (Q17 says yes for the injector approach; nothing else from `h11_experiment/` may reach either agent).
 3. **`sep/isolation/iso.py` must be adapted for O3, and that is a change to security tooling that the owner must see.** It hard-codes the H10 revision `9543e08`, the H10 inputs and `STRIP_FILES`, the roles `test`/`code`/`design`/`jvm`, and an executor that runs ONE Python file against `sep/`. For O3 the executor must also compile C from the code agent's source with `-DCK_GRANT_HEADER`, run the writer's tests against the binary, and scrub the output of source lines. What changes will be written down and shown before use.
-4. **Probe the mechanism inside the box (DONE 2026-12-15, offline):** Landlock ABI 8, a filesystem restriction, the abstract-socket scope and the signal scope all behave inside `bwrap --unshare-all` exactly as outside, and the seccomp injector works unprivileged inside it (`h11_experiment/BOX_PROBE_RESULTS_2026-12-15.txt`). Not yet checked: a compiled launcher with a test header inside the real executor box, and the real `claude -p` inside the box (needs the token).
+4. **Probe the mechanism inside the box (DONE 2026-12-15, offline; the end-to-end workflow is NOT yet proven and is required before launching: a harmless C program compiled and run inside the real executor box through the adapted `iso.py`, and a check that an agent session in the box cannot reach the forbidden prototype material):** Landlock ABI 8, a filesystem restriction, the abstract-socket scope and the signal scope all behave inside `bwrap --unshare-all` exactly as outside, and the seccomp injector works unprivileged inside it (`h11_experiment/BOX_PROBE_RESULTS_2026-12-15.txt`). Not yet checked: a compiled launcher with a test header inside the real executor box, and the real `claude -p` inside the box (needs the token).
 5. **Owner action for the boxed route (Q15):** re-create the login token in a SEPARATE terminal (`claude setup-token`, then `(umask 077; cat > .oauth-token)` next to the copy of `iso.py` that is actually run; never inside the repository). Until then no boxed agent can start.
 6. **D12 (b) rests on discipline, so the triggers are written down** (spec J18): a Gradle upgrade, an AGP bump, a JDK change, any change of the init script, a reinstall of the launcher or of the fake java home, a change of the grant table each require rerunning the live probe.
 7. **Commit draft 4 locally; do not push it** until the owner has read it.

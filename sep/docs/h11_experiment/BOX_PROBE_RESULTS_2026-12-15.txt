@@ -24,3 +24,16 @@ O3 probes of 2026-12-15 (kernel 7.0.0-48, Landlock ABI 8). Sources: box_landlock
    symlink open successfully as the link itself, so the launcher must not pass O_NOFOLLOW.
 
 Not tested here: that a restricted JVM tolerates the denials (Q12, E3); the executor box running a compiled launcher with -DCK_GRANT_HEADER; the real `claude -p` inside the box (needs the owner's token).
+
+4. What a Landlock filesystem restriction does NOT mediate, and ptrace (box_meta_probe.c, box_ptrace_probe.c; direct and inside the box, identical).
+   box_meta_probe: all filesystem rights handled, NO grants, on a file the process owns, in a folder it cannot write:
+     open for write (control)         Permission denied
+     chmod 0600                       ALLOWED
+     utimensat                        ALLOWED
+     setxattr user.x                  ALLOWED
+     chown to self (no-op)            ALLOWED
+   So metadata operations are NOT covered by the handled rights: an O3 restriction alone does not prevent chmod, utime, setxattr or chown of files the process may otherwise reach by Unix permission.
+   box_ptrace_probe: the target sets PR_SET_PTRACER_ANY so that Yama (ptrace_scope=1 here) is out of the picture:
+     unrestricted tracer -> target outside any domain: ALLOWED
+     RESTRICTED tracer   -> same target outside the domain: Operation not permitted
+   So Landlock itself restricts ptrace of processes outside the domain. (A first probe without the PR_SET_PTRACER step was inconclusive: Yama denied the unrestricted control too.)
