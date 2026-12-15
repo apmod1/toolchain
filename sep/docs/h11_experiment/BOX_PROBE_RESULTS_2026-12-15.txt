@@ -45,3 +45,9 @@ Not tested here: that a restricted JVM tolerates the denials (Q12, E3); the exec
      hard link a -> sub/a4 (different directory)  Invalid cross-device link (EXDEV)
      symlink sym -> a (same directory)            ALLOWED
    So leaving REFER unhandled denies cross-directory rename and hard link, also inside a granted folder; same-directory operations stay governed by the other handled rights.
+
+6. Inheritance of a /proc/<pid> grant (box_proc_inherit_probe.c; run directly on 2026-12-15): READ_FILE|READ_DIR handled, granted on /proc/<launcher pid>:
+     launcher    open /proc/self/status               OK ;  open /proc/<launcher>/status  OK
+     child       open /proc/self/status               Permission denied ;  open /proc/<launcher>/status  OK
+     grandchild  open /proc/self/status               Permission denied ;  open /proc/<launcher>/status  OK
+   So descendants inherit the grant to the launcher's pid folder and get no grant for their own pid (spec J15; sheet cases J15-2 and J15-3).
