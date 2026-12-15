@@ -1,0 +1,91 @@
+diff -ru -x __pycache__ orig/sep/mutate_h8.py work/sep/mutate_h8.py
+--- orig/sep/mutate_h8.py	2026-12-07 21:34:43.000000000 +0000
++++ work/sep/mutate_h8.py	2026-12-15 00:10:15.062086388 +0000
+@@ -7,7 +7,6 @@
+ M = [("pruning skipped", 'if role == "ck-test":                               # H8', 'if False:                                           # H8'),
+      ("write rule instead of read rule", "role_hook.check_path(rule, there, False)[0]", "role_hook.check_path(rule, there, True)[0]"),
+      ("workspace link guard removed", "os.path.realpath(there) != os.path.join(real_ws, rel) or ", ""),
+-     ("other source sets kept", "                shutil.rmtree(p); dirs.remove(d)\n", "                pass\n"),
+      ("resources pruned too", "            if not f.lower().endswith(TEST_SOURCE_EXT): continue\n", ""),
+      ("extension check case-sensitive", "if not f.lower().endswith(TEST_SOURCE_EXT)", "if not f.endswith(TEST_SOURCE_EXT)"),
+      ("empty hidden folders kept", "        if dp != top and not os.listdir(dp): os.rmdir(dp)", "        pass"),
+diff -ru -x __pycache__ orig/sep/runner/ck_run.py work/sep/runner/ck_run.py
+--- orig/sep/runner/ck_run.py	2026-12-14 17:33:29.000000000 +0000
++++ work/sep/runner/ck_run.py	2026-12-15 00:10:15.061984205 +0000
+@@ -45,6 +45,10 @@
+ MAX_EDITS = 50
+ TEST_ROOT = "app/src/test"
+ TEST_SOURCE_EXT = (".kt", ".java", ".kts")          # compiled sources; every other file under TEST_ROOT is a resource and stays
++# O1 T1/T7: the whole ck-test tree, a constant of the runner (matched by path component by git); nothing else at the revision is extracted
++TEST_KEEP = (".env.example", "build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradle", "gradlew", "gradlew.bat",
++             "app/build.gradle.kts", "app/proguard-rules.pro", "app/src/main", "app/src/test")
++SRC_ALLOWED = ("main", "test", "androidTest")       # O1 T9: the only entries directly under app/src/ a ck-test run accepts
+ CLASS_RE = re.compile(r"[A-Za-z0-9]{1,80}")
+ DIAG_RE = re.compile(r"^([ew]): (?:file://)?(/\S+?\.kt):(\d+):(\d+)\s+(.*)$")
+ PRIVATE_RE = re.compile(r"(?i)cannot access '[^']*'.*|.*\bit is (private|protected|internal)\b.*|.*invisible member.*")
+@@ -135,6 +139,24 @@
+     sys.exit(3)
+ 
+ 
++def refuse_reduction(why):
++    print("RUNNER REFUSED: %s; nothing was built. Tell the owner." % why)
++    sys.exit(3)
++
++
++def check_source_sets(rev):
++    """O1 T9: refuse (exit 3, before any scratch folder exists) when app/src/ holds an entry other than main, test, androidTest."""
++    try:
++        raw = sb_ws.git("ls-tree", "-z", "--name-only", rev, "--", "app/src/")
++        names = [n.decode("utf-8", "backslashreplace") for n in raw.split(b"\0") if n]
++    except (Exception, SystemExit) as e:
++        refuse_reduction("the source folders of the revision could not be checked (%s)" % type(e).__name__)
++    for n in names:
++        base = n.rsplit("/", 1)[-1]
++        if base not in SRC_ALLOWED:
++            refuse_reduction("the revision has the source set app/src/%s, which the ck-test tree does not hold" % base.encode("unicode_escape").decode("ascii"))
++
++
+ def test_read_rule(man):
+     """H8: the ck-test role as the hook itself loads it, checked before anything is built. Every problem refuses the run."""
+     try:
+@@ -154,15 +176,9 @@
+ 
+ 
+ def prune_for_test_role(scratch, rule):
+-    """H8: hidden tests must not take part in ck-test's build. Removes (a) every test source set other than app/src/test
+-    (androidTest, testDebug, ...: the workspace holds none of them) and (b) every source file under app/src/test that
+-    role_hook.check_path would not let the role READ at the same place in its workspace."""
+-    for dp, dirs, _ in os.walk(scratch):
+-        for d in list(dirs):
+-            p = os.path.join(dp, d); rel = os.path.relpath(p, scratch)
+-            if rel == TEST_ROOT: dirs.remove(d)                               # handled file by file below
+-            elif os.path.basename(dp).lower() == "src" and "test" in d.lower():
+-                shutil.rmtree(p); dirs.remove(d)
++    """H8: hidden tests must not take part in ck-test's build. Removes every source file under app/src/test that
++    role_hook.check_path would not let the role READ at the same place in its workspace (and the folders that leave empty).
++    O1 T10: no path is removed because of its name; other test source sets are never extracted (androidTest) or refused (T9)."""
+     top = os.path.join(scratch, TEST_ROOT)
+     ws = rule["workspace"]; real_ws = os.path.realpath(ws)
+     for dp, _, files in os.walk(top, topdown=False):                          # archive_into refused every link, so none is followed
+@@ -190,11 +206,19 @@
+ 
+ 
+ def prepare_tree(role, ws, rev, accepted, tmp, rule=None):
++    if role == "ck-test": check_source_sets(rev)        # O1 T9: before any scratch folder is created
+     os.makedirs(os.path.join(M, "ck-run"), exist_ok=True)
+     scratch = tempfile.mkdtemp(prefix="ckrun-%s-" % role.replace("ck-", ""), dir=os.path.join(M, "ck-run"))
+     # H1: the folder stays 0700 (mkdtemp) while it is filled; the group gets in only as the last step below
+-    top = [n for n in sb_ws.git("ls-tree", "--name-only", rev).decode().split("\n") if n]
+-    sb_ws.archive_into(rev, top, scratch)               # the whole revision, no .git
++    if role == "ck-test":                               # O1: the fixed list only, extracted through the module attribute (T6)
++        try: sb_ws.archive_into(rev, list(TEST_KEEP), scratch)
++        except BaseException as e:                      # die() raises SystemExit(2): every failure of the reduction refuses with exit 3
++            shutil.rmtree(scratch, ignore_errors=True); report_leftover(scratch)
++            if isinstance(e, KeyboardInterrupt): raise
++            refuse_reduction("the ck-test tree could not be built (%s)" % type(e).__name__)
++    else:
++        top = [n for n in sb_ws.git("ls-tree", "--name-only", rev).decode().split("\n") if n]
++        sb_ws.archive_into(rev, top, scratch)           # the whole revision, no .git
+     if role == "ck-test":                               # H8: before the overlay, so the accepted files are added afterwards
+         try: prune_for_test_role(scratch, rule)         # rule=None raises: never build ck-test unpruned
+         except BaseException as e:

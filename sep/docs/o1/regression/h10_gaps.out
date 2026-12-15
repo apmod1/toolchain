@@ -1,0 +1,69 @@
+PASS cause length: a nested cause with a message of 200 characters: its entry has 233 characters
+PASS cause length: a nested cause with a message of 266 characters: its entry has 299 characters
+PASS cause length: a nested cause with a message of 267 characters: its entry has 300 characters
+PASS cause length: a nested cause with a message of 268 characters: its entry has 300 characters
+PASS cause length: a nested cause with a message of 300 characters: its entry has 300 characters
+PASS cause length: a nested cause with a message of 301 characters: its entry has 300 characters
+PASS cause length: a nested cause with a message of 500 characters: its entry has 300 characters
+PASS cause length: a nested cause with a message of 5000 characters: its entry has 300 characters
+PASS diagnostics (test): e: then CR then e: test file
+PASS diagnostics (test): e: then CR then w: test file
+PASS diagnostics (test): w: then CR then e: test file
+PASS diagnostics (test): w: then CR then w: test file
+PASS diagnostics (test): e: lone CR, then a forged line of a file the agent cannot see
+PASS diagnostics (test): e: CR directly after the location, forged text after it
+PASS diagnostics (test): e: two lone CR, two forged lines
+PASS diagnostics (test): e: CR CR (a doubled lone CR) then a forged line
+PASS diagnostics (test): e: CR then a forged line, in a log whose other lines are normal
+PASS diagnostics (test): e: U+2028 then a forged line
+PASS diagnostics (test): w: U+2028 then a forged line
+PASS diagnostics (test): e: U+0085 then a forged line
+PASS diagnostics (test): e: CR LF then a forged line is two genuine log lines (a line feed ends a line)
+PASS diagnostics (test): e: LF then a forged line is two genuine log lines (control)
+PASS diagnostics (test): w: CR LF then a forged line is two genuine log lines
+PASS diagnostics (test-all): e: then CR then e: test file
+PASS diagnostics (test-all): e: CR then a forged line, in a log whose other lines are normal
+PASS diagnostics (test-all): e: LF then a forged line is two genuine log lines (control)
+PASS line ends: top-message copy: message LF, trace LF: no fake cause or frame, genuine ones print, report equals the harmless form
+PASS line ends: top-message copy: message LF, trace CR: no fake cause or frame, genuine ones print, report equals the harmless form
+PASS line ends: top-message copy: message LF, trace CRLF: no fake cause or frame, genuine ones print, report equals the harmless form
+PASS line ends: top-message copy: message LF, trace literal CRLF: no fake cause or frame, genuine ones print, report equals the harmless form
+PASS line ends: top-message copy: message LF, trace literal CR: no fake cause or frame, genuine ones print, report equals the harmless form
+PASS line ends: top-message copy: message CR, trace LF: no fake cause or frame, genuine ones print, report equals the harmless form
+PASS line ends: top-message copy: message CR, trace CR: no fake cause or frame, genuine ones print, report equals the harmless form
+PASS line ends: top-message copy: message CR, trace CRLF: no fake cause or frame, genuine ones print, report equals the harmless form
+PASS line ends: top-message copy: message CR, trace literal CRLF: no fake cause or frame, genuine ones print, report equals the harmless form
+PASS line ends: top-message copy: message CR, trace literal CR: no fake cause or frame, genuine ones print, report equals the harmless form
+PASS line ends: top-message copy: message CRLF, trace LF: no fake cause or frame, genuine ones print, report equals the harmless form
+PASS line ends: top-message copy: message CRLF, trace CR: no fake cause or frame, genuine ones print, report equals the harmless form
+PASS line ends: top-message copy: message CRLF, trace CRLF: no fake cause or frame, genuine ones print, report equals the harmless form
+PASS line ends: top-message copy: message CRLF, trace literal CRLF: no fake cause or frame, genuine ones print, report equals the harmless form
+PASS line ends: top-message copy: message CRLF, trace literal CR: no fake cause or frame, genuine ones print, report equals the harmless form
+PASS line ends: top-message copy: whole report has the lines of the harmless form
+PASS line ends: verbatim nested copy: message LF, both copies LF: no fake cause or frame, genuine ones print, line count equals the harmless form
+PASS line ends: verbatim nested copy: message LF, both copies CR: no fake cause or frame, genuine ones print, line count equals the harmless form
+PASS line ends: verbatim nested copy: message LF, both copies CRLF: no fake cause or frame, genuine ones print, line count equals the harmless form
+PASS line ends: verbatim nested copy: message CR, both copies LF: no fake cause or frame, genuine ones print, line count equals the harmless form
+PASS line ends: verbatim nested copy: message CR, both copies CR: no fake cause or frame, genuine ones print, line count equals the harmless form
+PASS line ends: verbatim nested copy: message CR, both copies CRLF: no fake cause or frame, genuine ones print, line count equals the harmless form
+PASS line ends: verbatim nested copy: message CRLF, both copies LF: no fake cause or frame, genuine ones print, line count equals the harmless form
+PASS line ends: verbatim nested copy: message CRLF, both copies CR: no fake cause or frame, genuine ones print, line count equals the harmless form
+PASS line ends: verbatim nested copy: message CRLF, both copies CRLF: no fake cause or frame, genuine ones print, line count equals the harmless form
+PASS line ends: verbatim nested copy: message CRLF, first copy LF, nested copy CR: no fake cause or frame, genuine ones print, line count equals the harmless form
+PASS line ends: verbatim nested copy: message LF, first copy CRLF, nested copy LF: no fake cause or frame, genuine ones print, line count equals the harmless form
+PASS line ends: verbatim nested copy: message CR, first copy CR, nested copy CRLF: no fake cause or frame, genuine ones print, line count equals the harmless form
+PASS line ends: verbatim nested copy: message CRLF, both copies LF, nested cause typed (Caused by: <type>: <copy>): no fake cause or frame, genuine ones print, line count equals the harmless form
+PASS line ends: verbatim nested copy: message LF, both copies CRLF, nested cause typed (Caused by: <type>: <copy>): no fake cause or frame, genuine ones print, line count equals the harmless form
+PASS line ends: verbatim nested copy: message CR, both copies LF, nested cause typed (Caused by: <type>: <copy>): no fake cause or frame, genuine ones print, line count equals the harmless form
+PASS line ends: verbatim nested copy: message LF, both copies CR, nested cause typed (Caused by: <type>: <copy>): no fake cause or frame, genuine ones print, line count equals the harmless form
+PASS cause length: several nested causes: two causes of 500 and 700 characters: every entry is cut at 300 on its own
+PASS cause length: several nested causes: three causes of 400, 600 and 5000 characters: every entry is cut at 300 on its own
+PASS cause length: several nested causes: short first cause (50 characters), long second (500): every entry is cut at 300 on its own
+PASS cause length: several nested causes: long first cause (500), short second (50), long third (900): every entry is cut at 300 on its own
+PASS cause length: several nested causes: three causes, all of 300 characters: every entry is cut at 300 on its own
+PASS cause length: redaction comes before the cut: three tokens at the start, 700 more characters
+PASS cause length: redaction comes before the cut: one token near the start, one after 700 characters
+PASS cause length: redaction comes before the cut: tokens spread over the first 300 characters
+PASS line ends: nested copy of a message without a type prefix (bare dotted name first), line ends LF: copy skipped
+PASS line ends: nested copy of a message without a type prefix (bare dotted name first), line ends CRLF: copy skipped
+TOTAL passed 68 / 68

@@ -1,0 +1,15 @@
+control green: test_h8_blind.py, test_h7_ab.py, test_ck_run.py
+caught    pruning skipped                          test_h8_blind.py
+caught    write rule instead of read rule          test_h8_blind.py
+caught    workspace link guard removed             test_ck_run.py
+caught    resources pruned too                     test_h8_blind.py
+caught    extension check case-sensitive           test_ck_run.py
+caught    empty hidden folders kept                test_ck_run.py
+caught    modify manifest not checked up front     test_ck_run.py
+caught    foreign manifest accepted                test_ck_run.py
+caught    foreign workspace accepted               test_ck_run.py
+caught    prune error swallowed                    test_ck_run.py
+caught    hidden file names show frames            test_ck_run.py
+caught    hidden names count as typed              test_ck_run.py
+caught    helper ignores the rule                  test_ck_run.py
+mutants caught 13 / 13

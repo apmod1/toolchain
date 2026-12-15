@@ -1,0 +1,156 @@
+PASS control: case 1 message continuation (LF): control failure has the three rows with nothing
+PASS rows: case 1 message continuation (LF): cause, visible frame, hidden frame
+PASS S15 line count and rows equal the harmless twin: case 1 message continuation (LF): cause, visible frame, hidden frame
+PASS rows: case 1 message continuation (LF): hidden frame, visible frame, cause
+PASS S15 line count and rows equal the harmless twin: case 1 message continuation (LF): hidden frame, visible frame, cause
+PASS rows: case 1 message continuation (LF): visible frame only in the message
+PASS S15 line count and rows equal the harmless twin: case 1 message continuation (LF): visible frame only in the message
+PASS rows: case 1 message continuation (LF): hidden frame only in the message
+PASS S15 line count and rows equal the harmless twin: case 1 message continuation (LF): hidden frame only in the message
+PASS control: case 2 message continuation (CRLF and CR): control failure has the three rows with nothing
+PASS rows: case 2 message continuation (CRLF and CR): CRLF (&#13;&#10;) in message and trace
+PASS S15 line count and rows equal the harmless twin: case 2 message continuation (CRLF and CR): CRLF (&#13;&#10;) in message and trace
+PASS rows: case 2 message continuation (CRLF and CR): lone CR (&#13;) in message and trace
+PASS S15 line count and rows equal the harmless twin: case 2 message continuation (CRLF and CR): lone CR (&#13;) in message and trace
+PASS rows: case 2 message continuation (CRLF and CR): mixed CRLF, CR, LF in message and trace
+PASS S15 line count and rows equal the harmless twin: case 2 message continuation (CRLF and CR): mixed CRLF, CR, LF in message and trace
+PASS control: case 2 message and trace use different line ends: control failure has the three rows with nothing
+PASS rows: case 2 message and trace use different line ends: message CRLF, trace LF
+PASS rows: case 2 message and trace use different line ends: message CR, trace LF
+PASS rows: case 2 message and trace use different line ends: message CR, trace CRLF
+PASS rows: case 2 message and trace use different line ends: message LF, trace CR
+PASS control: case 3 trace without the message: control failure has the three rows with nothing
+PASS rows: case 3 trace without the message: frame between the message lines
+PASS rows: case 3 trace without the message: other exception type, frame-shaped message line is a real frame
+PASS rows: case 3 trace without the message: trace holds a shortened message
+PASS rows: case 3 trace without the message: trace of an unrelated text with hidden frame
+PASS control: case 4 nested causes: control failure has the three rows with nothing
+PASS rows: case 4 nested causes: nested cause repeats the top message
+PASS S15 line count and rows equal the harmless twin: case 4 nested causes: nested cause repeats the top message
+PASS rows: case 4 nested causes: nested cause repeats a multi-line top message
+PASS rows: case 4 nested causes: nested message with U+2028 and U+0085 holding cause- and frame-shaped text
+PASS S15 line count and rows equal the harmless twin: case 4 nested causes: nested message with U+2028 and U+0085 holding cause- and frame-shaped text
+PASS rows: case 4 nested causes: nested message with LF lines and U+2028 / U+0085 inside them
+PASS S15 line count and rows equal the harmless twin: case 4 nested causes: nested message with LF lines and U+2028 / U+0085 inside them
+PASS rows: case 4 nested causes: top message holds U+2028 and U+0085 shaped text
+PASS S15 line count and rows equal the harmless twin: case 4 nested causes: top message holds U+2028 and U+0085 shaped text
+PASS control: case 5 genuine frames all visible: control failure has the three rows with nothing
+PASS rows: case 5 genuine frames all visible: hidden-frame lines in the message (LF)
+PASS S15 line count and rows equal the harmless twin: case 5 genuine frames all visible: hidden-frame lines in the message (LF)
+PASS rows: case 5 genuine frames all visible: hidden-frame lines in the message (CRLF)
+PASS S15 line count and rows equal the harmless twin: case 5 genuine frames all visible: hidden-frame lines in the message (CRLF)
+PASS rows: case 5 genuine frames all visible: hidden-frame lines in the message (CR)
+PASS S15 line count and rows equal the harmless twin: case 5 genuine frames all visible: hidden-frame lines in the message (CR)
+PASS rows: case 5 genuine frames all visible: hidden-frame lines in the message, one line with U+2028
+PASS S15 line count and rows equal the harmless twin: case 5 genuine frames all visible: hidden-frame lines in the message, one line with U+2028
+PASS rows: case 5 genuine frames all visible: hidden-frame text inside a genuine cause message
+PASS S15 line count and rows equal the harmless twin: case 5 genuine frames all visible: hidden-frame text inside a genuine cause message
+PASS rows: case 5 genuine frames all visible: no hidden frame anywhere
+PASS S15 line count and rows equal the harmless twin: case 5 genuine frames all visible: no hidden frame anywhere
+PASS control: case 6 rows: control failure has the three rows with nothing
+PASS rows: case 6 rows: zero frames, zero causes
+PASS S15 line count and rows equal the harmless twin: case 6 rows: zero frames, zero causes
+PASS rows: case 6 rows: empty trace
+PASS rows: case 6 rows: frames only
+PASS S15 line count and rows equal the harmless twin: case 6 rows: frames only
+PASS rows: case 6 rows: causes only
+PASS S15 line count and rows equal the harmless twin: case 6 rows: causes only
+PASS rows: case 6 rows: hidden frames only
+PASS S15 line count and rows equal the harmless twin: case 6 rows: hidden frames only
+PASS rows: case 6 rows: failure one of several: 2 visible, 1 hidden, no cause
+PASS S15 line count and rows equal the harmless twin: case 6 rows: failure one of several: 2 visible, 1 hidden, no cause
+PASS rows: case 6 rows: failure two of several: 3 hidden, 2 causes
+PASS S15 line count and rows equal the harmless twin: case 6 rows: failure two of several: 3 hidden, 2 causes
+PASS rows: case 6 rows: failure three of several: 1 visible, 4 causes
+PASS S15 line count and rows equal the harmless twin: case 6 rows: failure three of several: 1 visible, 4 causes
+PASS rows: case 6 rows: exactly 10 frames
+PASS S15 line count and rows equal the harmless twin: case 6 rows: exactly 10 frames
+PASS rows: case 6 rows: 11 frames
+PASS S15 line count and rows equal the harmless twin: case 6 rows: 11 frames
+PASS rows: case 6 rows: 13 visible frames, 2 hidden among them
+PASS S15 line count and rows equal the harmless twin: case 6 rows: 13 visible frames, 2 hidden among them
+PASS rows: case 6 cap (plain): 35 failures print complete blocks in order
+PASS rows: case 6 cap (with 200 rejected files): 35 failures print complete blocks in order
+PASS rows: case 6 cap: 160-line total cap keeps TESTS and whole blocks
+PASS rows: case 6 cap (40 rejected files): 35 failures print complete blocks in order
+PASS rows: case 6 cap (41 rejected files): 35 failures print complete blocks in order
+PASS rows: case 6 cap (42 rejected files): 35 failures print complete blocks in order
+PASS rows: case 6 cap (43 rejected files): 35 failures print complete blocks in order
+PASS rows: case 6 cap (44 rejected files): 35 failures print complete blocks in order
+PASS rows: case 6 cap (100 rejected files): 35 failures print complete blocks in order
+PASS control: message with type prefix, trace without it: control failure has the three rows with nothing
+PASS rows: message with type prefix, trace without it: cause-, visible- and hidden-frame-shaped continuation (LF)
+PASS rows: message with type prefix, trace without it: same with CRLF line ends
+PASS rows: message with type prefix, trace without it: five cause-shaped lines do not displace three genuine causes
+PASS control: nested copy of the top message: control failure has the three rows with nothing
+PASS rows: nested copy of the top message: nested cause repeats the message as is
+PASS rows: nested copy of the top message: nested cause with a type, then the message as is
+PASS rows: nested copy of the top message: wrapper exception: message is the cause's type: message
+PASS rows: nested copy of the top message: wrapper: nested cause type, then the message without its type
+PASS rows: nested copy of the top message: attribute with a type prefix, trace and nested copy without it
+PASS rows: nested copy of the top message: same with CRLF line ends
+PASS rows: nested copy of the top message: same with CR line ends
+PASS rows: nested copy of the top message: nested text that is not a verbatim copy: its lines count
+PASS control: amendment 13 cause-shaped top message: control failure has the three rows with nothing
+PASS rows: amendment 13 cause-shaped top message: five cause-shaped lines (LF)
+PASS S15 line count and rows equal the harmless twin: amendment 13 cause-shaped top message: five cause-shaped lines (LF)
+PASS rows: amendment 13 cause-shaped top message: five cause-shaped lines (CRLF)
+PASS S15 line count and rows equal the harmless twin: amendment 13 cause-shaped top message: five cause-shaped lines (CRLF)
+PASS rows: amendment 13 cause-shaped top message: five cause-shaped lines (CR)
+PASS S15 line count and rows equal the harmless twin: amendment 13 cause-shaped top message: five cause-shaped lines (CR)
+PASS rows: amendment 13 cause-shaped top message: five cause-shaped lines (one line, U+2028)
+PASS S15 line count and rows equal the harmless twin: amendment 13 cause-shaped top message: five cause-shaped lines (one line, U+2028)
+PASS rows: amendment 13 cause-shaped top message: five cause-shaped lines, message CRLF but trace LF
+PASS rows: amendment 13 cause-shaped top message: no genuine cause: all slots stay empty
+PASS S15 line count and rows equal the harmless twin: amendment 13 cause-shaped top message: no genuine cause: all slots stay empty
+PASS control: mutant: readable source with a lone $: Probe > works
+PASS control: mutant: readable source with a lone $: source witness ZqDollarOuter
+PASS control: mutant: readable source with a lone $: source witness ZqDollarInner
+PASS control: mutant: readable source with a lone $: a word of the source is a class
+PASS mutant: readable source with a lone $: class part 'Outer$' (empty last piece)
+PASS mutant: readable source with a lone $: class part '$' alone
+PASS mutant: readable source with a lone $: class part '$$'
+PASS mutant: readable source with a lone $: class part '$Outer' (empty first piece)
+PASS mutant: readable source with a lone $: class part 'Outer$$Inner' (empty middle piece)
+PASS control: mutant: readable source with a lone $: test part word
+PASS mutant: readable source with a lone $: test part '$' alone (empty head is not a name)
+PASS mutant: readable source with a lone $: test part 'Outer$'
+PASS mutant: readable source with a lone $: test part '[3]' has an empty head, suffix shown
+PASS mutant: readable source with a lone $: test part '$[3]' head withheld, suffix shown
+PASS mutant: large fixture, type hiddenStep03: separator tab is treated as a space (FAIL line)
+PASS mutant: large fixture, type hiddenStep03: separator carriage return is treated as a space (FAIL line)
+PASS mutant: large fixture, type hiddenStep03: separator U+2028 is treated as a space (FAIL line)
+PASS mutant: large fixture, type hiddenStep03: separator U+0085 is treated as a space (FAIL line)
+PASS mutant: large fixture, type hiddenStep03: separator space is treated as a space (FAIL line)
+PASS mutant: large fixture, type hiddenStep03: whole report equals the space form
+PASS mutant: large fixture, type ZqNotPublicType: separator tab is treated as a space (FAIL line)
+PASS mutant: large fixture, type ZqNotPublicType: separator carriage return is treated as a space (FAIL line)
+PASS mutant: large fixture, type ZqNotPublicType: separator U+2028 is treated as a space (FAIL line)
+PASS mutant: large fixture, type ZqNotPublicType: separator U+0085 is treated as a space (FAIL line)
+PASS mutant: large fixture, type ZqNotPublicType: separator space is treated as a space (FAIL line)
+PASS mutant: large fixture, type ZqNotPublicType: whole report equals the space form
+PASS mutant: large fixture, type VaultFacade.hiddenStep04: separator tab is treated as a space (FAIL line)
+PASS mutant: large fixture, type VaultFacade.hiddenStep04: separator carriage return is treated as a space (FAIL line)
+PASS mutant: large fixture, type VaultFacade.hiddenStep04: separator U+2028 is treated as a space (FAIL line)
+PASS mutant: large fixture, type VaultFacade.hiddenStep04: separator U+0085 is treated as a space (FAIL line)
+PASS mutant: large fixture, type VaultFacade.hiddenStep04: separator space is treated as a space (FAIL line)
+PASS mutant: large fixture, type VaultFacade.hiddenStep04: whole report equals the space form
+PASS mutant: small fixture, type hiddenStep03: separator tab is treated as a space (FAIL line)
+PASS mutant: small fixture, type hiddenStep03: separator carriage return is treated as a space (FAIL line)
+PASS mutant: small fixture, type hiddenStep03: separator U+2028 is treated as a space (FAIL line)
+PASS mutant: small fixture, type hiddenStep03: separator U+0085 is treated as a space (FAIL line)
+PASS mutant: small fixture, type hiddenStep03: separator space is treated as a space (FAIL line)
+PASS mutant: small fixture, type hiddenStep03: whole report equals the space form
+PASS mutant: small fixture, type ZqNotPublicType: separator tab is treated as a space (FAIL line)
+PASS mutant: small fixture, type ZqNotPublicType: separator carriage return is treated as a space (FAIL line)
+PASS mutant: small fixture, type ZqNotPublicType: separator U+2028 is treated as a space (FAIL line)
+PASS mutant: small fixture, type ZqNotPublicType: separator U+0085 is treated as a space (FAIL line)
+PASS mutant: small fixture, type ZqNotPublicType: separator space is treated as a space (FAIL line)
+PASS mutant: small fixture, type ZqNotPublicType: whole report equals the space form
+PASS mutant: small fixture, type VaultFacade.hiddenStep04: separator tab is treated as a space (FAIL line)
+PASS mutant: small fixture, type VaultFacade.hiddenStep04: separator carriage return is treated as a space (FAIL line)
+PASS mutant: small fixture, type VaultFacade.hiddenStep04: separator U+2028 is treated as a space (FAIL line)
+PASS mutant: small fixture, type VaultFacade.hiddenStep04: separator U+0085 is treated as a space (FAIL line)
+PASS mutant: small fixture, type VaultFacade.hiddenStep04: separator space is treated as a space (FAIL line)
+PASS mutant: small fixture, type VaultFacade.hiddenStep04: whole report equals the space form
+TOTAL passed 155 / 155

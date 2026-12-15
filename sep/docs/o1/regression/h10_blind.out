@@ -1,0 +1,267 @@
+PASS control: fixture runs and Probe > works is reported for test
+PASS control: large fixture has redaction lists (plain message is shown)
+PASS control: small fixture has no redaction lists
+PASS S1 rules apply to every result file under test
+PASS S1 rules apply under test-all
+PASS S1 an <error> testcase follows the same rules
+PASS S2 ck-code compile report has no H10 texts or test lines
+PASS S2 ck-mutant compile report has no H10 texts or test lines
+PASS S2 compile report has no test lines
+PASS S3 names of passing and skipped tests are not printed
+PASS S4 allowed class part is shown
+PASS S4 only the text after the last dot is the class part
+PASS S4 classname without a dot
+PASS S4 nested Outer$Inner is shown
+PASS S4 class part from a --modify file is shown
+PASS S4 class part of 200 characters is shown
+PASS S5 class part of 201 characters is withheld
+PASS S5 nested class part over 200 characters is withheld
+PASS S5 unknown class part is withheld
+PASS S5 nested with one unknown piece is withheld
+PASS S5 nested with an empty piece is withheld: Outer$
+PASS S5 nested with an empty piece is withheld: $Inner
+PASS S5 nested with an empty piece is withheld: Outer$$Inner
+PASS S6 head from a comment is shown
+PASS S6 head from a string is shown
+PASS S6 backtick name is shown
+PASS S6 head of 200 characters is shown
+PASS S6 backtick head of 200 characters is shown
+PASS S6 head of 201 characters is withheld
+PASS S6 backtick head of 201 characters is withheld
+PASS S6 unknown head is withheld
+PASS S6 unknown sentence is withheld
+PASS S6 part of an identifier is withheld
+PASS S6 other letter case is withheld
+PASS S6 two allowed words outside backticks are withheld together
+PASS S6 digit-led word is not one name
+PASS S6 text split over two lines between backticks is withheld
+PASS S6 empty head is withheld
+PASS S6 empty head before an index is withheld
+PASS S6 fixed name initializationError is shown
+PASS S6 fixed name classMethod is shown
+PASS S6 head from a --modify file is shown
+PASS S7 index suffix shown: [0]
+PASS S7 index suffix shown: [7]
+PASS S7 index suffix shown: [007]
+PASS S7 index suffix shown: [1234567890]
+PASS S8 suffix withheld: empty brackets
+PASS S8 suffix withheld: 11 digits
+PASS S8 suffix withheld: text
+PASS S8 suffix withheld: allowed word
+PASS S8 suffix withheld: space before digit
+PASS S8 suffix withheld: negative
+PASS S8 suffix withheld: Arabic-Indic digit
+PASS S8 suffix withheld: fullwidth digit
+PASS S8 suffix withheld: superscript digit
+PASS S8 suffix withheld: unclosed
+PASS S8 suffix withheld: two groups
+PASS S8 suffix withheld: trailing text
+PASS S8 suffix withheld: trailing line feed
+PASS S8 suffix withheld: index and label
+PASS S9 withheld head keeps an index suffix
+PASS S9 shown head with a withheld suffix
+PASS S9 head and suffix both withheld
+PASS S9 withheld class does not affect the test part
+PASS S10 allowed names shown (large fixture)
+PASS S10 unknown names withheld (large fixture)
+PASS S10 allowed names shown (small fixture)
+PASS S10 unknown names withheld (small fixture)
+PASS S11 typed private production name is shown
+PASS S11 typed sheet name is shown
+PASS S11 untyped private production name is withheld
+PASS S11 untyped sheet name is withheld
+PASS S11 untyped production class name is withheld
+PASS S12 names of a hidden test file are withheld (test)
+PASS S12 comment word and backtick name of a hidden file are withheld (test)
+PASS S12 names of a hidden test file are withheld (test-all)
+PASS S12 comment word and backtick name of a hidden file are withheld (test-all)
+PASS S12 nested allowed$hidden is withheld
+PASS S12 name only in a new file outside the agent folder is withheld
+PASS control: S12 agent-folder file is read in the deny fixture
+PASS S12 (Terms) a file under a deny path is not a readable source
+PASS S6 (Terms) names from a .kt agent file are shown
+PASS S6 (Terms) names from a .java agent file are shown
+PASS S6 (Terms) names from a .kts agent file are shown
+PASS S6 (Terms) names from a .KT agent file are shown
+PASS S6 (Terms) names from a .Java agent file are shown
+PASS S6 (Terms) names from a .KtS agent file are shown
+PASS S6 (Terms) names from a nested agent subfolder are shown
+PASS S6 (Terms) names from a .txt file are withheld
+PASS S6 (Terms) names from a .md file are withheld
+PASS S6 (Terms) names from a .ktx file are withheld
+PASS S6 (Terms) names from a .kt.bak file are withheld
+PASS S6 (Terms) a name the agent adds to a --modify file is shown
+PASS control: injection run with harmless text has TESTS, FAIL, at and Caused by lines
+PASS S13 tab in result class
+PASS S14 tab in result class
+PASS S15 tab in result class
+PASS S13 tab in result name
+PASS S14 tab in result name
+PASS S15 tab in result name
+PASS S13 tab in result message
+PASS S14 tab in result message
+PASS S15 tab in result message
+PASS S13 tab in result cause
+PASS S14 tab in result cause
+PASS S15 tab in result cause
+PASS S13 line feed in result class
+PASS S14 line feed in result class
+PASS S15 line feed in result class
+PASS S13 line feed in result name
+PASS S14 line feed in result name
+PASS S15 line feed in result name
+PASS S13 line feed in result message
+PASS S14 line feed in result message
+PASS S15 line feed in result message
+PASS S13 line feed in result cause
+PASS S14 line feed in result cause
+PASS S15 line feed in result cause
+PASS S13 carriage return in result class
+PASS S14 carriage return in result class
+PASS S15 carriage return in result class
+PASS S13 carriage return in result name
+PASS S14 carriage return in result name
+PASS S15 carriage return in result name
+PASS S13 carriage return in result message
+PASS S14 carriage return in result message
+PASS S15 carriage return in result message
+PASS S13 carriage return in result cause
+PASS S14 carriage return in result cause
+PASS S15 carriage return in result cause
+PASS S13 CR LF in result class
+PASS S14 CR LF in result class
+PASS S15 CR LF in result class
+PASS S13 CR LF in result name
+PASS S14 CR LF in result name
+PASS S15 CR LF in result name
+PASS S13 CR LF in result message
+PASS S14 CR LF in result message
+PASS S15 CR LF in result message
+PASS S13 CR LF in result cause
+PASS S14 CR LF in result cause
+PASS S15 CR LF in result cause
+PASS S13 U+007F in result class
+PASS S14 U+007F in result class
+PASS S15 U+007F in result class
+PASS S13 U+007F in result name
+PASS S14 U+007F in result name
+PASS S15 U+007F in result name
+PASS S13 U+007F in result message
+PASS S14 U+007F in result message
+PASS S15 U+007F in result message
+PASS S13 U+007F in result cause
+PASS S14 U+007F in result cause
+PASS S15 U+007F in result cause
+PASS S13 U+0080 in result class
+PASS S14 U+0080 in result class
+PASS S15 U+0080 in result class
+PASS S13 U+0080 in result name
+PASS S14 U+0080 in result name
+PASS S15 U+0080 in result name
+PASS S13 U+0080 in result message
+PASS S14 U+0080 in result message
+PASS S15 U+0080 in result message
+PASS S13 U+0080 in result cause
+PASS S14 U+0080 in result cause
+PASS S15 U+0080 in result cause
+PASS S13 U+0085 in result class
+PASS S14 U+0085 in result class
+PASS S15 U+0085 in result class
+PASS S13 U+0085 in result name
+PASS S14 U+0085 in result name
+PASS S15 U+0085 in result name
+PASS S13 U+0085 in result message
+PASS S14 U+0085 in result message
+PASS S15 U+0085 in result message
+PASS S13 U+0085 in result cause
+PASS S14 U+0085 in result cause
+PASS S15 U+0085 in result cause
+PASS S13 U+009F in result class
+PASS S14 U+009F in result class
+PASS S15 U+009F in result class
+PASS S13 U+009F in result name
+PASS S14 U+009F in result name
+PASS S15 U+009F in result name
+PASS S13 U+009F in result message
+PASS S14 U+009F in result message
+PASS S15 U+009F in result message
+PASS S13 U+009F in result cause
+PASS S14 U+009F in result cause
+PASS S15 U+009F in result cause
+PASS S13 all C1 in result class
+PASS S14 all C1 in result class
+PASS S15 all C1 in result class
+PASS S13 all C1 in result name
+PASS S14 all C1 in result name
+PASS S15 all C1 in result name
+PASS S13 all C1 in result message
+PASS S14 all C1 in result message
+PASS S15 all C1 in result message
+PASS S13 all C1 in result cause
+PASS S14 all C1 in result cause
+PASS S15 all C1 in result cause
+PASS S13 U+2028 in result class
+PASS S14 U+2028 in result class
+PASS S15 U+2028 in result class
+PASS S13 U+2028 in result name
+PASS S14 U+2028 in result name
+PASS S15 U+2028 in result name
+PASS S13 U+2028 in result message
+PASS S14 U+2028 in result message
+PASS S15 U+2028 in result message
+PASS S13 U+2028 in result cause
+PASS S14 U+2028 in result cause
+PASS S15 U+2028 in result cause
+PASS S13 U+2029 in result class
+PASS S14 U+2029 in result class
+PASS S15 U+2029 in result class
+PASS S13 U+2029 in result name
+PASS S14 U+2029 in result name
+PASS S15 U+2029 in result name
+PASS S13 U+2029 in result message
+PASS S14 U+2029 in result message
+PASS S15 U+2029 in result message
+PASS S13 U+2029 in result cause
+PASS S14 U+2029 in result cause
+PASS S15 U+2029 in result cause
+PASS S14 tab in a message becomes one space per character, before cleaning
+PASS S14 line feed in a message becomes one space per character, before cleaning
+PASS S14 carriage return in a message becomes one space per character, before cleaning
+PASS S14 CR LF in a message becomes one space per character, before cleaning
+PASS S14 U+007F in a message becomes one space per character, before cleaning
+PASS S14 U+0080 in a message becomes one space per character, before cleaning
+PASS S14 U+0085 in a message becomes one space per character, before cleaning
+PASS S14 U+009F in a message becomes one space per character, before cleaning
+PASS S14 all C1 in a message becomes one space per character, before cleaning
+PASS S14 U+2028 in a message becomes one space per character, before cleaning
+PASS S14 U+2029 in a message becomes one space per character, before cleaning
+PASS S14 a private name next to a control character in a message is still hidden
+PASS control: new files outside the agent folder appear as rejected: lines
+PASS S13 a file name cannot forge a TESTS: line
+PASS S14 file names in rejected: lines have controls replaced by one space
+PASS S15 hostile file names do not change the line count
+PASS S13 200 rejected changes do not remove the TESTS: line
+PASS S13 many failures do not remove the TESTS: line; existing caps hold
+PASS S19 withholding does not change the number of FAIL lines under the cap
+PASS S19 withholding keeps counts, FAIL lines and exit status
+PASS S16 the same result files give the same report
+PASS control: S17 the good file alone is counted
+PASS S17 C0 control reference, build failed (test)
+PASS S17 C0 control reference, build failed (test-all)
+PASS S17 C0 control reference, build successful, bad file sorts first
+PASS S17 truncated mid-tag, build failed (test)
+PASS S17 truncated mid-tag, build failed (test-all)
+PASS S17 truncated mid-tag, build successful, bad file sorts first
+PASS S17 empty file, build failed (test)
+PASS S17 empty file, build failed (test-all)
+PASS S17 empty file, build successful, bad file sorts first
+PASS S18 malformed file with a space in its name is ignored
+PASS S18 malformed file not named TEST-*.xml is ignored
+PASS S18 valid file with a rule-breaking name is not counted
+PASS S18 linked result file is ignored
+PASS S18 oversize result file is ignored
+PASS S20 a private name in a message is still redacted or the message withheld
+PASS S20 visible frame and Caused by are printed; hidden-file frame is omitted
+PASS S21 the run folder keeps the unfiltered XML byte for byte
+PASS S22 test <hidden class> reports like test <missing class>
+TOTAL passed 266 / 266

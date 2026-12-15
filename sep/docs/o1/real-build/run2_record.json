@@ -1,0 +1,12 @@
+{
+ "run": "ck-test-20261215T012349Z",
+ "role": "ck-test",
+ "cmd": "test",
+ "class": "O1ReducedTreeSmokeTest",
+ "rev": "747ed8f8357431e645f80166f4da08d3f7336568",
+ "exit": 1,
+ "accepted": [
+  "app/src/test/java/com/example/agent/O1ReducedTreeSmokeTest.kt"
+ ],
+ "rejected": []
+}

@@ -1,0 +1,16 @@
+PASS  1 benign message passes through unchanged                                            expect=yes got=yes
+PASS  2 a denied name is replaced and absent                                               expect=yes got=yes
+PASS  3 identifier-shaped name not in the sheet and not typed is replaced                  expect=yes got=yes
+PASS  4 a name the agent typed itself (not denied) is kept                                 expect=yes got=yes
+PASS  5 a typed name that is also denied is still redacted (deny wins)                     expect=yes got=yes
+PASS  6 more than 3 redactions: the whole message is withheld with a ref                   expect=yes got=yes
+PASS  7 private-access wording is masked generically                                       expect=yes got=yes
+PASS  8 truncation happens after redaction: no fragment of a denied name                   expect=yes got=yes
+PASS  9 text that redaction kept but leakcheck flags is withheld                           expect=yes got=yes
+PASS  10 no redaction lists: every message withheld, the location is still shown           expect=yes got=yes
+PASS  11 ck-test with no cleaner fails closed (message withheld)                           expect=yes got=yes
+PASS  12 ck-code: production diagnostics are unchanged (it works on that source)           expect=yes got=yes
+PASS  12 ck-mutant: production diagnostics are unchanged (it works on that source)         expect=yes got=yes
+PASS  13 only the first 60 diagnostics are cleaned                                         expect=yes got=yes
+PASS  14 a FIFO among the test files is skipped, the other names are read                  expect=['typedBesideThePipe', 'val'] got=['typedBesideThePipe', 'val']
+TOTAL passed 15 / 15

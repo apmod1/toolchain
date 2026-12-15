@@ -1,0 +1,290 @@
+PASS  refused: class with a dot                                                    expect=2 got=2
+PASS  refused: class with a space                                                  expect=2 got=2
+PASS  refused: test without a class                                                expect=2 got=2
+PASS  refused: class '../x'                                                        expect=2 got=2
+PASS  refused: ck-code test                                                        expect=2 got=2
+PASS  refused: ck-spec                                                             expect=2 got=2
+PASS  refused: compile with an extra arg                                           expect=2 got=2
+PASS  refused: unknown role                                                        expect=2 got=2
+PASS  refused: no args                                                             expect=2 got=2
+PASS  refused: mutate                                                              expect=2 got=2
+PASS  ck-test: build failed -> exit 1                                              expect=1 got=1
+PASS  the redaction work folder (full forbidden list) does not exist while the separated build runs expect=none got=none
+PASS  scratch tree holds the production code                                       expect=yes got=yes
+PASS  scratch tree has no .git                                                     expect=yes got=yes
+PASS  the agent's accepted edit is in the scratch tree                             expect=yes got=yes
+PASS  a tampered build file is NOT applied (scratch has the git version)           expect=yes got=yes
+PASS  a tampered reserved test file is NOT applied and, being reserved, is not in the build tree (H8) expect=yes got=yes
+PASS  the output names the 2 rejected changes                                      expect=2 got=2
+PASS  output: test-file diagnostic location is shown, message withheld (fail closed, lists too small) expect=yes got=yes
+PASS  output: unresolved reference in a test file is withheld too (fail closed)    expect=yes got=yes
+PASS  output has no leak: secretField                                              expect=absent got=absent
+PASS  output has no leak: SecureVaultRepository                                    expect=absent got=absent
+PASS  output has no leak: StrongBoxKeyStoreManager                                 expect=absent got=absent
+PASS  output has no leak: A.kt                                                     expect=absent got=absent
+PASS  output has no leak: mentionsPrivateName                                      expect=absent got=absent
+PASS  output has no leak: SECRET-PRODUCTION-LOG-LINE                               expect=absent got=absent
+PASS  output has no leak: 777                                                      expect=absent got=absent
+PASS  output has no leak: :401                                                     expect=absent got=absent
+PASS  output has no leak: Assert.java                                              expect=absent got=absent
+PASS  output has no leak: scratch                                                  expect=absent got=absent
+PASS  output has no leak: ckrun-                                                   expect=absent got=absent
+PASS  output says 1 diagnostic in files you cannot see was omitted                 expect=yes got=yes
+PASS  output: failing test name is shown, message withheld (fail closed, lists too small) expect=yes got=yes
+PASS  output: the test-file frame is kept                                          expect=yes got=yes
+PASS  output: 3 frames from other files omitted                                    expect=yes got=yes
+PASS  output: cause message withheld too (fail closed)                             expect=yes got=yes
+PASS  output: counts                                                               expect=yes got=yes
+PASS  scratch tree is deleted afterwards                                           expect=none got=none
+PASS  no log or results folder left on the build disk                              expect=none got=none
+PASS  raw run record saved outside the agent's reach                               expect=yes got=yes
+PASS  the raw copy keeps the unfiltered XML (coordinator only)                     expect=yes got=yes
+PASS  the workspace was not modified by the run                                    expect=yes got=yes
+PASS  passing run -> exit 0                                                        expect=0 got=0
+PASS  passing run reports SUCCESSFUL                                               expect=yes got=yes
+PASS  compile: the redaction work folder does not exist while the separated build runs expect=none got=none
+PASS  compile: failure shows only test-file diagnostics, no test counts            expect=yes got=yes
+PASS  14 compile: with no redaction lists (small fixture) the test diagnostic text is withheld, its location is shown expect=yes got=yes
+PASS  14 compile: the runner says the lists were unavailable                       expect=yes got=yes
+PASS  14 compile: no redaction work folder is left on the build disk               expect=none got=none
+PASS  lists: compile runs to the end                                               expect=yes got=yes
+PASS  lists: compile has no 'lists unavailable' note                               expect=absent got=absent
+PASS  lists: compile diagnostic with no private name passes through                expect=yes got=yes
+PASS  lists: compile private-access message is masked                              expect=yes got=yes
+PASS  lists: compile diagnostic echoing a denied type is redacted                  expect=yes got=yes
+PASS  lists: compile text that redaction keeps but leakcheck flags is withheld     expect=yes got=yes
+PASS  lists: compile leaves no redaction work folder                               expect=none got=none
+PASS  lists: test run has no 'lists unavailable' note                              expect=absent got=absent
+PASS  lists: failing test message with no private name is shown                    expect=yes got=yes
+PASS  lists: cause message has the denied word redacted, the rest kept             expect=yes got=yes
+PASS  lists: cause text that redaction keeps but leakcheck flags is withheld       expect=yes got=yes
+PASS  lists: test run leaks no private name or production frame                    expect=absent got=absent
+PASS  lists: test run leaves no redaction work folder                              expect=none got=none
+PASS  test-all works                                                               expect=0 got=0
+PASS  ck-code: scratch tree has NO tests at all                                    expect=yes got=yes
+PASS  ck-code: accepted production change applied, test file rejected              expect=yes got=yes
+PASS  ck-code: main-source diagnostic is shown in full                             expect=yes got=yes
+PASS  refused: ck-mutant alone                                                     expect=2 got=2
+PASS  refused: check with an arg                                                   expect=2 got=2
+PASS  refused: compile without an id                                               expect=2 got=2
+PASS  refused: id with a dash                                                      expect=2 got=2
+PASS  refused: id with a space                                                     expect=2 got=2
+PASS  refused: id of 61 chars                                                      expect=2 got=2
+PASS  refused: two ids                                                             expect=2 got=2
+PASS  refused: ck-mutant test-all                                                  expect=2 got=2
+PASS  refused: ck-code check                                                       expect=2 got=2
+PASS  an id of 60 chars passes the argument rules (no file yet: exit 1, not 2)     expect=1 got=1
+PASS  check: no mutants file -> says so                                            expect=yes got=yes
+PASS  check: valid single mutant -> exit 0                                         expect=0 got=0
+PASS  check: valid single mutant -> output has '  M1: OK'                          expect=yes got=yes
+PASS  check: valid single mutant -> output has 'CHECK OK: 1 mutant(s), 1 OK, 0 failed' expect=yes got=yes
+PASS  check: two valid mutants, one with two edits -> exit 0                       expect=0 got=0
+PASS  check: two valid mutants, one with two edits -> output has '  M1: OK'        expect=yes got=yes
+PASS  check: two valid mutants, one with two edits -> output has '  M2: OK'        expect=yes got=yes
+PASS  check: two valid mutants, one with two edits -> output has '2 OK, 0 failed'  expect=yes got=yes
+PASS  check: one good, one non-unique anchor -> exit 1                             expect=1 got=1
+PASS  check: one good, one non-unique anchor -> output has '  OK1: OK'             expect=yes got=yes
+PASS  check: one good, one non-unique anchor -> output has 'BAD1: FAILED: edit 1: old occurs 2 times in app/src/main/java/com/example/Mut.kt' expect=yes got=yes
+PASS  check: one good, one non-unique anchor -> output has '1 OK, 1 failed'        expect=yes got=yes
+PASS  check: non-unique anchor '= 1' -> exit 1                                     expect=1 got=1
+PASS  check: non-unique anchor '= 1' -> output has 'occurs 2 times'                expect=yes got=yes
+PASS  check: an anchor that overlaps itself ('aa' in 'aaa') counts every position -> exit 1 expect=1 got=1
+PASS  check: an anchor that overlaps itself ('aa' in 'aaa') counts every position -> output has 'occurs 2 times' expect=yes got=yes
+PASS  check: anchor missing -> exit 1                                              expect=1 got=1
+PASS  check: anchor missing -> output has 'occurs 0 times'                         expect=yes got=yes
+PASS  check: second edit anchors on the first edit's result (unique in the original? no: absent) -> exit 1 expect=1 got=1
+PASS  check: second edit anchors on the first edit's result (unique in the original? no: absent) -> output has 'occurs 0 times' expect=yes got=yes
+PASS  check: an earlier edit makes the next anchor ambiguous -> exit 1             expect=1 got=1
+PASS  check: an earlier edit makes the next anchor ambiguous -> output has 'after the earlier edits' expect=yes got=yes
+PASS  check: edit in a test file -> exit 1                                         expect=1 got=1
+PASS  check: edit in a test file -> output has 'not inside app/src/main/'          expect=yes got=yes
+PASS  check: edit in a build file -> exit 1                                        expect=1 got=1
+PASS  check: edit in a build file -> output has 'not inside app/src/main/'         expect=yes got=yes
+PASS  check: edit through '..' into tests -> exit 1                                expect=1 got=1
+PASS  check: edit through '..' into tests -> output has 'not inside app/src/main/' expect=yes got=yes
+PASS  check: absolute path -> exit 1                                               expect=1 got=1
+PASS  check: absolute path -> output has 'not inside app/src/main/'                expect=yes got=yes
+PASS  check: file not in the revision -> exit 1                                    expect=1 got=1
+PASS  check: file not in the revision -> output has 'does not exist at the revision' expect=yes got=yes
+PASS  check: a directory instead of a file -> exit 1                               expect=1 got=1
+PASS  check: a directory instead of a file -> output has 'is not a regular file'   expect=yes got=yes
+PASS  check: duplicate ids -> exit 1                                               expect=1 got=1
+PASS  check: duplicate ids -> output has '  D: FAILED: duplicate id'               expect=yes got=yes
+PASS  check: duplicate ids -> output has '  E: OK'                                 expect=yes got=yes
+PASS  check: duplicate ids -> output lacks '  D: OK'                               expect=yes got=yes
+PASS  check: malformed JSON -> exit 1                                              expect=1 got=1
+PASS  check: malformed JSON -> output has 'is not valid JSON'                      expect=yes got=yes
+PASS  check: empty file -> exit 1                                                  expect=1 got=1
+PASS  check: empty file -> output has 'is not valid JSON'                          expect=yes got=yes
+PASS  check: empty list -> exit 1                                                  expect=1 got=1
+PASS  check: empty list -> output has 'non-empty JSON list'                        expect=yes got=yes
+PASS  check: an object instead of a list -> exit 1                                 expect=1 got=1
+PASS  check: an object instead of a list -> output has 'non-empty JSON list'       expect=yes got=yes
+PASS  check: mutant is not an object -> exit 1                                     expect=1 got=1
+PASS  check: mutant is not an object -> output has 'mutant is not an object'       expect=yes got=yes
+PASS  check: missing expected_effect -> exit 1                                     expect=1 got=1
+PASS  check: missing expected_effect -> output has 'keys must be exactly'          expect=yes got=yes
+PASS  check: an extra key -> exit 1                                                expect=1 got=1
+PASS  check: an extra key -> output has 'keys must be exactly'                     expect=yes got=yes
+PASS  check: id with a space -> exit 1                                             expect=1 got=1
+PASS  check: id with a space -> output has 'id must match'                         expect=yes got=yes
+PASS  check: id of 61 chars -> exit 1                                              expect=1 got=1
+PASS  check: id of 61 chars -> output has 'id must match'                          expect=yes got=yes
+PASS  check: id of 60 chars -> exit 0                                              expect=0 got=0
+PASS  check: id of 60 chars -> output has 'OK'                                     expect=yes got=yes
+PASS  check: empty description -> exit 1                                           expect=1 got=1
+PASS  check: empty description -> output has 'non-empty strings'                   expect=yes got=yes
+PASS  check: expected_effect not a string -> exit 1                                expect=1 got=1
+PASS  check: expected_effect not a string -> output has 'non-empty strings'        expect=yes got=yes
+PASS  check: no edits -> exit 1                                                    expect=1 got=1
+PASS  check: no edits -> output has 'non-empty list'                               expect=yes got=yes
+PASS  check: edits not a list -> exit 1                                            expect=1 got=1
+PASS  check: edits not a list -> output has 'non-empty list'                       expect=yes got=yes
+PASS  check: edit without new -> exit 1                                            expect=1 got=1
+PASS  check: edit without new -> output has 'exactly the string keys'              expect=yes got=yes
+PASS  check: new not a string -> exit 1                                            expect=1 got=1
+PASS  check: new not a string -> output has 'exactly the string keys'              expect=yes got=yes
+PASS  check: extra edit key -> exit 1                                              expect=1 got=1
+PASS  check: extra edit key -> output has 'exactly the string keys'                expect=yes got=yes
+PASS  check: edit not an object -> exit 1                                          expect=1 got=1
+PASS  check: edit not an object -> output has 'exactly the string keys'            expect=yes got=yes
+PASS  check: empty old -> exit 1                                                   expect=1 got=1
+PASS  check: empty old -> output has 'old is empty'                                expect=yes got=yes
+PASS  check: old equals new -> exit 1                                              expect=1 got=1
+PASS  check: old equals new -> output has 'no change'                              expect=yes got=yes
+PASS  check: anchor is unique in git but doubled in the workspace copy (the workspace is ignored) -> exit 0 expect=0 got=0
+PASS  check: anchor is unique in git but doubled in the workspace copy (the workspace is ignored) -> output has '  M1: OK' expect=yes got=yes
+PASS  check: anchor exists in git, workspace copy was rewritten (ignored) -> exit 0 expect=0 got=0
+PASS  check: anchor exists in git, workspace copy was rewritten (ignored) -> output has '  M1: OK' expect=yes got=yes
+PASS  check: a tampered production file and a stray file are rejected -> exit 0    expect=0 got=0
+PASS  check: a tampered production file and a stray file are rejected -> output has 'OK' expect=yes got=yes
+PASS  check: rejected workspace changes are counted -> exit 0                      expect=0 got=0
+PASS  check: rejected workspace changes are counted -> output has '2 rejected workspace change(s) ignored' expect=yes got=yes
+PASS  check never starts the build (no run record with a scratch tree)             expect=none got=none
+PASS  check: MUTANTS.json as a symlink is not accepted                             expect=yes got=yes
+PASS  compile: passing mutant -> exit 0 and SUCCESSFUL                             expect=yes got=yes
+PASS  compile: the stub got role ck-mutant, cmd compile and the mutant id          expect=yes got=yes
+PASS  compile: both edits of the mutant are in the scratch tree, nothing else changed expect=yes got=yes
+PASS  compile: the other mutant's edit is not applied                              expect=yes got=yes
+PASS  compile: scratch tree holds production and no test file                      expect=yes got=yes
+PASS  compile: scratch tree has no .git and no workspace files                     expect=yes got=yes
+PASS  compile: the workspace's own changes (tamper, stray) are not overlaid        expect=yes got=yes
+PASS  compile: failing build -> exit 1 and FAILED                                  expect=yes got=yes
+PASS  compile: the production diagnostic is shown in full                          expect=yes got=yes
+PASS  compile: the test diagnostic is omitted and counted                          expect=yes got=yes
+PASS  compile output has no test content: secretField                              expect=absent got=absent
+PASS  compile output has no test content: T.kt                                     expect=absent got=absent
+PASS  compile output has no test content: app/src/test                             expect=absent got=absent
+PASS  compile output has no test content: Unresolved reference                     expect=absent got=absent
+PASS  compile output has no test content: TESTS:                                   expect=absent got=absent
+PASS  compile output has no test content: SECRET-PRODUCTION-LOG-LINE               expect=absent got=absent
+PASS  compile output has no test content: Assert.java                              expect=absent got=absent
+PASS  compile output has no test content: scratch                                  expect=absent got=absent
+PASS  compile output has no test content: ckrun-                                   expect=absent got=absent
+PASS  compile output has no test content: private                                  expect=absent got=absent
+PASS  compile output has no test content: not accessible                           expect=absent got=absent
+PASS  compile output has no test content: rejected:                                expect=absent got=absent
+PASS  compile: output is only the header, BUILD line, diagnostics, omitted note    expect=yes got=yes
+PASS  compile: scratch tree deleted afterwards                                     expect=none got=none
+PASS  compile: nothing left on the build disk                                      expect=none got=none
+PASS  compile: a raw record is kept outside the agent's reach                      expect=yes got=yes
+PASS  compile: an invalid mutant is refused without a build                        expect=yes got=yes
+PASS  compile: an unknown id is refused                                            expect=yes got=yes
+PASS  compile: malformed file is refused                                           expect=yes got=yes
+PASS  compile: no mutants file is refused                                          expect=yes got=yes
+PASS  repository HEAD unchanged                                                    expect=yes got=yes
+PASS  repository refs unchanged                                                    expect=yes got=yes
+PASS  repository working tree clean                                                expect=0 got=0
+PASS  ck-test compile -> sb_compile_tests.sh                                       expect=yes got=yes
+PASS  ck-test test X -> sb_build.sh --tests *.X                                    expect=yes got=yes
+PASS  ck-test test-all -> sb_build.sh with no filter                               expect=yes got=yes
+PASS  ck-mutant compile -> sb_compile.sh (main only)                               expect=yes got=yes
+PASS  ck-code compile -> sb_compile.sh (main only)                                 expect=yes got=yes
+PASS  K: a compile message containing 'exit=7' does not become the exit status (process exit 3 wins) expect=3 got=3
+PASS  K: a script that exits 0 is a success even if its output says exit=5         expect=0 got=0
+PASS  K: a script that exits 1 is a failure even if its last line says exit=0      expect=1 got=1
+PASS  K: sb_build.sh ends by exiting with the build's own status                   expect=yes got=yes
+PASS  K: sb_compile.sh ends by exiting with the build's own status                 expect=yes got=yes
+PASS  K: sb_compile_tests.sh ends by exiting with the build's own status           expect=yes got=yes
+PASS  K: runner: a file swapped after classify is NOT what lands in the scratch tree (the checked bytes are) expect=yes got=yes
+PASS  real lists: the manifest revision is not the repository HEAD                 expect=yes got=yes
+PASS  real lists: ck-test workspace rebuilt at the enlarged revision               expect=0 got=0
+PASS  real lists: compile runs to the end                                          expect=yes got=yes
+PASS  real lists: no 'lists unavailable' note                                      expect=absent got=absent
+PASS  real lists: a public identifier-shaped name is kept                          expect=yes got=yes
+PASS  real lists: a private name is redacted                                       expect=yes got=yes
+PASS  real lists: a name public only at a LATER commit is redacted (lists come from the manifest revision) expect=yes got=yes
+PASS  real lists: leaves no redaction work folder                                  expect=none got=none
+PASS  real lists: test run has no 'lists unavailable' note                         expect=absent got=absent
+PASS  real lists: failing test message with no private name is shown               expect=yes got=yes
+PASS  real lists: test run leaks no private name or production frame               expect=absent got=absent
+PASS  hand-off: a linked result file is not read                                   expect=yes got=yes
+PASS  hand-off: the scratch tree is group-writable with setgid when the build starts expect=0o2770 got=0o2770
+PASS  hand-off: a surviving build-user process before the build -> refused, exit 3 expect=yes got=yes
+PASS  hand-off: ck-test: a survivor after the build -> nothing is reported         expect=yes got=yes
+PASS  hand-off: ck-mutant: a survivor after the build -> nothing is reported       expect=yes got=yes
+PASS  hand-off: refused runs leave no scratch tree                                 expect=none got=none
+PASS  hand-off: a second runner waits for the run lock                             expect=waited got=waited
+PASS  hand-off: ck-test: the tree is still owner-only while it is written          expect=yes got=yes
+PASS  hand-off: ck-test: every reap happens while the build lock is held           expect=yes got=yes
+PASS  hand-off: ck-mutant: the tree is still owner-only while it is written        expect=yes got=yes
+PASS  hand-off: ck-mutant: every reap happens while the build lock is held         expect=yes got=yes
+PASS  hand-off: the real build launch passes the lock descriptor to the script     expect=RC 0 got=RC 0
+PASS  H6: check judges the bytes that passed classify, not a second read           expect=yes got=yes
+PASS  H6: compile applies the checked mutant, not the swapped one                  expect=yes got=yes
+PASS  H8: workspace built: ck-test                                                 expect=0 got=0
+PASS  H8: workspace built: ck-code                                                 expect=0 got=0
+PASS  H8: workspace built: ck-mutant                                               expect=0 got=0
+PASS  H8: ck-test run builds                                                       expect=yes got=yes
+PASS  H8: not in ck-test's tree: java/com/example/HiddenVaultTest.kt               expect=yes got=yes
+PASS  H8: not in ck-test's tree: java/com/example/CipherKeyImeServiceTest.kt       expect=yes got=yes
+PASS  H8: not in ck-test's tree: java/com/example/RobolectricSecurityTestSupport.kt expect=yes got=yes
+PASS  H8: not in ck-test's tree: java/com/example/crypto/HiddenNestedTest.kt       expect=yes got=yes
+PASS  H8: not in ck-test's tree: java/com/example/deep/only/HiddenDeepTest.kt      expect=yes got=yes
+PASS  H8: not in ck-test's tree: java/com/example/HiddenJavaTest.java              expect=yes got=yes
+PASS  H8: not in ck-test's tree: java/com/example/HiddenScript.kts                 expect=yes got=yes
+PASS  H8: not in ck-test's tree: java/com/example/HiddenUpperTest.KT               expect=yes got=yes
+PASS  H8: not in ck-test's tree: java/com/example/Agent/CaseTrickTest.kt           expect=yes got=yes
+PASS  H8: not in ck-test's tree: kotlin/com/example/HiddenKotlinRootTest.kt        expect=yes got=yes
+PASS  H8: nothing under app/src/test but the listed files, the agent's folder and resources expect=yes got=yes
+PASS  H8: both listed tests and the agent's own file are there, and counted as accepted expect=yes got=yes
+PASS  H8: another test source set is not in ck-test's tree: androidTest            expect=yes got=yes
+PASS  H8: production and build files are all still there                           expect=yes got=yes
+PASS  H8: the output does not name or count what was left out                      expect=yes got=yes
+PASS  H8: a hidden path that is a link into the agent folder is still left out     expect=yes got=yes
+PASS  H8: `test <HiddenClass>` gives the same exit status and output as a made-up class expect=yes got=yes
+PASS  H8: neither shows a method name                                              expect=yes got=yes
+PASS  H8: control: a class the agent can read does give a result                   expect=yes got=yes
+PASS  H8: a name only a hidden test holds is not counted as typed by the agent     expect=yes got=yes
+PASS  H8: hidden test file names do not make a stack frame visible                 expect=yes got=yes
+PASS  H8: control: the agent's and the listed files still count                    expect=yes got=yes
+PASS  H8: ck-code's tree is unchanged by the pruning                               expect=yes got=yes
+PASS  H8: ck-mutant's tree is unchanged by the pruning                             expect=yes got=yes
+PASS  H8: the modify manifest is missing -> refused, nothing built                 expect=yes got=yes
+PASS  H8: the modify manifest is missing -> no scratch tree left                   expect=none got=none
+PASS  H8: the modify manifest is not JSON -> refused, nothing built                expect=yes got=yes
+PASS  H8: the modify manifest is not JSON -> no scratch tree left                  expect=none got=none
+PASS  H8: the modify manifest is not an object -> refused, nothing built           expect=yes got=yes
+PASS  H8: the modify manifest is not an object -> no scratch tree left             expect=none got=none
+PASS  H8: the modify manifest cannot be read -> refused, nothing built             expect=yes got=yes
+PASS  H8: the modify manifest cannot be read -> no scratch tree left               expect=none got=none
+PASS  H8: the manifest names another workspace -> refused, nothing built           expect=yes got=yes
+PASS  H8: the manifest names another workspace -> no scratch tree left             expect=none got=none
+PASS  H8: the read check fails while the tree is pruned -> refused, nothing built  expect=yes got=yes
+PASS  H8: the read check fails while the tree is pruned -> no scratch tree left    expect=none got=none
+PASS  H8: modify_manifest is not the manifest classify uses -> refused, nothing built expect=yes got=yes
+PASS  H8: modify_manifest is not the manifest classify uses -> no scratch tree left expect=none got=none
+PASS  H8: ck-code does not depend on ck-test's manifest                            expect=yes got=yes
+PASS  H8: no folder that held only hidden tests is left                            expect=yes got=yes
+PASS  H8: main(): a word only a hidden workspace test holds is still redacted      expect=yes got=yes
+PASS  H8: main(): a hidden workspace file does not make its stack frames visible   expect=yes got=yes
+PASS  H8: control: the agent's own file does count as typed and keeps its frames   expect=yes got=yes
+PASS  H8: workspace built from a revision without test sources                     expect=0 got=0
+PASS  H8: control: that revision builds with a good manifest                       expect=yes got=yes
+PASS  H8: no test source and the modify manifest is not an object -> refused, nothing built expect=yes got=yes
+PASS  H8: no test source and the modify manifest is not an object -> no scratch tree left expect=none got=none
+PASS  run folders: control: the first run reports its result                       expect=yes got=yes
+PASS  run folders: a second run in the same second does not report the first one's results expect=yes got=yes
+PASS  run folders: each run has its own folder and record                          expect=2 got=2
+PASS  run folders: ck-mutant compiles in the same second get separate folders      expect=2 got=2
+TOTAL passed 289 / 289

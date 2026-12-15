@@ -1,0 +1,86 @@
+PASS  control: agent names are shown
+PASS  head: listed file
+PASS  head: hidden file
+PASS  head: deny file
+PASS  head: never typed
+PASS  head: backtick name
+PASS  head: second backtick name
+PASS  head: text between backtick names
+PASS  head: digit-led word tail
+PASS  head: whole digit-led word
+PASS  head: hex literal tail
+PASS  head: template name
+PASS  head: 200 characters
+PASS  head: 201 characters
+PASS  head: name with a tab
+PASS  head: fixed initializationError
+PASS  head: fixed classMethod
+PASS  head: upper-case extension
+PASS  head: .Java
+PASS  head: .kts
+PASS  head: not a source file
+PASS  head: link out of the workspace
+PASS  head: empty
+PASS  class: nested
+PASS  class: hidden
+PASS  class: empty piece
+PASS  class: unknown piece
+PASS  class: too long
+PASS  class: listed
+PASS  class: empty
+PASS  suffix: index
+PASS  suffix: ten digits
+PASS  suffix: eleven digits
+PASS  suffix: text
+PASS  suffix: trailing newline
+PASS  suffix: trailing text
+PASS  suffix: non-ASCII digit
+PASS  suffix: unclosed
+PASS  suffix: hidden head, index
+PASS  suffix: hidden head and suffix
+PASS  test-all: hidden names withheld, control shown, counts
+PASS  lines: U+000D adds no line and does not appear
+PASS  lines: U+007F adds no line and does not appear
+PASS  lines: U+0085 adds no line and does not appear
+PASS  lines: U+2028 adds no line and does not appear
+PASS  lines: U+2029 adds no line and does not appear
+PASS  lines: U+000A adds no line and does not appear
+PASS  lines: U+0009 adds no line and does not appear
+PASS  lines: a rejected file name adds no line
+PASS  cap: the TESTS line survives 200 rejected lines, 160 lines at most
+PASS  unreadable (truncated) behind 200 rejected lines: the notice survives
+PASS  unreadable (control character) behind 200 rejected lines: the notice survives
+PASS  unreadable (empty file) behind 200 rejected lines: the notice survives
+PASS  unreadable (unknown encoding) behind 200 rejected lines: the notice survives
+PASS  unreadable (truncated), exit 1
+PASS  unreadable (truncated), exit 0
+PASS  unreadable (control character), exit 1
+PASS  unreadable (control character), exit 0
+PASS  a result file breaking the name rules is ignored
+PASS  compile: no TESTS or unreadable line
+PASS  nested cause message over two lines, plain text: one cause line, same omitted count
+PASS  nested cause message over two lines, 'at index 3': one cause line, same omitted count
+PASS  nested cause message over two lines, indented 'at index 3': one cause line, same omitted count
+PASS  nested cause message over two lines, 'Caused by:' prose: one cause line, same omitted count
+PASS  nested cause message over two lines, indented cause shape: one cause line, same omitted count
+PASS  consecutive causes, one without a message, are both shown
+PASS  a cause needs a dotted class name, then ': ' or the end
+PASS  Native Method and Unknown Source frames are counted as omitted
+PASS  only the message copy in the header is flattened
+PASS  frame, backtick name with spaces, test file: shown
+PASS  frame, backtick name with spaces, other file: counted
+PASS  frame, lambda in such a name, test file: shown
+PASS  frame, lambda in such a name, other file: counted
+PASS  frame, name with parentheses, test file: shown
+PASS  frame, name with parentheses, other file: counted
+PASS  frame, D8 synthetic: counted
+PASS  frame, <generated>: counted
+PASS  frame, file without a line number: counted
+PASS  frame, Unknown Source with a line: counted
+PASS  not a frame: at index 3
+PASS  not a frame: at the vault (see docs)
+PASS  not a frame: at index 3 (of 4)
+PASS  not a frame: at com.example.A.b(A.kt:1) and more
+PASS  a FIFO in the agent folder is rejected and the report is complete
+PASS  names do not depend on the lists or the deny list
+TOTAL passed 85 / 85

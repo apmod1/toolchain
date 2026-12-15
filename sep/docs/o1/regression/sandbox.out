@@ -1,0 +1,47 @@
+PASS  a valid test run succeeds and passes the unit's output through
+PASS  the unit is started with PrivateNetwork=yes
+PASS  the unit is started with PrivateTmp=yes
+PASS  the unit is started with ProtectSystem=strict
+PASS  the unit is started with ProtectHome=yes
+PASS  the unit is started with ProtectProc=invisible
+PASS  the unit is started with NoNewPrivileges=yes
+PASS  the unit is started with CapabilityBoundingSet=
+PASS  the unit is started with TemporaryFileSystem=/media:ro
+PASS  the unit is started with RuntimeMaxSec=
+PASS  the unit is started with --offline
+PASS  the unit is started with --no-build-cache
+PASS  the unit is started with --no-configuration-cache
+PASS  the unit is started with --uid=vboxuser
+PASS  the unit is started with <tmp>/opt/init.gradle
+PASS  the unit is started with *.FooTest
+PASS  results: only the plain XML is copied, the linked one is not followed
+PASS  per-run state is removed afterwards
+PASS  a compile run copies no results
+PASS  refused: a caller init script
+PASS  refused: an unknown flag
+PASS  refused: an unknown task
+PASS  refused: no task
+PASS  refused: a bad --tests pattern
+PASS  refused scratch: '..' escape
+PASS  refused scratch: a symlink
+PASS  refused scratch: a nested folder
+PASS  refused scratch: a name mkdtemp does not produce
+PASS  refused scratch: a folder elsewhere
+PASS  refused scratch: not owned by the owner
+PASS  refused: not run as the required user
+PASS  refused: not enough free space
+PASS  an orphaned run folder is removed and old units are stopped first
+PASS  a second wrapper waits for the lock
+PASS  TERM: the wrapper stops the unit, cleans up and exits non-zero
+PASS  the wrapper's own deadline stops the unit and fails
+PASS  --reap stops the units (text of the kill is checked, the stub user's processes are not killed)
+PASS  sb_build.sh without the switch still uses the old wrapper
+PASS  sb_build.sh with CK_SANDBOX=1 calls the sandbox wrapper, with no caller init script
+PASS  sb_compile.sh without the switch still uses the old wrapper
+PASS  sb_compile.sh with CK_SANDBOX=1 calls the sandbox wrapper, with no caller init script
+PASS  sb_compile_tests.sh without the switch still uses the old wrapper
+PASS  sb_compile_tests.sh with CK_SANDBOX=1 calls the sandbox wrapper, with no caller init script
+PASS  sb_build.sh with CK_SANDBOX=1 leaves the wrapper's results alone
+PASS  runner with CK_SANDBOX=1 reaps through the matching wrapper
+PASS  runner with CK_SANDBOX=0 reaps through the matching wrapper
+TOTAL passed 46 / 46

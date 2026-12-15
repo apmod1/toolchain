@@ -1,0 +1,21 @@
+PASS  world A: workspace built
+PASS  world B: workspace built
+PASS  hook: identical response whether or not the target exists (15 requests)
+PASS  hook: every unauthorised request is refused in both worlds
+PASS  hook: every refused name gets the same words
+PASS  collector: every refused file gets the same words
+PASS  control A: the listed test may be read and written
+PASS  control A: a new file in the agent folder may be written and read
+PASS  control A: the new agent file is accepted by the collector
+PASS  control B: the listed test may be read and written
+PASS  control B: a new file in the agent folder may be written and read
+PASS  control B: the new agent file is accepted by the collector
+PASS  collector: identical rejections whether or not the target existed
+PASS  collector: no unauthorised write is accepted in either world
+PASS  collector: the patch carries no unauthorised write
+PASS  runner: identical output in both worlds
+PASS  runner: no hidden, denied or support file is in the build tree (H8)
+PASS  runner: both worlds build the same test tree (H8)
+PASS  runner: the build gets no unauthorised file in world B
+PASS  build refuses a revision that already has files in the agent folder
+TOTAL passed 20 / 20

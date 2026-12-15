@@ -1,0 +1,68 @@
+PASS control: the revision contains every fixture file, hidden ones included
+PASS control: sb_ws builds the ck-test workspace
+PASS control: ck-test manifest lists the four --modify files
+PASS control: listed file is in the workspace
+PASS control: sb_ws builds the ck-code workspace
+PASS control: sb_ws builds the ck-mutant workspace
+PASS control: ck-test compile starts the stub once and exits 0
+PASS control: stub saw production files with original content
+PASS 4: build files are unchanged
+PASS 1: hidden source absent: HiddenScript.kts
+PASS 1: hidden source absent: java/com/example/HiddenAlphaTest.kt
+PASS 1: hidden source absent: java/com/example/HiddenBetaTest.java
+PASS 1: hidden source absent: java/com/example/deep/er/HiddenDeepTest.kt
+PASS 1: hidden source absent: kotlin/com/example/HiddenKotlinDirTest.kt
+PASS 1: hidden source absent: resources/HiddenInResources.kt
+PASS 1: no hidden or denied content anywhere in the tree
+PASS 1: every source under app/src/test is a listed or agent file
+PASS 2: changed listed file carries the agent's change
+PASS 2: unchanged listed file is present
+PASS 2: new Kotlin file under the agent folder is present
+PASS 2: new nested Java file under the agent folder is present
+PASS 3: listed write-denied file is present when untouched
+PASS 3: listed path that is in deny is absent
+PASS 4: non-source test resources stay
+PASS 4: other test source set absent: app/src/androidTest
+PASS 1: test-all runs, exits 0 and has no hidden file
+PASS control: the write-denied workspace copy was really altered
+PASS 3: altered write-denied listed file is built with its original content
+PASS 7: regular file at a hidden path (built)
+PASS 7: agent-folder file link to a hidden file in the repository (built)
+PASS 7: agent-folder relative link to a hidden file position (built)
+PASS 7: agent-folder directory link to the repository test tree (built)
+PASS 7: agent folder itself replaced by a link to the repository tests (built)
+PASS 7: listed file replaced by a link to a hidden file (built)
+PASS 7: listed file replaced by a link to an outside file (built)
+PASS 7: link at the hidden file's own path (built)
+PASS 7: link inside test resources to a hidden file (built)
+PASS 7: directory of hidden tests replaced by a link (built)
+PASS 7: agent-folder file link to an outside file (built)
+PASS control: after removing the plants ck-test builds again
+PASS control: test of a listed class runs and exits 0
+PASS control: two runs of the same absent class give equal normalized reports
+PASS control: the report of a visible class differs from that of an absent one
+PASS 8: report for a hidden class equals report for a nonexistent class
+PASS 8: hidden file absent while its class is requested
+PASS control: ck-code compile starts the stub and exits 0
+PASS 5: ck-code tree has no test folder
+PASS 5: ck-code tree has production and build files
+PASS control: ck-mutant compile starts the stub and exits 0
+PASS 5: ck-mutant tree has no test folder
+PASS 5: ck-mutant tree has production and build files
+PASS 6: manifest missing, ck-test compile is refused and the stub never starts
+PASS 6: manifest missing, ck-test test-all is refused and the stub never starts
+PASS 6: manifest missing, ck-test test is refused and the stub never starts
+PASS control: with the manifest restored after 'missing', ck-test builds
+PASS 6: manifest not valid JSON, ck-test compile is refused and the stub never starts
+PASS 6: manifest not valid JSON, ck-test test-all is refused and the stub never starts
+PASS 6: manifest not valid JSON, ck-test test is refused and the stub never starts
+PASS control: with the manifest restored after 'not valid JSON', ck-test builds
+PASS 6: manifest replaced by a directory, ck-test compile is refused and the stub never starts
+PASS 6: manifest replaced by a directory, ck-test test-all is refused and the stub never starts
+PASS 6: manifest replaced by a directory, ck-test test is refused and the stub never starts
+PASS control: with the manifest restored after 'replaced by a directory', ck-test builds
+PASS 6: manifest without read permission, ck-test compile is refused and the stub never starts
+PASS 6: manifest without read permission, ck-test test-all is refused and the stub never starts
+PASS 6: manifest without read permission, ck-test test is refused and the stub never starts
+PASS control: with the manifest restored after 'without read permission', ck-test builds
+TOTAL passed 67 / 67
