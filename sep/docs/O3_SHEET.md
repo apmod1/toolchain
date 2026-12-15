@@ -1,8 +1,16 @@
-# O3 test sheet, revision 4 (written against `O3_SPEC.md` revision 4, approved by the owner 2026-12-15). For a test writer who has NOT seen the implementation.
+# O3 test sheet, revision 5 (written against `O3_SPEC.md` revision 4, approved by the owner 2026-12-15; revision 5 applies the advisor's review of revision 4: harness interface, coverage bypasses, marker folder, corrected J4-5 and J13-C5). For a test writer who has NOT seen the implementation. NOT yet read by the owner.
 
 Write black-box tests from this file and `O3_SPEC.md` only. Do not open the launcher source. The statements under test are J1 to J15 (with J2a, J7a and J12a) and the order of steps of spec section 2.1a. J16, J17 and J18 are Gradle-side and not testable offline; L9 (metadata operations are not mediated) is a stated limit, not a behaviour to test.
 Use Python 3 (standard library) for the harness and small static C programs (gcc) for helpers. No root, no Gradle, no network beyond loopback, no real JDK, no build disk: work only in temporary folders. Landlock needs no privilege. If the kernel has no Landlock or its ABI is below 6, report the tests as NOT RUN, never as passed. Do not run Part C (live) at all.
 Do not open or search anything under `h11_experiment/` or `spec-drafter-prototypes/` (the spec cites files there only as the origin of measurements). All owner questions of the spec are answered (spec section 6; only Q12 stays open and is a live matter): there are no "Q" cases any more.
+
+## 0. How the suite is run (the harness interface; the executor of the coordinator depends on it)
+
+- **The suite is ONE Python file** (standard library only), `test_o3_blind.py`, written by you. It finds the launcher source through the environment variable **`O3_SRC`**: an absolute path to a folder that contains `ck_testjvm.c` and a default `ck_grants.h`. It compiles the launcher from there itself (build command in section 1) and never modifies that folder. The optional variable `O3_CC` names the C compiler (default `gcc`).
+- **Unset or wrong `O3_SRC`** (not set, not a folder, no `ck_testjvm.c` in it): every case prints `FAIL <name> :: CannotRun`, no traceback, exit status 1. This is different from the kernel case below.
+- **Kernel without Landlock, or ABI below 6:** every case that needs the restriction prints `NOTRUN <name> :: <reason>` and is NOT counted as passed.
+- **Output:** one line per case: `PASS <name>`, `FAIL <name> :: <detail>` or `NOTRUN <name> :: <reason>`; a final line exactly `TOTAL passed N / M` where M counts all cases including NOTRUN. Exit status: 0 only if every case passed; 1 if any case failed; 2 if no case failed but some were NOT RUN.
+- It uses only temporary folders and never prints secret contents.
 
 ## 1. Build and layout
 
@@ -15,7 +23,9 @@ Do not open or search anything under `h11_experiment/` or `spec-drafter-prototyp
   - Because paths are compile-time, generate a table and compile a fresh launcher per case (static builds take about a second).
 - Per case make a fixture folder `R` with `os.path.realpath` (no symlink in any component of any granted path):
   `R/bin` (the stand-in `probe`, RX), `R/ro` (a file `f`), `R/rw` (a file `f`), `R/deny` (a file `secret` with a unique marker string, a second folder `R/deny2` with files `only.txt` and `sib.txt`).
-- Default table T0: `CK_JAVA_PATH = R/bin/probe`, `CK_MIN_ABI = 6`, `CK_RX = { R/bin, 0 }`, `CK_RO = { R/ro, 0 }`, `CK_RW = { R/rw, 0 }`, `CK_NEVER_C = { 0 }`, `CK_NEVER_S = { 0 }` (`/` is an implicit container entry in every build, J13).
+- Also `R/mk`: a folder for the probe's marker file (`PROBE_MARKER = R/mk/marker`). **Every table of this sheet lists `R/mk` in `CK_RW`** (in T0 and in every case that replaces `CK_RW`, for example `CK_RW = { R/rw, R/mk, 0 }`, or `{ R/mk, 0 }` where a case grants only a file), so the restricted probe can always create its marker. Without that the check "the probe never ran" would pass vacuously. **Control for the marker itself (J0-1):** in a successful run the marker exists afterwards.
+- Default table T0: `CK_JAVA_PATH = R/bin/probe`, `CK_MIN_ABI = 6`, `CK_RX = { R/bin, 0 }`, `CK_RO = { R/ro, 0 }`, `CK_RW = { R/rw, R/mk, 0 }`, `CK_NEVER_C = { 0 }`, `CK_NEVER_S = { 0 }` (`/` is an implicit container entry in every build, J13).
+- **Whenever a case sets `CK_JAVA_PATH`, its table must also cover it** (a `CK_RX` entry equal to the path or to a folder above it), unless the case expects the refusal for exactly that reason.
 - Default environment: a clean copy of the harness environment plus the variables a case names; `PROBE_OPS` is described below.
 - The order of steps the launcher follows (spec 2.1a): get pid and ABI; lexical validation of the whole table and the Java path (including "Java path covered by RX"); create the ruleset; open the Java path (a regular file, no rule added for it), grant `/proc/<pid>`, then open and grant each list entry (a missing list entry is skipped, any other open error refuses); `PR_SET_NO_NEW_PRIVS`; `landlock_restrict_self`; ONE `close_range(3, ~0U, 0)`; `execve` of the Java path with `argv[0]` = the Java path. Every failure at any of these steps, including the two after the restriction, ends with exit status 97 and the Java stand-in never started.
 
@@ -32,7 +42,7 @@ spaces), runs them in order, prints one line each to stdout: `<n> <op> OK` or `<
 If `PROBE_OPS` is unset it runs `ident` only. Before any op the probe creates a marker file (a path you pass in the env var `PROBE_MARKER`), so that "the probe never ran" can be checked from the harness.
 **`inject`**: static C. `inject <errno-name> <syscall> <arg|-1> prog args...` sets `PR_SET_NO_NEW_PRIVS`, installs a seccomp-BPF filter that
 makes that syscall (and, if `arg` is not -1, only when its third argument equals `arg`) return the errno, then `execv`s the program. It works unprivileged on a static binary. Errnos you need: `ENOSYS`, `EOPNOTSUPP`, `EPERM`, `EINVAL`.
-Syscalls you need: `landlock_create_ruleset` (third argument `1` = the ABI query, `0` = real creation), `landlock_add_rule`, `landlock_restrict_self`, `prctl`, `close_range`, `openat2`, and an unrelated one for the control (for example `setdomainname`). An unknown syscall name must be an error in YOUR injector, never a silent no-op.
+Syscalls you need: `landlock_create_ruleset` (third argument `1` = the ABI query, `0` = real creation), `landlock_add_rule`, `landlock_restrict_self`, `prctl`, `close_range`, `openat2`, and an unrelated one for the control (for example `setdomainname`). An unknown syscall name must be an error in YOUR injector, never a silent no-op. Write the injector yourself: no injector source is provided, and you must not look for one (the coordinator's earlier injector is forbidden material).
 **`fdopener`**: static C. Opens files named by arguments WITHOUT close-on-exec (descriptors 3, 4, 5...: a file in `R/deny`, a folder in `R/deny`, a file in `R/ro`, a pipe), then `execv`s the rest of the arguments.
 **`noop`**: a launcher that only `execv`s `R/bin/probe` with the same arguments. Use it as the NEGATIVE CONTROL OF YOUR SUITE (section 6).
 
@@ -42,7 +52,11 @@ Notation: "run L" = run the launcher built from the case's table. "direct" = run
 "denied" case needs a "direct" control that succeeds in the same fixture (check the target exists first). If a control fails the case is INVALID, not passed.
 For each denied operation also check the file or folder is unchanged afterwards (bytes, listing).
 
-"Refused" = exit status exactly 97, stderr is exactly ONE line (ends with a single newline) that starts with `ck-testjvm: refused:` followed by a reason token (do not assert the token), stdout is empty, and the probe never ran (its marker file does not exist). Every refusal case has a control: the same table with the problem removed runs and exits 0.
+"Refused" = exit status exactly 97, stderr is ONE line (at most one newline, at the end) that starts with `ck-testjvm: refused:` followed by a reason token (do not assert the token), stdout is empty, and the probe never ran (its marker file `R/mk/marker` does not exist). Every refusal case has a control: the same table with the problem removed runs, exits 0 and creates the marker (J0-1).
+
+| ID | Action | Expected |
+|---|---|---|
+| J0-1 | run T0 with ops `ident` | exit 0; stdout `I-AM-PROBE`; the marker file exists afterwards (this proves the marker check of every refusal case can fail) |
 
 ### J1 read, list, execute
 
@@ -57,6 +71,7 @@ For each denied operation also check the file or folder is unchanged afterwards 
 | J1-7 | a shared library in `R/ro` (RO only), a tiny dynamic program that `dlopen`s it, run as the stand-in with `R/bin` and `/usr` as RX, `R` for the library | dlopen OK. The same library in `R/deny`: FAIL |
 | J1-8 | NOT asserted: `stat` and existence of `R/deny/secret` and of a missing name in `R/deny`. Record the outcome in the report only. | none |
 | J1-9 | a dynamic program whose ELF interpreter is a COPY of the system loader in its own folder (build with `gcc -Wl,--dynamic-linker=<abs>/ld/ld.so -Wl,-rpath=<system lib folder>`); the program folder and the system lib folder are RX in the table; case A: the interpreter folder `ld` is NOT granted, case B: it is RX | A: the program fails to start (exec EACCES); B: it runs and prints. Direct: runs. |
+| J1-11 | **bypasses of the coverage check** (each a table with `CK_RX = { R/bin, 0 }` unless stated, and a real stand-in file where the path names one): (a) `CK_JAVA_PATH = R/bin/../other/probe` (lexically under `R/bin` by string prefix, really outside it); (b) `CK_JAVA_PATH = R/binx/probe` (shares the string prefix `R/bin`, not a path component); (c) a relative Java path (`bin/probe`); (d) a Java path with a trailing slash (`R/bin/probe/`) | refused each time. Controls: `R/bin/probe` runs |
 | J1-10 | **no implicit grant for the Java path.** Table T0 except: (a) `CK_JAVA_PATH = R/other/probe` (a real stand-in file) with `R/other` in no list; (b) the same with `R/other` in `CK_RO` only; (c) `CK_JAVA_PATH` = a path that does not exist and is covered by no list | each refused. Controls: (d) `R/other` in `CK_RX` runs; (e) `CK_RX = { R/bin/probe, 0 }` (the entry is the file itself) runs; (f) the Java path below an RX folder entry (T0) runs |
 
 ### J2 write family, J2a reparenting
@@ -76,8 +91,8 @@ For each denied operation also check the file or folder is unchanged afterwards 
 | ID | Table change | Expected |
 |---|---|---|
 | J-M1 | `CK_RO = { R/ro/f, 0 }` (a regular file) | runs (not refused). Ops: `read R/ro/f` OK; `write R/ro/f` FAIL; `list R/ro` FAIL |
-| J-M2 | `CK_RW = { R/rw/f, 0 }` (a regular file) | runs. Ops: `read R/rw/f`, `write R/rw/f`, `trunc R/rw/f` OK; `write R/rw/new` (a new name beside it) FAIL; `unlink R/rw/f` FAIL; `mkdir R/rw/d` FAIL |
-| J-M3 | a DEVICE as a single-file entry: `CK_RW = { "/dev/null", 0 }` and, separately, `CK_RO = { "/dev/null", 0 }` | runs (not refused for an invalid rights mask). With RW: `write /dev/null` OK. With RO: `read /dev/null` OK, `write /dev/null` FAIL. Control: a folder entry still gets the folder rights (J2-1) |
+| J-M2 | `CK_RW = { R/rw/f, R/mk, 0 }` (a regular file, plus the marker folder as in every table) | runs. Ops: `read R/rw/f`, `write R/rw/f`, `trunc R/rw/f` OK; `write R/rw/new` (a new name beside it) FAIL; `unlink R/rw/f` FAIL; `mkdir R/rw/d` FAIL |
+| J-M3 | a DEVICE as a single-file entry: `CK_RW = { "/dev/null", R/mk, 0 }` and, separately, `CK_RO = { "/dev/null", 0 }` (with T0's `CK_RW`) | runs (not refused for an invalid rights mask). With RW: `write /dev/null` OK. With RO: `read /dev/null` OK, `write /dev/null` FAIL. Control: a folder entry still gets the folder rights (J2-1) |
 | J-M4 | `CK_RX = { R/bin/probe, 0 }` (the file) with `CK_JAVA_PATH = R/bin/probe` | runs; the probe can `read R/bin/probe` |
 
 ### J3 constants
@@ -98,8 +113,10 @@ Each refusal case has a control: the same table with the real path runs and exit
 | J4-2 | `CK_RW = { R2/x }` where `R2` is a symlink to a real folder containing `x` | refused (symlink in a parent component) |
 | J4-3 | the same for `CK_RX` and for a single-file entry that is a symlink | refused |
 | J4-4 | `CK_JAVA_PATH` is a symlink to the probe (the symlink's folder covered by RX) | refused |
-| J4-5 | `CK_RO = { R/ro, R/nonexistent, 0 }` | runs, exit 0; `R/nonexistent` is not created; reading under it is not possible (create the name AFTER compile, read it, expect FAIL) |
+| J4-5 | `CK_RO = { R/ro, R/nonexistent, 0 }`; `R/nonexistent` does NOT exist when the launcher starts. Ops: `sleep 3`, then `read R/nonexistent/x` | runs, exit 0; `R/nonexistent` is not created by the launcher. **The folder `R/nonexistent` (with a file `x`) must be created by the harness AFTER the restriction was applied**: poll for the probe's marker file (the probe is running, so the restriction is in force), create the folder and file, let the probe's `sleep` end; the `read` must FAIL (a skipped entry grants nothing). Control: `R/nonexistent` existing before the launcher starts and listed in `CK_RO`: the same `read` is OK |
+| J4-5b | the same skip for the other lists: `CK_RX = { R/bin, R/nobin, 0 }` and, separately, `CK_RW = { R/rw, R/norw, 0 }` | runs, exit 0 for each; nothing created |
 | J4-6 | `CK_RO` entry exists but is unreadable by you (mode 000 folder) | refused or skipped, but never granted wider: record the outcome; assert only that reading `R/deny/secret` still FAILS if it runs |
+| J4-10 | **"skip" is for `ENOENT` only.** (a) a list entry BELOW a mode-000 folder (`R/locked/x`, where `R/locked` has mode 000 and so the open fails with `EACCES`); (b) a list entry BELOW a regular file (`R/ro/f/sub`, which fails with `ENOTDIR`); each in `CK_RO`, and (a) also in `CK_RX` and `CK_RW` | refused each time. Control: a missing entry whose parent folder exists and is readable (J4-5) is skipped |
 | J4-7 | **a DANGLING symlink is a symlink, not a missing entry:** `CK_RO = { R/ro, D, 0 }` where `D` is a symlink to a path that does not exist (also as the last component of `CK_RW` and `CK_RX`) | refused. Control: the same table with `D` replaced by a name that does not exist at all (J4-5) runs |
 | J4-8 | **a missing Java path is never skipped:** `CK_JAVA_PATH = R/bin/missing` (covered by RX) | refused. Control: the real probe runs |
 | J4-9 | `CK_JAVA_PATH` is a folder (`R/bin`, equal to an RX entry) and a regular file without execute permission | refused (the Java path must be a regular file that can be executed). Control: the real probe |
@@ -189,7 +206,7 @@ CONTAINER kind (`CK_NEVER_C = { R/box, 0 }`, `CK_NEVER_S = { 0 }`): refused only
 | J13-C2 | `R` (ancestor) | refused |
 | J13-C3 | `R/box/ok` (BELOW a container entry) and `R/box/ok/f` (a single file below) | runs, exit 0; the granted file reads OK, `R/box/sub/f` (not granted) FAILS: the container itself is not granted |
 | J13-C4 | `R/boxx` (shares a string prefix, not a component) | runs, exit 0 |
-| J13-C5 | `R/box` in `CK_RW`; `R/box` in `CK_RX`; `CK_JAVA_PATH` = a stand-in file placed directly in `R/box` with `CK_RX` otherwise legal (the Java path lies below the container, so this one RUNS: record it as the rule for the Java path) and `CK_JAVA_PATH = R` (an ancestor, a folder) | the first two refused; the Java path below the container runs; the ancestor refused |
+| J13-C5 | `R/box` in `CK_RW`; `R/box` in `CK_RX`; `CK_JAVA_PATH = R/box/standin` (a stand-in file placed directly in `R/box`) with `CK_RX = { R/box/standin, 0 }` (the file entry covers the Java path; a file below a container is a legal grant), and, separately, `CK_JAVA_PATH = R` (an ancestor, a folder) | the first two refused; the Java path below the container RUNS (record it as the rule for the Java path); the ancestor refused |
 | J13-C6 | `/` (the filesystem root) in `CK_RO`, `CK_RW`, `CK_RX`, with `CK_NEVER_C = { 0 }` (implicit container) | refused each time. Control: `/usr` in `CK_RO` runs (below `/`) |
 | J13-C7 | `CK_NEVER_C = { /, 0 }` written explicitly, grant `R/ro` | runs (below `/` is allowed) |
 
@@ -202,7 +219,7 @@ SUBTREE kind (`CK_NEVER_C = { 0 }`, `CK_NEVER_S = { R/box/sub, 0 }`): refused if
 | J13-S3 | `R/box/sub/inner` (below) and `R/box/sub/inner/f` | refused each |
 | J13-S4 | `R/box/ok` (sibling) | runs, exit 0 |
 | J13-S5 | `R/box/subx` (prefix only) | runs, exit 0 |
-| J13-S6 | the subtree entry in `CK_RW`; in `CK_RX`; `CK_JAVA_PATH` = a stand-in file placed inside `R/box/sub` | refused each time |
+| J13-S6 | the subtree entry in `CK_RW`; in `CK_RX`; `CK_JAVA_PATH = R/box/sub/standin` (a stand-in file inside the subtree) with `CK_RX = { R/box/sub/standin, 0 }` | refused each time (for the Java path case the RX entry that would cover it is itself forbidden, so either check may fire; assert only the refusal) |
 
 BOTH kinds together (`CK_NEVER_C = { R/box, 0 }`, `CK_NEVER_S = { R/box/sub, 0 }`), the shape of the real lists:
 
@@ -263,3 +280,7 @@ Steps E1 to E13 of O3_SPEC section 5, in that order, after the recording run R0 
 - Must succeed: load a class of the owner's choosing and read it as a resource (bytecode readable, L1); write, read, delete in `java.io.tmpdir`; read under `java.home`; loopback to Gradle.
 - Before the run the owner confirms outside the test JVM that each "must fail" target exists. A missing target is not a pass.
 - The restricted suite must produce the same test discovery and outcomes as the unrestricted control, except for the enumerated tests whose behaviour needs a denied access (the six `ProductionSourceHygieneTest` failures), with the discovered and executed counts of both runs recorded (spec E9).
+
+## 8. What comes after this suite (for the coordinator; the writer may ignore it)
+
+`noop` (section 6) only shows that denials fail when nothing is enforced; it cannot validate the coverage, marker, `close_range` and Java-path cases. Before the commit gate the coordinator schedules a mutation round on the real launcher, run by a separate designer that sees the spec and the code but not these tests. Mutants named in advance: an implicit rule for the Java path; coverage by string prefix; a failing `close_range` ignored; `O_NOFOLLOW` added to the open flags; a missing Java path skipped; skip on any open error (not `ENOENT` only); a directory rights mask applied to a file; fork and then refuse.
