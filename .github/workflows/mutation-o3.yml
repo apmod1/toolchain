@@ -1,0 +1,84 @@
+name: Mutation O3
+
+# One-off run for the O3 launcher, on the throw-away branch `ci/mutation-o3`, which is never merged; no pull request.
+# `verify` checks the frozen files. `baseline` runs the blind suite twice on the unmutated launcher and must have no FAIL
+# (NOTRUN cases are listed). Then 8 shards run the 95 mutants (written by a separate agent that saw no tests) one at a time
+# and upload the raw output; verdicts come from `o3_ci.py summarize` on the downloaded artifacts. No secrets, no write access.
+on:
+  push:
+    branches: [ "ci/mutation-o3" ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify the frozen files
+        run: |
+          set -euo pipefail
+          git log --oneline -1
+          n=0
+          while read -r a b c; do
+            case "$a" in ""|"#"*) continue ;; esac
+            n=$((n+1))
+            got="$(git rev-parse "HEAD:$b")"
+            echo "$a $b $got"
+            test "$got" = "$c"
+          done < scripts/ci/mutation/FROZEN.txt
+          test "$n" -eq 5
+
+  baseline:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Show the kernel, compiler and Landlock ABI
+        run: |
+          uname -r
+          gcc --version | head -1
+          python3 -c 'import ctypes; print("landlock abi", ctypes.CDLL(None).syscall(444, None, 0, 1))'
+          grep NoNewPrivs /proc/self/status
+      - name: Baseline, twice
+        run: python3 scripts/ci/mutation/o3_ci.py baseline
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutation-baseline
+          path: results/
+
+  shards:
+    needs: baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Run the mutants of this shard
+        run: python3 scripts/ci/mutation/o3_ci.py shard ${{ matrix.shard }} 8
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutation-shard-${{ matrix.shard }}
+          path: results/
