@@ -54,7 +54,7 @@ def baseline():
     for n in (1, 2):
         v = suite(os.path.join(O3, "ck_testjvm.c"), "ORIGINAL-%d" % n)
         show("ORIGINAL-%d" % n, v)
-        bad += v[0] != "SURVIVED"      # green = a TOTAL line and no FAIL; NOTRUN is listed, not hidden
+        bad += v[0] != "SURVIVED" or not set(v[3]) <= {"J11-1"}   # green = TOTAL, no FAIL, nothing NOTRUN except possibly J11-1
     return 1 if bad else 0
 
 
@@ -68,10 +68,14 @@ def summarize(folder):
     rows = {}
     for p in glob.glob(os.path.join(folder, "**/*.out"), recursive=True):
         rows[os.path.basename(p)[:-4]] = verdict(open(p, errors="replace").read())
+    base = rows.get("ORIGINAL-1")
     for name in sorted(rows):
+        v = rows[name]
+        if v[0] == "SURVIVED" and (base is None or set(v[3]) != set(base[3])):
+            rows[name] = ("SURVIVED-BUT-NOTRUN-DIFFERS",) + v[1:]
         show(name, rows[name])
     missing = [m for m in ids() if m not in rows]
-    for kind in ("KILLED", "SURVIVED", "KILLED-ONLY-CANNOTRUN-OR-COMPILE", "NO-RESULT"):
+    for kind in ("KILLED", "SURVIVED", "KILLED-ONLY-CANNOTRUN-OR-COMPILE", "SURVIVED-BUT-NOTRUN-DIFFERS", "NO-RESULT"):
         names = [k for k in sorted(rows) if not k.startswith("ORIGINAL") and rows[k][0] == kind]
         print(kind, len(names), " ".join(names))
     print("MISSING", len(missing), " ".join(missing))

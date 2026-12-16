@@ -53,7 +53,9 @@ jobs:
         run: |
           uname -r
           gcc --version | head -1
-          python3 -c 'import ctypes; print("landlock abi", ctypes.CDLL(None).syscall(444, None, 0, 1))'
+          abi="$(python3 -c 'import ctypes; print(ctypes.CDLL(None).syscall(444, None, 0, 1))')"
+          echo "landlock abi $abi"
+          test "$abi" -ge 6
           grep NoNewPrivs /proc/self/status
       - name: Baseline, twice
         run: python3 scripts/ci/mutation/o3_ci.py baseline
