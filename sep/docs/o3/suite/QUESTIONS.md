@@ -1,0 +1,12 @@
+# Questions from the O3 blind test writer
+
+None of these blocked a case; each shows what I did so the owner can overrule it.
+
+1. **J4-9 (b), a regular file without the execute bit as the Java path.** The sheet says the launcher refuses because "the Java path must be a regular file that can be executed". Spec step 4a only requires `S_ISREG`; the `execve` of step 8 would then fail and also give exit 97. The test accepts either route (exit 97, one-line refusal, probe never ran). Which is meant?
+2. **J1-9 case A (interpreter folder not granted).** The sheet says "the program fails to start (exec EACCES)". Through the launcher this is the failing final `exec` of J5, so I assert exit 97 plus the refusal line, not a bare EACCES. Please confirm.
+3. **J1-7, "R for the library".** I read it as: the library sits in `R/ro` (RO grant only), and the negative twin sits in `R/deny`. The RX entries are `R/bin` plus the real folders of the loader and libc (taken from `ldd`, symlinks resolved), not a literal `/usr`.
+4. **J13-M5, relative grant `ro`.** The sheet does not say where the launcher runs. I run it with cwd `R` so the relative name would resolve if the launcher accepted it.
+5. **Reference check of a "prefix coverage" mutant.** Coverage of the Java path by string prefix (J1-11 b, `R/binx/probe`) cannot be told apart black-box from a correct coverage check: the later `execve` fails with exit 97 anyway, and no marker appears. Only the never-list prefix case (J13-S5) catches a prefix comparison. Please decide whether the mutation round should treat that mutant as equivalent for the Java-path check.
+6. **Sheet status.** The header of the replaced `O3_SHEET.md` still says "revision 6 (DRAFT, NOT approved by the owner ...)", while the instruction to update says the revision is approved. I followed the instruction; the header probably needs updating.
+7. **J12-3, the "same errno" wording.** The sheet says the `ioctl` "fails in both runs". I treat a direct control that does NOT fail (or gets EACCES) as INVALID (NOTRUN), and a restricted run that succeeds, gets EACCES or a different errno as FAIL. The probe's `ioctl` op uses `TCGETS` on a read-only descriptor and prints the errno of the `ioctl`; if the `open` itself fails it prints that errno instead.
+8. **J6-4, how the limit is set.** I set soft and hard `RLIMIT_NOFILE` to 5 in the child before exec. The harness's own error pipe is close-on-exec and gone at exec, so nothing above 2 is inherited. The sheet does not say whether 5 leaves room for the probe's marker file; it does (descriptor 3).

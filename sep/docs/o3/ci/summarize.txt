@@ -1,0 +1,103 @@
+ORIGINAL-1 SURVIVED | TOTAL passed 108 / 108 | FAIL - | NOTRUN -
+ORIGINAL-2 SURVIVED | TOTAL passed 108 / 108 | FAIL - | NOTRUN -
+m01-no-nnp KILLED | TOTAL passed 14 / 108 | FAIL J0-1 J1-1 J1-2 J1-3 J1-4 J1-5 J1-6 J1-6b J1-7 J1-8 J1-9 J1-10 J1-11 J2-1 J2-2 J2-3 J2-5 J2a-1 J2a-2 J2a-3 J2-4 J-M1 J-M2 J-M3 J-M4 J3-1 J3-2 J3-3 J4-1 J4-2 J4-3 J4-4 J4-5 J4-5b J4-7 J4-8 J4-9 J4-10 J5-1 J5-1b J5-10 J6-1 J6-2 J6-4 J7-1 J7-1a J7-2 J7-3 J7-4 J7-5 J7-6 J7-7 J7-8 J7-9 J7a-1 J7a-2 J9-1 J9-2 J9-3 J9-4 J9-5 J10-1 J10-2 J11-1 J12-1 J12-2 J12-3 J13-C1 J13-C2 J13-C3 J13-C4 J13-C5 J13-C6 J13-C7 J13-S1 J13-S2 J13-S3 J13-S4 J13-S5 J13-S6 J13-S7 J13-S8 J13-M1 J13-M2 J13-M3 J13-M4 J13-M5 J13-M6 J13-M7 J13-L1 J15-1 J15-1b J15-2 J15-3 | NOTRUN -
+m02-exit-status KILLED | TOTAL passed 67 / 108 | FAIL J1-9 J1-10 J1-11 J4-1 J4-2 J4-3 J4-4 J4-7 J4-8 J4-9 J4-10 J5-1 J5-1b J5-2 J5-3 J5-4 J5-5 J5-6 J5-7 J5-8 J5-9 J5-11 J6-3 J7a-1 J7a-2 J13-C1 J13-C2 J13-C5 J13-C6 J13-S1 J13-S2 J13-S3 J13-S6 J13-S7 J13-S8 J13-M2 J13-M3 J13-M4 J13-M5 J13-M7 J13-L1 | NOTRUN -
+m03-no-close-range KILLED | TOTAL passed 105 / 108 | FAIL J5-8 J6-1 J6-3 | NOTRUN -
+m04-close-range-from-4 KILLED | TOTAL passed 107 / 108 | FAIL J6-1 | NOTRUN -
+m05-close-range-failure-ignored KILLED | TOTAL passed 106 / 108 | FAIL J5-8 J6-3 | NOTRUN -
+m06-close-range-before-restrict KILLED | TOTAL passed 14 / 108 | FAIL J0-1 J1-1 J1-2 J1-3 J1-4 J1-5 J1-6 J1-6b J1-7 J1-8 J1-9 J1-10 J1-11 J2-1 J2-2 J2-3 J2-5 J2a-1 J2a-2 J2a-3 J2-4 J-M1 J-M2 J-M3 J-M4 J3-1 J3-2 J3-3 J4-1 J4-2 J4-3 J4-4 J4-5 J4-5b J4-7 J4-8 J4-9 J4-10 J5-1 J5-1b J5-10 J6-1 J6-2 J6-4 J7-1 J7-1a J7-2 J7-3 J7-4 J7-5 J7-6 J7-7 J7-8 J7-9 J7a-1 J7a-2 J9-1 J9-2 J9-3 J9-4 J9-5 J10-1 J10-2 J11-1 J12-1 J12-2 J12-3 J13-C1 J13-C2 J13-C3 J13-C4 J13-C5 J13-C6 J13-C7 J13-S1 J13-S2 J13-S3 J13-S4 J13-S5 J13-S6 J13-S7 J13-S8 J13-M1 J13-M2 J13-M3 J13-M4 J13-M5 J13-M6 J13-M7 J13-L1 J15-1 J15-1b J15-2 J15-3 | NOTRUN -
+m07-restrict-failure-ignored KILLED | TOTAL passed 107 / 108 | FAIL J5-6 | NOTRUN -
+m08-restrict-skipped KILLED | TOTAL passed 72 / 108 | FAIL J1-1 J1-2 J1-3 J1-4 J1-5 J1-6 J1-6b J1-7 J1-9 J2-2 J2-3 J2-5 J2a-1 J2a-2 J2-4 J-M1 J-M2 J-M3 J3-1 J3-2 J3-3 J4-5 J4-6 J5-6 J5-10 J7-9 J9-1 J9-2 J10-1 J10-2 J12-2 J13-C3 J13-M6 J15-1 J15-1b J15-2 | NOTRUN -
+m09-nnp-after-restrict KILLED | TOTAL passed 15 / 108 | FAIL J0-1 J1-1 J1-2 J1-3 J1-4 J1-5 J1-6 J1-6b J1-7 J1-8 J1-9 J1-10 J1-11 J2-1 J2-2 J2-3 J2-5 J2a-1 J2a-2 J2a-3 J2-4 J-M1 J-M2 J-M3 J-M4 J3-1 J3-2 J3-3 J4-1 J4-2 J4-3 J4-4 J4-5 J4-5b J4-7 J4-8 J4-9 J4-10 J5-1 J5-1b J6-1 J6-2 J6-4 J7-1 J7-1a J7-2 J7-3 J7-4 J7-5 J7-6 J7-7 J7-8 J7-9 J7a-1 J7a-2 J9-1 J9-2 J9-3 J9-4 J9-5 J10-1 J10-2 J11-1 J12-1 J12-2 J12-3 J13-C1 J13-C2 J13-C3 J13-C4 J13-C5 J13-C6 J13-C7 J13-S1 J13-S2 J13-S3 J13-S4 J13-S5 J13-S6 J13-S7 J13-S8 J13-M1 J13-M2 J13-M3 J13-M4 J13-M5 J13-M6 J13-M7 J13-L1 J15-1 J15-1b J15-2 J15-3 | NOTRUN -
+m10-symlink-check-removed KILLED | TOTAL passed 101 / 108 | FAIL J4-1 J4-2 J4-3 J4-4 J4-7 J5-11 J7a-2 | NOTRUN -
+m11-onofollow KILLED | TOTAL passed 103 / 108 | FAIL J4-1 J4-3 J4-7 J5-11 J7a-2 | NOTRUN -
+m12-magiclinks-only KILLED | TOTAL passed 101 / 108 | FAIL J4-1 J4-2 J4-3 J4-4 J4-7 J5-11 J7a-2 | NOTRUN -
+m13-java-open-follows-symlink KILLED | TOTAL passed 107 / 108 | FAIL J4-4 | NOTRUN -
+m14-java-open-error-ignored KILLED | TOTAL passed 107 / 108 | FAIL J4-4 | NOTRUN -
+m15-java-not-regular-ignored SURVIVED | TOTAL passed 108 / 108 | FAIL - | NOTRUN -
+m16-missing-entry-refuses KILLED | TOTAL passed 103 / 108 | FAIL J4-5 J4-5b J4-7 J4-10 J13-L1 | NOTRUN -
+m17-any-open-error-skipped KILLED | TOTAL passed 101 / 108 | FAIL J4-1 J4-2 J4-3 J4-7 J4-10 J5-11 J7a-2 | NOTRUN -
+m18-dangling-symlink-skipped KILLED | TOTAL passed 102 / 108 | FAIL J4-1 J4-2 J4-3 J4-7 J5-11 J7a-2 | NOTRUN -
+m19-proc-missing-skipped SURVIVED | TOTAL passed 108 / 108 | FAIL - | NOTRUN -
+m20-no-proc-grant KILLED | TOTAL passed 105 / 108 | FAIL J1-3 J15-1 J15-3 | NOTRUN -
+m21-proc-writable KILLED | TOTAL passed 107 / 108 | FAIL J15-1b | NOTRUN -
+m22-proc-wrong-pid KILLED | TOTAL passed 105 / 108 | FAIL J1-3 J15-1 J15-3 | NOTRUN -
+m23-ro-gets-write KILLED | TOTAL passed 101 / 108 | FAIL J2-2 J2-5 J-M1 J-M3 J10-1 J10-2 J12-2 | NOTRUN -
+m24-ro-gets-exec KILLED | TOTAL passed 107 / 108 | FAIL J1-6 | NOTRUN -
+m25-rw-gets-exec KILLED | TOTAL passed 107 / 108 | FAIL J1-6b | NOTRUN -
+m26-rx-lacks-exec KILLED | TOTAL passed 14 / 108 | FAIL J0-1 J1-1 J1-2 J1-3 J1-4 J1-5 J1-6 J1-6b J1-7 J1-8 J1-9 J1-10 J1-11 J2-1 J2-2 J2-3 J2-5 J2a-1 J2a-2 J2a-3 J2-4 J-M1 J-M2 J-M3 J-M4 J3-1 J3-2 J3-3 J4-1 J4-2 J4-3 J4-4 J4-5 J4-5b J4-7 J4-8 J4-9 J4-10 J5-1 J5-1b J5-10 J6-1 J6-2 J6-4 J7-1 J7-1a J7-2 J7-3 J7-4 J7-5 J7-6 J7-7 J7-8 J7-9 J7a-1 J7a-2 J9-1 J9-2 J9-3 J9-4 J9-5 J10-1 J10-2 J11-1 J12-1 J12-2 J12-3 J13-C1 J13-C2 J13-C3 J13-C4 J13-C5 J13-C6 J13-C7 J13-S1 J13-S2 J13-S3 J13-S4 J13-S5 J13-S6 J13-S7 J13-S8 J13-M1 J13-M2 J13-M3 J13-M4 J13-M5 J13-M6 J13-M7 J13-L1 J15-1 J15-1b J15-2 J15-3 | NOTRUN -
+m27-rw-lacks-remove-file KILLED | TOTAL passed 105 / 108 | FAIL J2-2 J2-3 J-M2 | NOTRUN -
+m28-rw-lacks-make-dir KILLED | TOTAL passed 104 / 108 | FAIL J2-2 J2-3 J-M2 J10-2 | NOTRUN -
+m29-rw-lacks-truncate KILLED | TOTAL passed 107 / 108 | FAIL J2-5 | NOTRUN -
+m30-rw-lacks-make-sym KILLED | TOTAL passed 106 / 108 | FAIL J2-2 J2-3 | NOTRUN -
+m31-rw-lacks-write-file KILLED | TOTAL passed 102 / 108 | FAIL J2-2 J2-3 J2-4 J-M1 J-M3 J15-1b | NOTRUN -
+m32-rw-lacks-read-dir KILLED | TOTAL passed 102 / 108 | FAIL J1-1 J1-2 J1-4 J-M1 J7-9 J10-1 | NOTRUN -
+m33-refer-handled-and-granted KILLED | TOTAL passed 107 / 108 | FAIL J2a-2 | NOTRUN -
+m34-ioctl-dev-handled KILLED | TOTAL passed 107 / 108 | FAIL J12-3 | NOTRUN -
+m35-make-sym-unhandled KILLED | TOTAL passed 14 / 108 | FAIL J0-1 J1-1 J1-2 J1-3 J1-4 J1-5 J1-6 J1-6b J1-7 J1-8 J1-9 J1-10 J1-11 J2-1 J2-2 J2-3 J2-5 J2a-1 J2a-2 J2a-3 J2-4 J-M1 J-M2 J-M3 J-M4 J3-1 J3-2 J3-3 J4-1 J4-2 J4-3 J4-4 J4-5 J4-5b J4-7 J4-8 J4-9 J4-10 J5-1 J5-1b J5-10 J6-1 J6-2 J6-4 J7-1 J7-1a J7-2 J7-3 J7-4 J7-5 J7-6 J7-7 J7-8 J7-9 J7a-1 J7a-2 J9-1 J9-2 J9-3 J9-4 J9-5 J10-1 J10-2 J11-1 J12-1 J12-2 J12-3 J13-C1 J13-C2 J13-C3 J13-C4 J13-C5 J13-C6 J13-C7 J13-S1 J13-S2 J13-S3 J13-S4 J13-S5 J13-S6 J13-S7 J13-S8 J13-M1 J13-M2 J13-M3 J13-M4 J13-M5 J13-M6 J13-M7 J13-L1 J15-1 J15-1b J15-2 J15-3 | NOTRUN -
+m36-remove-dir-unhandled KILLED | TOTAL passed 14 / 108 | FAIL J0-1 J1-1 J1-2 J1-3 J1-4 J1-5 J1-6 J1-6b J1-7 J1-8 J1-9 J1-10 J1-11 J2-1 J2-2 J2-3 J2-5 J2a-1 J2a-2 J2a-3 J2-4 J-M1 J-M2 J-M3 J-M4 J3-1 J3-2 J3-3 J4-1 J4-2 J4-3 J4-4 J4-5 J4-5b J4-7 J4-8 J4-9 J4-10 J5-1 J5-1b J5-10 J6-1 J6-2 J6-4 J7-1 J7-1a J7-2 J7-3 J7-4 J7-5 J7-6 J7-7 J7-8 J7-9 J7a-1 J7a-2 J9-1 J9-2 J9-3 J9-4 J9-5 J10-1 J10-2 J11-1 J12-1 J12-2 J12-3 J13-C1 J13-C2 J13-C3 J13-C4 J13-C5 J13-C6 J13-C7 J13-S1 J13-S2 J13-S3 J13-S4 J13-S5 J13-S6 J13-S7 J13-S8 J13-M1 J13-M2 J13-M3 J13-M4 J13-M5 J13-M6 J13-M7 J13-L1 J15-1 J15-1b J15-2 J15-3 | NOTRUN -
+m37-truncate-unhandled KILLED | TOTAL passed 14 / 108 | FAIL J0-1 J1-1 J1-2 J1-3 J1-4 J1-5 J1-6 J1-6b J1-7 J1-8 J1-9 J1-10 J1-11 J2-1 J2-2 J2-3 J2-5 J2a-1 J2a-2 J2a-3 J2-4 J-M1 J-M2 J-M3 J-M4 J3-1 J3-2 J3-3 J4-1 J4-2 J4-3 J4-4 J4-5 J4-5b J4-7 J4-8 J4-9 J4-10 J5-1 J5-1b J5-10 J6-1 J6-2 J6-4 J7-1 J7-1a J7-2 J7-3 J7-4 J7-5 J7-6 J7-7 J7-8 J7-9 J7a-1 J7a-2 J9-1 J9-2 J9-3 J9-4 J9-5 J10-1 J10-2 J11-1 J12-1 J12-2 J12-3 J13-C1 J13-C2 J13-C3 J13-C4 J13-C5 J13-C6 J13-C7 J13-S1 J13-S2 J13-S3 J13-S4 J13-S5 J13-S6 J13-S7 J13-S8 J13-M1 J13-M2 J13-M3 J13-M4 J13-M5 J13-M6 J13-M7 J13-L1 J15-1 J15-1b J15-2 J15-3 | NOTRUN -
+m38-execute-unhandled KILLED | TOTAL passed 14 / 108 | FAIL J0-1 J1-1 J1-2 J1-3 J1-4 J1-5 J1-6 J1-6b J1-7 J1-8 J1-9 J1-10 J1-11 J2-1 J2-2 J2-3 J2-5 J2a-1 J2a-2 J2a-3 J2-4 J-M1 J-M2 J-M3 J-M4 J3-1 J3-2 J3-3 J4-1 J4-2 J4-3 J4-4 J4-5 J4-5b J4-7 J4-8 J4-9 J4-10 J5-1 J5-1b J5-10 J6-1 J6-2 J6-4 J7-1 J7-1a J7-2 J7-3 J7-4 J7-5 J7-6 J7-7 J7-8 J7-9 J7a-1 J7a-2 J9-1 J9-2 J9-3 J9-4 J9-5 J10-1 J10-2 J11-1 J12-1 J12-2 J12-3 J13-C1 J13-C2 J13-C3 J13-C4 J13-C5 J13-C6 J13-C7 J13-S1 J13-S2 J13-S3 J13-S4 J13-S5 J13-S6 J13-S7 J13-S8 J13-M1 J13-M2 J13-M3 J13-M4 J13-M5 J13-M6 J13-M7 J13-L1 J15-1 J15-1b J15-2 J15-3 | NOTRUN -
+m39-no-signal-scope KILLED | TOTAL passed 107 / 108 | FAIL J9-2 | NOTRUN -
+m40-no-abstract-scope KILLED | TOTAL passed 107 / 108 | FAIL J9-1 | NOTRUN -
+m41-no-scopes KILLED | TOTAL passed 106 / 108 | FAIL J9-1 J9-2 | NOTRUN -
+m42-file-mask-not-stripped KILLED | TOTAL passed 97 / 108 | FAIL J1-4 J1-10 J-M1 J-M2 J-M3 J-M4 J4-2 J4-3 J12-3 J13-C3 J13-C5 | NOTRUN -
+m43-file-mask-loses-exec KILLED | TOTAL passed 105 / 108 | FAIL J1-10 J-M4 J13-C5 | NOTRUN -
+m44-file-mask-loses-write KILLED | TOTAL passed 106 / 108 | FAIL J-M2 J-M3 | NOTRUN -
+m45-add-rule-failure-ignored SURVIVED | TOTAL passed 108 / 108 | FAIL - | NOTRUN -
+m46-ruleset-create-unchecked SURVIVED | TOTAL passed 108 / 108 | FAIL - | NOTRUN -
+m47-abi-query-unchecked SURVIVED | TOTAL passed 108 / 108 | FAIL - | NOTRUN -
+m48-abi-check-removed KILLED | TOTAL passed 104 / 108 | FAIL J5-1 J5-1b J5-11 J7a-1 | NOTRUN -
+m49-abi-off-by-one KILLED | TOTAL passed 107 / 108 | FAIL J5-1b | NOTRUN -
+m50-abi-le KILLED | TOTAL passed 106 / 108 | FAIL J5-1 J5-1b | NOTRUN -
+m51-argv0-not-replaced KILLED | TOTAL passed 107 / 108 | FAIL J7-1a | NOTRUN -
+m52-env-dropped KILLED | TOTAL passed 17 / 108 | FAIL J0-1 J1-1 J1-2 J1-3 J1-4 J1-5 J1-6 J1-6b J1-10 J1-11 J2-1 J2-2 J2-3 J2-5 J2a-1 J2a-2 J2a-3 J2-4 J-M1 J-M2 J-M3 J-M4 J3-1 J3-2 J3-3 J4-1 J4-2 J4-3 J4-4 J4-5 J4-5b J4-6 J4-7 J4-8 J4-9 J4-10 J5-1 J5-1b J5-10 J6-1 J6-2 J6-4 J7-1 J7-1a J7-2 J7-3 J7-4 J7-5 J7-6 J7-7 J7-8 J7-9 J7a-1 J9-1 J9-2 J9-3 J9-4 J10-1 J10-2 J11-1 J12-1 J12-2 J12-3 J13-C1 J13-C2 J13-C3 J13-C4 J13-C5 J13-C6 J13-C7 J13-S1 J13-S2 J13-S3 J13-S4 J13-S5 J13-S6 J13-S7 J13-S8 J13-M1 J13-M2 J13-M3 J13-M4 J13-M5 J13-M6 J13-M7 J13-L1 J15-1 J15-1b J15-2 J15-3 B-2 | NOTRUN -
+m53-env-cleared-partly KILLED | TOTAL passed 18 / 108 | FAIL J0-1 J1-1 J1-2 J1-3 J1-4 J1-5 J1-6 J1-6b J1-10 J1-11 J2-1 J2-2 J2-3 J2-5 J2a-1 J2a-2 J2a-3 J2-4 J-M1 J-M2 J-M3 J-M4 J3-1 J3-2 J3-3 J4-1 J4-2 J4-3 J4-4 J4-5 J4-5b J4-6 J4-7 J4-8 J4-9 J4-10 J5-1 J5-1b J5-10 J6-1 J6-2 J6-4 J7-1 J7-1a J7-2 J7-3 J7-4 J7-5 J7-6 J7-7 J7-8 J7-9 J7a-1 J9-1 J9-2 J9-3 J9-4 J10-1 J10-2 J11-1 J12-1 J12-2 J12-3 J13-C1 J13-C2 J13-C3 J13-C4 J13-C5 J13-C6 J13-C7 J13-S1 J13-S2 J13-S3 J13-S4 J13-S5 J13-S6 J13-S7 J13-S8 J13-M1 J13-M2 J13-M3 J13-M4 J13-M5 J13-M6 J13-M7 J13-L1 J15-1 J15-1b J15-2 J15-3 | NOTRUN -
+m54-argv1-dropped KILLED | TOTAL passed 104 / 108 | FAIL J1-7 J3-2 J7-1 J7-1a | NOTRUN -
+m55-chdir-root KILLED | TOTAL passed 105 / 108 | FAIL J7-7 J7-9 J10-2 | NOTRUN -
+m56-umask KILLED | TOTAL passed 107 / 108 | FAIL J7-7 | NOTRUN -
+m57-exec-failure-status KILLED | TOTAL passed 106 / 108 | FAIL J1-9 J4-9 | NOTRUN -
+m58-exec-failure-silent KILLED | TOTAL passed 106 / 108 | FAIL J1-9 J4-9 | NOTRUN -
+m59-stdout-message KILLED | TOTAL passed 67 / 108 | FAIL J1-9 J1-10 J1-11 J4-1 J4-2 J4-3 J4-4 J4-7 J4-8 J4-9 J4-10 J5-1 J5-1b J5-2 J5-3 J5-4 J5-5 J5-6 J5-7 J5-8 J5-9 J5-11 J6-3 J7a-1 J7a-2 J13-C1 J13-C2 J13-C5 J13-C6 J13-S1 J13-S2 J13-S3 J13-S6 J13-S7 J13-S8 J13-M2 J13-M3 J13-M4 J13-M5 J13-M7 J13-L1 | NOTRUN -
+m60-stdout-extra KILLED | TOTAL passed 67 / 108 | FAIL J1-9 J1-10 J1-11 J4-1 J4-2 J4-3 J4-4 J4-7 J4-8 J4-9 J4-10 J5-1 J5-1b J5-2 J5-3 J5-4 J5-5 J5-6 J5-7 J5-8 J5-9 J5-11 J6-3 J7a-1 J7a-2 J13-C1 J13-C2 J13-C5 J13-C6 J13-S1 J13-S2 J13-S3 J13-S6 J13-S7 J13-S8 J13-M2 J13-M3 J13-M4 J13-M5 J13-M7 J13-L1 | NOTRUN -
+m61-prefix KILLED | TOTAL passed 67 / 108 | FAIL J1-9 J1-10 J1-11 J4-1 J4-2 J4-3 J4-4 J4-7 J4-8 J4-9 J4-10 J5-1 J5-1b J5-2 J5-3 J5-4 J5-5 J5-6 J5-7 J5-8 J5-9 J5-11 J6-3 J7a-1 J7a-2 J13-C1 J13-C2 J13-C5 J13-C6 J13-S1 J13-S2 J13-S3 J13-S6 J13-S7 J13-S8 J13-M2 J13-M3 J13-M4 J13-M5 J13-M7 J13-L1 | NOTRUN -
+m62-stdout-on-success KILLED | TOTAL passed 99 / 108 | FAIL J0-1 J1-7 J1-9 J3-1 J4-9 J6-2 J6-4 J7-2 J7a-1 | NOTRUN -
+m63-never-container-ancestor-removed KILLED | TOTAL passed 107 / 108 | FAIL J13-C2 | NOTRUN -
+m64-never-container-below-refused KILLED | TOTAL passed 100 / 108 | FAIL J13-C3 J13-C5 J13-C7 J13-S7 J13-S8 J13-M1 J13-M4 J13-M6 | NOTRUN -
+m65-never-subtree-below-removed KILLED | TOTAL passed 101 / 108 | FAIL J13-S3 J13-S6 J13-S7 J13-S8 J13-M2 J13-M4 J13-L1 | NOTRUN -
+m66-never-subtree-ancestor-removed KILLED | TOTAL passed 107 / 108 | FAIL J13-S2 | NOTRUN -
+m67-never-subtree-equal-allowed KILLED | TOTAL passed 105 / 108 | FAIL J5-11 J13-S1 J13-S6 | NOTRUN -
+m68-prefix-match-no-boundary KILLED | TOTAL passed 107 / 108 | FAIL J13-S5 | NOTRUN -
+m69-root-implicit-removed KILLED | TOTAL passed 106 / 108 | FAIL J5-11 J13-C6 | NOTRUN -
+m70-root-below-container-eq KILLED | TOTAL passed 107 / 108 | FAIL J13-S7 | NOTRUN -
+m71-dotdot-allowed KILLED | TOTAL passed 106 / 108 | FAIL J13-M5 J13-M7 | NOTRUN -
+m72-dot-allowed KILLED | TOTAL passed 107 / 108 | FAIL J13-M5 | NOTRUN -
+m73-empty-component-allowed KILLED | TOTAL passed 106 / 108 | FAIL J13-M5 J13-M7 | NOTRUN -
+m74-relative-allowed KILLED | TOTAL passed 105 / 108 | FAIL J5-11 J13-M5 J13-M7 | NOTRUN -
+m75-never-entries-unchecked KILLED | TOTAL passed 106 / 108 | FAIL J13-M7 B-2 | NOTRUN -
+m76-never-s-unchecked KILLED | TOTAL passed 107 / 108 | FAIL J13-M7 | NOTRUN -
+m77-never-c-unchecked KILLED | TOTAL passed 107 / 108 | FAIL J13-M7 | NOTRUN -
+m78-java-covered-removed KILLED | TOTAL passed 107 / 108 | FAIL B-2 | NOTRUN -
+m79-java-covered-by-ro SURVIVED | TOTAL passed 108 / 108 | FAIL - | NOTRUN -
+m80-java-prefix-cover SURVIVED | TOTAL passed 108 / 108 | FAIL - | NOTRUN -
+m81-java-never-unchecked SURVIVED | TOTAL passed 108 / 108 | FAIL - | NOTRUN -
+m82-rw-unvalidated KILLED | TOTAL passed 105 / 108 | FAIL J13-C5 J13-C6 J13-S6 | NOTRUN -
+m83-ro-unvalidated KILLED | TOTAL passed 96 / 108 | FAIL J5-11 J13-C1 J13-C2 J13-C6 J13-S1 J13-S2 J13-S3 J13-M2 J13-M3 J13-M4 J13-M5 J13-L1 | NOTRUN -
+m84-rx-unvalidated KILLED | TOTAL passed 105 / 108 | FAIL J13-C5 J13-C6 J13-S6 | NOTRUN -
+m85-rw-rule-skipped KILLED | TOTAL passed 56 / 108 | FAIL J0-1 J1-1 J1-2 J1-10 J1-11 J2-1 J2-5 J2a-3 J-M2 J-M3 J-M4 J3-1 J3-3 J4-1 J4-2 J4-3 J4-4 J4-5 J4-5b J4-7 J4-8 J4-9 J4-10 J5-1 J5-1b J5-10 J6-4 J7a-1 J9-4 J10-1 J13-C1 J13-C2 J13-C4 J13-C5 J13-C6 J13-C7 J13-S1 J13-S2 J13-S3 J13-S4 J13-S5 J13-S6 J13-S7 J13-S8 J13-M1 J13-M2 J13-M3 J13-M4 J13-M5 J13-M6 J13-M7 J13-L1 | NOTRUN -
+m86-ro-rule-skipped KILLED | TOTAL passed 86 / 108 | FAIL J1-1 J1-2 J1-4 J1-7 J-M1 J-M3 J3-3 J4-1 J4-3 J4-5 J4-6 J4-7 J4-10 J5-10 J5-11 J7-9 J7a-2 J10-1 J10-2 J12-3 J13-C3 J13-M6 | NOTRUN -
+m87-rx-rule-skipped KILLED | TOTAL passed 14 / 108 | FAIL J0-1 J1-1 J1-2 J1-3 J1-4 J1-5 J1-6 J1-6b J1-7 J1-8 J1-9 J1-10 J1-11 J2-1 J2-2 J2-3 J2-5 J2a-1 J2a-2 J2a-3 J2-4 J-M1 J-M2 J-M3 J-M4 J3-1 J3-2 J3-3 J4-1 J4-2 J4-3 J4-4 J4-5 J4-5b J4-7 J4-8 J4-9 J4-10 J5-1 J5-1b J5-10 J6-1 J6-2 J6-4 J7-1 J7-1a J7-2 J7-3 J7-4 J7-5 J7-6 J7-7 J7-8 J7-9 J7a-1 J7a-2 J9-1 J9-2 J9-3 J9-4 J9-5 J10-1 J10-2 J11-1 J12-1 J12-2 J12-3 J13-C1 J13-C2 J13-C3 J13-C4 J13-C5 J13-C6 J13-C7 J13-S1 J13-S2 J13-S3 J13-S4 J13-S5 J13-S6 J13-S7 J13-S8 J13-M1 J13-M2 J13-M3 J13-M4 J13-M5 J13-M6 J13-M7 J13-L1 J15-1 J15-1b J15-2 J15-3 | NOTRUN -
+m88-rw-as-rx KILLED | TOTAL passed 57 / 108 | FAIL J0-1 J1-6b J1-10 J1-11 J2-1 J2-5 J2a-3 J-M2 J-M3 J-M4 J3-1 J3-3 J4-1 J4-2 J4-3 J4-4 J4-5 J4-5b J4-7 J4-8 J4-9 J4-10 J5-1 J5-1b J5-10 J6-4 J7a-1 J9-4 J10-1 J13-C1 J13-C2 J13-C4 J13-C5 J13-C6 J13-C7 J13-S1 J13-S2 J13-S3 J13-S4 J13-S5 J13-S6 J13-S7 J13-S8 J13-M1 J13-M2 J13-M3 J13-M4 J13-M5 J13-M6 J13-M7 J13-L1 | NOTRUN -
+m89-validation-after-open SURVIVED | TOTAL passed 108 / 108 | FAIL - | NOTRUN -
+m90-argc-zero-crash SURVIVED | TOTAL passed 108 / 108 | FAIL - | NOTRUN -
+m91-create-flags KILLED | TOTAL passed 106 / 108 | FAIL J9-1 J9-2 | NOTRUN -
+m92-proc-not-checked KILLED | TOTAL passed 107 / 108 | FAIL J13-S8 | NOTRUN -
+m93-fd-leak-grant KILLED | TOTAL passed 107 / 108 | FAIL J6-4 | NOTRUN -
+m94-pid-after KILLED | TOTAL passed 105 / 108 | FAIL J1-3 J15-1 J15-3 | NOTRUN -
+m95-ro-gets-exec-only-files KILLED | TOTAL passed 105 / 108 | FAIL J2-2 J10-1 J10-2 | NOTRUN -
+KILLED 85 m01-no-nnp m02-exit-status m03-no-close-range m04-close-range-from-4 m05-close-range-failure-ignored m06-close-range-before-restrict m07-restrict-failure-ignored m08-restrict-skipped m09-nnp-after-restrict m10-symlink-check-removed m11-onofollow m12-magiclinks-only m13-java-open-follows-symlink m14-java-open-error-ignored m16-missing-entry-refuses m17-any-open-error-skipped m18-dangling-symlink-skipped m20-no-proc-grant m21-proc-writable m22-proc-wrong-pid m23-ro-gets-write m24-ro-gets-exec m25-rw-gets-exec m26-rx-lacks-exec m27-rw-lacks-remove-file m28-rw-lacks-make-dir m29-rw-lacks-truncate m30-rw-lacks-make-sym m31-rw-lacks-write-file m32-rw-lacks-read-dir m33-refer-handled-and-granted m34-ioctl-dev-handled m35-make-sym-unhandled m36-remove-dir-unhandled m37-truncate-unhandled m38-execute-unhandled m39-no-signal-scope m40-no-abstract-scope m41-no-scopes m42-file-mask-not-stripped m43-file-mask-loses-exec m44-file-mask-loses-write m48-abi-check-removed m49-abi-off-by-one m50-abi-le m51-argv0-not-replaced m52-env-dropped m53-env-cleared-partly m54-argv1-dropped m55-chdir-root m56-umask m57-exec-failure-status m58-exec-failure-silent m59-stdout-message m60-stdout-extra m61-prefix m62-stdout-on-success m63-never-container-ancestor-removed m64-never-container-below-refused m65-never-subtree-below-removed m66-never-subtree-ancestor-removed m67-never-subtree-equal-allowed m68-prefix-match-no-boundary m69-root-implicit-removed m70-root-below-container-eq m71-dotdot-allowed m72-dot-allowed m73-empty-component-allowed m74-relative-allowed m75-never-entries-unchecked m76-never-s-unchecked m77-never-c-unchecked m78-java-covered-removed m82-rw-unvalidated m83-ro-unvalidated m84-rx-unvalidated m85-rw-rule-skipped m86-ro-rule-skipped m87-rx-rule-skipped m88-rw-as-rx m91-create-flags m92-proc-not-checked m93-fd-leak-grant m94-pid-after m95-ro-gets-exec-only-files
+SURVIVED 10 m15-java-not-regular-ignored m19-proc-missing-skipped m45-add-rule-failure-ignored m46-ruleset-create-unchecked m47-abi-query-unchecked m79-java-covered-by-ro m80-java-prefix-cover m81-java-never-unchecked m89-validation-after-open m90-argc-zero-crash
+KILLED-ONLY-CANNOTRUN-OR-COMPILE 0 
+SURVIVED-BUT-NOTRUN-DIFFERS 0 
+NO-RESULT 0 
+MISSING 0 
