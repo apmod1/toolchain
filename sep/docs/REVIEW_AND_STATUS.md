@@ -610,8 +610,8 @@ Owner: read `O3_SHEET.md`; re-create `.oauth-token`; approve the `iso.py` adapta
 - Section 6 of the previous session: the sheet was read (revision 5) and revision 6 approved; the token was re-created; the O3 document commits were pushed (`f6618eb`). The `iso.py` adaptation was used; an explicit approval of it is not on record.
 
 ### Open
-- Writer questions (`~/ck-o3-iso/test-work/QUESTIONS.md`) not ruled: 1 (J4-9b), 2 (J1-9), 3 (J1-7), 4 (J13-M5), 5 (prefix-coverage mutant), 7 (J12-3), 8 (J6-4).
-- m78 unclassified; J5-12 to be checked on the installed binary.
+- **Phase A CLOSED by the owner, 2026-12-16** (all writer questions ruled: `H11_DECISIONS.md` decision 29). This replaces "not declared by the owner" in the status line above.
+- m78 not named in the rulings; J5-12 to be checked on the installed binary.
 - H12: `ci/structured-h12` pushed at `1d9f19f` on the owner's word (it has no mutants; the coordinator read the request as this branch). Its CI run has not been read.
 - Delete `~/ck-o3-iso/.oauth-token` when no more boxed agents are needed; the owner deletes `ci/mutation-o3`.
 - Gradle upgrade deferred (decision 27). Live hook check not repeated since Claude Code 2.1.346 (now 2.1.348). `/media/temp_storage/o3-exp` still exists.
