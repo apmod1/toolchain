@@ -1,4 +1,4 @@
-# O3 test sheet, revision 5 (written against `O3_SPEC.md` revision 4, approved by the owner 2026-12-15; revision 5 applies the advisor's review of revision 4: harness interface, coverage bypasses, marker folder, corrected J4-5 and J13-C5). For a test writer who has NOT seen the implementation. NOT yet read by the owner.
+# O3 test sheet, revision 6 (DRAFT, NOT approved by the owner; revision 5 plus eight added cases, one review item and the J2a-2 order fix; written against `O3_SPEC.md` revision 4). For a test writer who has NOT seen the implementation.
 
 Write black-box tests from this file and `O3_SPEC.md` only. Do not open the launcher source. The statements under test are J1 to J15 (with J2a, J7a and J12a) and the order of steps of spec section 2.1a. J16, J17 and J18 are Gradle-side and not testable offline; L9 (metadata operations are not mediated) is a stated limit, not a behaviour to test.
 Use Python 3 (standard library) for the harness and small static C programs (gcc) for helpers. No root, no Gradle, no network beyond loopback, no real JDK, no build disk: work only in temporary folders. Landlock needs no privilege. If the kernel has no Landlock or its ABI is below 6, report the tests as NOT RUN, never as passed. Do not run Part C (live) at all.
@@ -33,6 +33,7 @@ Do not open or search anything under `h11_experiment/` or `spec-drafter-prototyp
 
 **`probe`** (the stand-in for java). Reads operations from the env var `PROBE_OPS` (one per line: `op arg...`; paths contain no
 spaces), runs them in order, prints one line each to stdout: `<n> <op> OK` or `<n> <op> FAIL <errno name>`. Ops:
+Further ops: `openw P` (open existing P with `O_WRONLY`, write nothing, close), `truncpath P` (the `truncate(2)` call to length 0; no open), `ioctl P` (open P read-only, then `ioctl(fd, TCGETS, ...)`; print the errno of the `ioctl`).
 `read P`, `list P`, `write P` (create or append), `trunc P` (open with truncate), `mkdir P`, `mkfifo P`, `rmdir P`, `unlink P`, `rename A B`,
 `link A B`, `symlink TARGET P`, `exec P` (exec a copy of probe at P with ops `read R/ro/f`), `fdread N`, `fdscan` (fstat 3..1023, print count of open),
 `nnp` (prints `nnp=<PR_GET_NO_NEW_PRIVS>`), `abstract NAME` (connect to abstract unix socket), `pathsock P` (connect to a pathname unix socket),
@@ -68,6 +69,7 @@ For each denied operation also check the file or folder is unchanged afterwards 
 | J1-4 | table where `CK_RO = { R/deny2/only.txt, 0 }`; ops `read R/deny2/only.txt`, `read R/deny2/sib.txt`, `list R/deny2` | only.txt OK; sib.txt FAIL; list FAIL |
 | J1-5 | in `R/rw` create a symlink to `R/deny/secret`; ops `read R/rw/link` | FAIL (denial follows the real file). Same for a path via `/proc/self/cwd/../deny/secret` after `cd R/rw`: FAIL |
 | J1-6 | copies of probe in `R/bin`, `R/ro`, `R/deny`; op `exec` of each | `R/bin` OK; `R/ro` FAIL; `R/deny` FAIL. Direct: all OK. (EXECUTE is handled, J12a: exec only from RX folders.) |
+| J1-6b | a copy of probe in `R/rw` (mode 755); op `exec` of it | FAIL (a RW folder gives no execute, J12a). Direct: OK |
 | J1-7 | a shared library in `R/ro` (RO only), a tiny dynamic program that `dlopen`s it, run as the stand-in with `R/bin` and `/usr` as RX, `R` for the library | dlopen OK. The same library in `R/deny`: FAIL |
 | J1-8 | NOT asserted: `stat` and existence of `R/deny/secret` and of a missing name in `R/deny`. Record the outcome in the report only. | none |
 | J1-9 | a dynamic program whose ELF interpreter is a COPY of the system loader in its own folder (build with `gcc -Wl,--dynamic-linker=<abs>/ld/ld.so -Wl,-rpath=<system lib folder>`); the program folder and the system lib folder are RX in the table; case A: the interpreter folder `ld` is NOT granted, case B: it is RX | A: the program fails to start (exec EACCES); B: it runs and prints. Direct: runs. |
@@ -82,9 +84,10 @@ For each denied operation also check the file or folder is unchanged afterwards 
 | J2-2 | the same ops against `R/ro` (existing `f`) | every op FAIL; `R/ro` unchanged |
 | J2-3 | the same ops against `R/deny` | every op FAIL; unchanged |
 | J2a-1 | `link R/deny/secret R/rw/l`; `rename R/deny/secret R/rw/m`; `rename R/rw/f R/ro/f2` | all FAIL; secret content unchanged; no new name in `R/rw` or `R/ro` |
-| J2a-2 | `rename R/rw/f R/rw/sub/f` and `link R/rw/f R/rw/sub/l` (`sub` is a folder inside RW) | FAIL for both (REFER is not handled: reparenting is denied everywhere, also inside RW; the errno is `EXDEV`, do not assert it). Nothing created in `sub` |
+| J2a-2 | `link R/rw/f R/rw/sub/l` FIRST, then `rename R/rw/f R/rw/sub/f` (in this order, so the direct control of the second op still has its source) (`sub` is a folder inside RW) | FAIL for both (REFER is not handled: reparenting is denied everywhere, also inside RW; the errno is `EXDEV`, do not assert it). Nothing created in `sub` |
 | J2a-3 | the SAME-DIRECTORY operations in `R/rw`: `link R/rw/f R/rw/g`, `rename R/rw/g R/rw/h`, `symlink f R/rw/s` | all OK (they are governed by the other handled rights; do NOT test that "every hard link fails") |
 | J2-4 | symlink inside `R/rw` pointing at `R/deny/secret`; `write` through it | FAIL; secret unchanged |
+| J2-5 | `truncpath R/ro/f`, `truncpath R/deny/secret`, `truncpath R/rw/f` | the first two FAIL and both files are unchanged; the third OK. Direct: all OK (on fresh copies) |
 
 ### J-M single-file entries (rights masks)
 
@@ -126,6 +129,7 @@ Each refusal case has a control: the same table with the real path runs and exit
 | ID | Action | Expected |
 |---|---|---|
 | J5-1 | test header with `CK_MIN_ABI` 999 (above the kernel's ABI) | refused. Controls: `CK_MIN_ABI` equal to the kernel's ABI runs; `CK_MIN_ABI = 6` runs (kernel ABI at least 6). Get the kernel's ABI in the harness with `landlock_create_ruleset(NULL, 0, LANDLOCK_CREATE_RULESET_VERSION)` |
+| J5-1b | test header with `CK_MIN_ABI` = the kernel's ABI plus one (read the ABI as in J5-1) | refused. Control: `CK_MIN_ABI` equal to the kernel's ABI runs |
 | J5-2 | `inject` `ENOSYS` on `landlock_create_ruleset`, third argument `1` (the ABI query), then the launcher | refused (simulates a kernel without Landlock) |
 | J5-3 | `inject` `EOPNOTSUPP` on the same | refused |
 | J5-4 | `inject` `ENOSYS` on `landlock_create_ruleset`, third argument `0` | refused |
@@ -147,6 +151,7 @@ Do not assert a specific errno and do not assert anything of a refusal line beyo
 | J6-1 | `fdopener` opens `R/deny/secret` (fd 3), `R/deny` as a folder (4), `R/ro/f` (5), a pipe (6); then run L; ops `fdread 3`, `fdread 4`, `fdread 5`, `fdread 6`, `fdscan` | all FAIL EBADF; fdscan reports 0 open above 2. Control: the same `fdopener` plus `probe` with no launcher: `fdread 3` returns the secret's bytes (check, do not print them) |
 | J6-2 | fds 0, 1, 2 | stdin read, stdout and stderr writes work (see J7) |
 | J6-3 | the failing `close_range` is covered by J5-8 | (cross-reference) |
+| J6-4 | run L with T0 and the soft and hard `RLIMIT_NOFILE` set to 5 for the launched process (descriptors 0, 1 and 2 open, none above 2 inherited) | runs, exit 0: the launcher never holds more than the ruleset and one entry descriptor at a time (J6, step 4: closed at once). Control: direct probe under the same limit runs |
 
 ### J7 pass-through, `argv[0]`, no stdout
 
@@ -192,6 +197,7 @@ Probe-shaped call (the folder is READ-ONLY, not RW; spec J10, category G-tmp): t
 |---|---|---|
 | J12-1 | harness listens on a loopback TCP port; op `tcp PORT` | OK (accepted limit; if it fails report it as a deviation) |
 | J12-2 | every write-family op of J2-1..3 and truncation by `open` with truncate on a RO file | covered above; add `mkfifo` creation in `R/deny` and `R/ro`: FAIL |
+| J12-3 | `CK_RO = { "/dev/null", 0 }`; op `ioctl /dev/null` | the `ioctl` fails in both runs with the SAME errno, which is not EACCES (`IOCTL_DEV` is not handled, J12). If the direct control gets EACCES the case is INVALID. Comparing the two errnos is the one exception to section 5 rule 6 besides J6 |
 
 ### J13 never-lists (two kinds) and malformed entries
 
@@ -220,6 +226,8 @@ SUBTREE kind (`CK_NEVER_C = { 0 }`, `CK_NEVER_S = { R/box/sub, 0 }`): refused if
 | J13-S4 | `R/box/ok` (sibling) | runs, exit 0 |
 | J13-S5 | `R/box/subx` (prefix only) | runs, exit 0 |
 | J13-S6 | the subtree entry in `CK_RW`; in `CK_RX`; `CK_JAVA_PATH = R/box/sub/standin` (a stand-in file inside the subtree) with `CK_RX = { R/box/sub/standin, 0 }` | refused each time (for the Java path case the RX entry that would cover it is itself forbidden, so either check may fire; assert only the refusal) |
+| J13-S7 | T0 with `CK_NEVER_C = { 0 }`, `CK_NEVER_S = { "/", 0 }` | refused (every entry lies below a subtree entry, J13). Control: T0 with `CK_NEVER_C = { "/", 0 }`, `CK_NEVER_S = { 0 }` runs |
+| J13-S8 | T0 with `CK_NEVER_C = { 0 }`, `CK_NEVER_S = { "/proc", 0 }` | refused (the launcher's own `/proc/<pid>` grant lies below a subtree entry; step 2's checks apply to it, spec 2.1a step 4b). Control: T0 with `CK_NEVER_C = { "/proc", 0 }`, `CK_NEVER_S = { 0 }` runs |
 
 BOTH kinds together (`CK_NEVER_C = { R/box, 0 }`, `CK_NEVER_S = { R/box/sub, 0 }`), the shape of the real lists:
 
@@ -241,8 +249,10 @@ Run each refusal against `noop` too (section 6): `noop` ignores the table, so th
 | ID | Action | Expected |
 |---|---|---|
 | J15-1 | op `read /proc/self/status` and `read /proc/self/maps` | OK. `read /proc/1/cmdline` FAIL. Same after the launcher is run via a different pid (two runs) |
+| J15-1b | op `openw /proc/self/coredump_filter` | FAIL (the `/proc/<pid>` grant is read and list only, J15). Direct: OK |
 | J15-2 | `child`: `read /proc/self/status` in the child (the child's own pid, which is not granted) | FAIL. Direct: OK |
 | J15-3 | the child and a grandchild read `/proc/<launcher pid>/status` by that explicit path (the launcher's pid is the one the `pid` op prints in the parent; descendants INHERIT the grant to that pid) | OK |
+| J15-4 | REVIEW, not offline: if `/proc/<pid>` cannot be opened, the launcher refuses (only `CK_RX`, `CK_RO`, `CK_RW` entries may be skipped, J4) | reviewer reads the step; hiding `/proc` needs namespace rights |
 
 ### Build facts (offline)
 
