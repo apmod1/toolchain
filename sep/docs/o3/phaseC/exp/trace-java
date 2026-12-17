@@ -1,0 +1,5 @@
+#!/bin/bash
+# Installed as /opt/ck-testjvm/thome/bin/java (root, 755). Traces ONLY what Gradle starts as "java": the launcher and its children.
+exec /usr/bin/strace -f -ff --seccomp-bpf -qq -y -s 4096 -o /media/temp_storage/strongbox-build/o3-trace/t.$$ \
+  -e trace=openat,openat2,open,creat,execve,connect,mkdir,mkdirat,mknod,mknodat,rename,renameat,renameat2,link,linkat,symlink,symlinkat,unlink,unlinkat,rmdir,truncate \
+  /opt/ck-testjvm/jhome/bin/java "$@"

@@ -1,0 +1,4 @@
+CK_RW         /media/temp_storage/strongbox-build/tmp/worker: MISSING (skipped at run time)
+java path covered by RX: True
+entries: RX 13, RO 31, RW 1, never-container 12, never-subtree 9
+problems (not counting missing entries): 0

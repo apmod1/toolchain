@@ -1,0 +1,30 @@
+// Used with: ./gradlew -I /media/temp_storage/strongbox-build/redirect-build.init.gradle ...
+// Sends build output of the CipherKey1-strongbox worktree to /media/temp_storage. No tracked file is changed.
+// Recreated 2026-12-04 from the original (found in a session transcript); it lives on the build disk, copy it back after a reformat.
+// Also moves the unit-test JVMs' java.io.tmpdir to the build disk: lazysodium's resource-loader extracts libsodium there
+// (3 x 5.3 MB per test run) and leaves it behind. The directory must exist; sb_build.sh creates it before and wipes it after each run.
+allprojects {
+    layout.buildDirectory.set(new File("/media/temp_storage/strongbox-build/out", project.path == ":" ? "root" : project.path.substring(1).replace(':', '_')))
+    // O3 (DRAFT): the test worker runs under the Landlock launcher. J16 prerequisites and the J18 check.
+    tasks.withType(org.gradle.api.tasks.testing.Test).configureEach {
+        def workerTmp = '/media/temp_storage/strongbox-build/tmp/worker'
+        def launcher = '/opt/ck-testjvm/jhome/bin/java'
+        executable = launcher
+        systemProperty 'java.io.tmpdir', workerTmp
+        systemProperty 'jna.tmpdir', workerTmp
+        systemProperty 'user.home', workerTmp + '/home'
+        environment 'HOME', workerTmp + '/home'
+        environment 'TMPDIR', workerTmp
+        jvmArgs '-XX:-UsePerfData'
+        systemProperty 'robolectric.offline', 'true'
+        systemProperty 'robolectric.dependency.dir', '/opt/ck-robolectric'
+        // MockK: load the Byte Buddy agent at JVM start; attaching it later needs /tmp, which is not granted.
+        // The path changes with a Byte Buddy version bump (a missing jar stops the test JVM from starting).
+        jvmArgs '-javaagent:/media/temp_storage/strongbox-build/gradle-home/caches/modules-2/files-2.1/net.bytebuddy/byte-buddy-agent/1.18.2/62f38a6faf7f069d661b79a07d566f504b0b20c4/byte-buddy-agent-1.18.2.jar'
+        doFirst {
+            if (executable?.toString() != launcher) {
+                throw new GradleException("O3: Test.executable is not the launcher: ${executable}")
+            }
+        }
+    }
+}

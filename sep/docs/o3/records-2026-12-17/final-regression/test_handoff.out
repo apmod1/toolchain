@@ -1,0 +1,35 @@
+PASS  only the plain, small TEST-*.xml is copied
+PASS  a symlinked result file is rejected
+PASS  a FIFO is rejected without hanging
+PASS  an oversized file is rejected
+PASS  the file count is capped
+PASS  the total size is capped
+PASS  a symlinked middle folder (out/app) is not followed
+PASS  a symlinked last folder is not followed
+PASS  a symlinked destination is replaced, its target untouched
+PASS  a result older than the run is rejected
+PASS  a plain log is copied
+PASS  a symlinked log is not copied
+PASS  runner_pids finds only that user's processes
+PASS  runner_pids of an unknown user is empty
+PASS  sb_build.sh: a planted log symlink is not written through
+PASS  sb_build.sh: the log is still produced as a plain file
+PASS  sb_compile.sh: a planted log symlink is not written through
+PASS  sb_compile.sh: the log is still produced as a plain file
+PASS  sb_compile_tests.sh: a planted log symlink is not written through
+PASS  sb_compile_tests.sh: the log is still produced as a plain file
+PASS  sb_build.sh copies only plain TEST-*.xml results
+PASS  sb_build.sh refuses a symlinked out/app and deletes nothing behind it
+PASS  lock: with the parent's descriptor the script runs
+PASS  lock: without it the script waits
+PASS  lock: a descriptor of another file is not trusted
+PASS  sb_build.sh itself deletes nothing under out/app (the wrapper does, as ckrunner)
+PASS  wrapper: old results are removed before a test run only
+PASS  wrapper: a real scratch folder runs, with group-writable umask
+PASS  wrapper: turns the configuration cache off (its folder is mode 700, so the scratch tree could not be deleted)
+PASS  wrapper: refuses '..' escape
+PASS  wrapper: refuses symlink
+PASS  wrapper: refuses nested folder
+PASS  wrapper: refuses the ck-run folder itself
+PASS  wrapper (text only): --reap checks the user is ckrunner BEFORE kill -KILL -1
+TOTAL passed 34 / 34

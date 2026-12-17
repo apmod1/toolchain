@@ -1,0 +1,45 @@
+trace files: 512
+
+== E3 denied (/proc) (3 distinct)
+    1  openat /proc/1370182/stat EACCES
+    4  openat /proc/self/coredump_filter EACCES
+    1  openat /proc/self/fd EACCES
+
+== E3 denied (cwd) (1 distinct)
+    6  openat /media/temp_storage/strongbox-build/ck-run/o3-full/app/src/main/java EACCES
+
+== E3 denied (other) (8 distinct)
+    4  openat /sys/fs/cgroup/user.slice/cpu.max EACCES
+    2  openat /sys/fs/cgroup/user.slice/memory.max EACCES
+    4  openat /sys/fs/cgroup/user.slice/user-1000.slice/cpu.max EACCES
+    2  openat /sys/fs/cgroup/user.slice/user-1000.slice/memory.max EACCES
+    8  openat /sys/fs/cgroup/user.slice/user-1000.slice/session-2.scope/cpu.max EACCES
+    4  openat /sys/fs/cgroup/user.slice/user-1000.slice/session-2.scope/memory.max EACCES
+    2  rename /media/temp_storage/strongbox-build/tmp/worker/robolectric-<redacted-test-1>14576188440924960944/com.aistudio.cipherkey.xkmqzp-dataDir/shared_prefs/calibration_prefs_real.xml -> /media/temp_storage/strongbox-build/tmp/worker/robolectric-<redacted-test-1>14576188440924960944/com.aistudio.cipherkey.xkmqzp-dataDir/shared_prefs/calibration_prefs_real.xml.bak EACCES
+    2  rename /media/temp_storage/strongbox-build/tmp/worker/robolectric-<redacted-test-2>15500233426638964125/com.aistudio.cipherkey.xkmqzp-dataDir/shared_prefs/calibration_prefs.xml -> /media/temp_storage/strongbox-build/tmp/worker/robolectric-<redacted-test-2>15500233426638964125/com.aistudio.cipherkey.xkmqzp-dataDir/shared_prefs/calibration_prefs.xml.bak EACCES
+
+== E6 connects (2 distinct)
+    1  {sa_family=AF_INET6, sin6_port=htons(34437), sin6_flowinfo=htonl(0), inet_pton(AF_INET6, "::ffff:127.0.0.1", &sin6_addr) EINPROGRESS
+    4  {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110 ENOENT
+
+== E8 programs started (4 distinct)
+    2  /opt/ck-testjvm/jhome/bin/java ok
+    2  /opt/cktools/jdk/bin/java ok
+    1  /opt/cktools/jdk/lib/jspawnhelper ok
+    1  /sbin/ldconfig ok
+
+== Q12 /proc results (14 distinct)
+    2  /proc/N ok
+    1  /proc/N/maps ok
+    1  /proc/N/stat EACCES
+    1  /proc/N/stat ok
+    4  /proc/cpuinfo ok
+   40  /proc/meminfo ok
+    1  /proc/net/if_inet6 ok
+    2  /proc/self/cgroup ok
+    4  /proc/self/coredump_filter EACCES
+    1  /proc/self/fd EACCES
+    2  /proc/self/mountinfo ok
+    5  /proc/stat ok
+ 1003  /proc/sys/kernel/random/boot_id ok
+    3  /proc/sys/vm/overcommit_memory ok

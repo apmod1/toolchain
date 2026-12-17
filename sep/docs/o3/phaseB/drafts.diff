@@ -1,0 +1,52 @@
+--- a/redirect-build.init.gradle
++++ b/redirect-build.init.gradle
+@@ -5,7 +5,26 @@
+ // (3 x 5.3 MB per test run) and leaves it behind. The directory must exist; sb_build.sh creates it before and wipes it after each run.
+ allprojects {
+     layout.buildDirectory.set(new File("/media/temp_storage/strongbox-build/out", project.path == ":" ? "root" : project.path.substring(1).replace(':', '_')))
++    // O3 (DRAFT): the test worker runs under the Landlock launcher. J16 prerequisites and the J18 check.
+     tasks.withType(org.gradle.api.tasks.testing.Test).configureEach {
+-        systemProperty 'java.io.tmpdir', '/media/temp_storage/strongbox-build/tmp'
++        def workerTmp = '/media/temp_storage/strongbox-build/tmp/worker'
++        def launcher = '/opt/ck-testjvm/jhome/bin/java'
++        executable = launcher
++        systemProperty 'java.io.tmpdir', workerTmp
++        systemProperty 'jna.tmpdir', workerTmp
++        systemProperty 'user.home', workerTmp + '/home'
++        environment 'HOME', workerTmp + '/home'
++        environment 'TMPDIR', workerTmp
++        jvmArgs '-XX:-UsePerfData'
++        systemProperty 'robolectric.offline', 'true'
++        systemProperty 'robolectric.dependency.dir', '/opt/ck-robolectric'
++        // MockK: load the Byte Buddy agent at JVM start; attaching it later needs /tmp, which is not granted.
++        // The path changes with a Byte Buddy version bump (a missing jar stops the test JVM from starting).
++        jvmArgs '-javaagent:/media/temp_storage/strongbox-build/gradle-home/caches/modules-2/files-2.1/net.bytebuddy/byte-buddy-agent/1.18.2/62f38a6faf7f069d661b79a07d566f504b0b20c4/byte-buddy-agent-1.18.2.jar'
++        doFirst {
++            if (executable?.toString() != launcher) {
++                throw new GradleException("O3: Test.executable is not the launcher: ${executable}")
++            }
++        }
+     }
+ }
+--- a/sb_build.sh
++++ b/sb_build.sh
+@@ -9,6 +9,8 @@
+ # H1: ckrunner can write below $M. Never delete through a linked folder, never redirect into an existing path.
+ for p in "$M/out" "$M/out/app"; do [ ! -L "$p" ] || { echo "refused: $p is a symlink" >&2; exit 3; }; done
+ rm -rf /tmp/resource-loader* $M/tmp; mkdir -p $M/tmp   # old test-results are removed by ck-run-gradle, as ckrunner
++# O3 (DRAFT): the restricted test worker writes only below tmp/worker; empty at the start of every run (invariant W)
++mkdir -p $M/tmp/worker/home && chmod g+w $M/tmp $M/tmp/worker $M/tmp/worker/home || { echo "refused: cannot create the worker temp folder" >&2; exit 3; }
+ start=$(date +%s)
+ log="$M/build-$N.log"; rm -f "$log"; set -C      # noclobber: the redirect creates the file and refuses anything planted there
+ if [ "${CK_SANDBOX:-0}" = 1 ]; then   # throwaway systemd unit (A3/H3); not the default until the owner switches
+--- a/sep/ckrunner/ck-run-gradle
++++ b/sep/ckrunner/ck-run-gradle
+@@ -35,7 +35,7 @@
+   esac
+ done
+ [ $ok_task -eq 1 ] || { echo "refused: no allowed task" >&2; exit 2; }
+-export JAVA_HOME="$TOOLS/jdk" ANDROID_HOME="$TOOLS/android" GRADLE_USER_HOME="$BUILD/gradle-home"
++export JAVA_HOME="/opt/cktools/jdk" ANDROID_HOME="$TOOLS/android" GRADLE_USER_HOME="$BUILD/gradle-home"
+ export PATH="$JAVA_HOME/bin:$TOOLS/gradle/gradle-9.3.1/bin:/usr/bin:/bin"
+ export GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx2560m" TMPDIR="$BUILD/tmp"
+ # ckrunner has no real home: give the Android plugin and Gradle writable directories on the build disk

@@ -1,0 +1,23 @@
+PASS  no tracked file matches a .gitignore rule                                                    expect=none got=none
+PASS  sep/hook.log is ignored                                                                      expect=yes got=yes
+PASS  sep/role_flags.log is ignored                                                                expect=yes got=yes
+PASS  sep/role_hook.log is ignored                                                                 expect=yes got=yes
+PASS  collected agent output and review copies (sep/collected/) are ignored                        expect=yes got=yes
+PASS  run output (sep/runs/) is ignored                                                            expect=yes got=yes
+PASS  no test creates a temp folder inside the repository (dir=HERE)                               expect=none got=none
+PASS  sb_build.sh does not use a lock file in /tmp                                                 expect=yes got=yes
+PASS  sb_build.sh takes the lock through the shared helper                                         expect=yes got=yes
+PASS  sb_compile.sh does not use a lock file in /tmp                                               expect=yes got=yes
+PASS  sb_compile.sh takes the lock through the shared helper                                       expect=yes got=yes
+PASS  sb_compile_tests.sh does not use a lock file in /tmp                                         expect=yes got=yes
+PASS  sb_compile_tests.sh takes the lock through the shared helper                                 expect=yes got=yes
+PASS  the shared lock helper exists                                                                expect=yes got=yes
+PASS  the lock is exclusive: a second holder blocks while the first runs                           expect=blocked got=blocked
+PASS  ... and acquires it after the first one exits                                                expect=yes got=yes
+PASS  the lock folder is owner-only (mode 700, owned by me)                                        expect=yes got=yes
+PASS  a symlink planted as the lock file is refused and its target is NOT truncated                expect=yes got=yes
+PASS  an existing lock file is not truncated                                                       expect=yes got=yes
+PASS  a pre-existing wide-open lock folder is tightened to mode 700                                expect=yes got=yes
+PASS  a lock folder owned by someone else (/usr) is refused                                        expect=yes got=yes
+PASS  a lock folder that is a symlink is refused                                                   expect=yes got=yes
+TOTAL passed 22 / 22

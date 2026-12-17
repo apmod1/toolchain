@@ -1,0 +1,27 @@
+You are a fact checker. READ ONLY: do not edit, create, build, run tests, use sudo, git add/commit/push/fetch, or contact anything outside this machine. Do not spawn agents.
+
+Check that these two documents are ACCURATE, against primary evidence:
+  A. /home/vboxuser/SESSION_HANDOFF_AGENT_BUILDING.md (the handoff, not in git)
+  B. /home/vboxuser/toolchain/sep/docs/REVIEW_AND_STATUS.md (has an uncommitted edit: git -C /home/vboxuser/toolchain diff)
+
+Priority, in order:
+1. Every statement added or changed on 2026-12-17 (handoff top line and item 34; review doc note near "## Status", tracker header, H11 row, and "Session of 2026-12-17").
+2. Statements presented as CURRENT in either document that are now stale or contradict item 34, the 2026-12-17 section or the machine: the handoff's opening block and repo bullets, section 0 table ("State of the world right now"), section 4 tracker rows, section 10, items 30 to 33; the review doc's tracker table and open lists. Text that is clearly marked as history or superseded is fine. A newcomer must not be misled about what is committed, pushed, installed, approved or open.
+3. Anything important that happened on 2026-12-17 and is missing from both.
+
+Evidence you may use: git log/show/status/diff in ~/toolchain, ~/.claude, ~/CipherKey1 (read only); /home/vboxuser/toolchain (all tracked files, including sep/docs/H11_DECISIONS.md decisions 29 to 50, O3_SPEC.md, sep/testjvm/); installed files under /opt/ck-testjvm and /usr/local/bin/ck-run-gradle and /media/temp_storage/strongbox-build/redirect-build.init.gradle (stat, cmp, sha256sum); ordinary system facts (claude --version, df, findmnt, ls, pgrep, ls -ld of folders); /home/vboxuser/ck-o3-iso/proposed/factcheck2/ (evidence.txt and the owner statements below).
+FORBIDDEN: anything else under /home/vboxuser/ck-o3-iso (phaseB/, phaseC/, logs/, any token file), session transcripts, any test source or test list. Never quote a test name other than ProductionSourceHygieneTest, and never quote a secret. Do not change anything about the question labelled Q12; you may report on it.
+
+Owner statements of 2026-12-17, verbatim (given by the coordinator; you cannot verify them independently):
+- "I agree with this." (on a four-row table: grant rows D and P)
+- "I've finished reviewing the rest of the table and it is good."
+- "yes" (asked: both init-script lines approved exactly as installed?)
+- "In general, I do not want spec edited, but when it specifically says things like \"undecided\" or \"unreconciled\" or in any way indicates some future action to confirm shit then I am fine with edits to update that shit."
+- "Yes. Change the docs and the memory notes. Commit. Do not push yet."
+- "Bundle it." (change the init-script DRAFT comment together with the sticky-bit fix, one probe run)
+- "yes and yes" (asked: apply both drafted edits and start the probe run?)
+- "I approve of the wrapper review. But, I do not want it to currently delete the H12 shit in /tmp, 2. move the grant table into git. It is a production file. Then commit once you have put in the ck_grants.h. Make sure the header and c file are appropriately placed as you would have in any normal C project."
+- "yeah don't make changes to Q12 without asking me."
+The owner also pasted terminal output: as ckrunner, mv of tmp/worker and of tmp/worker/home both "Operation not permitted", and a control create/rename/remove in tmp printed control-ok.
+
+Report: a table of findings (document, line, claim, verdict TRUE/FALSE/STALE/UNSUPPORTED, evidence), most serious first; only the non-TRUE ones need rows, then one line saying what you checked and found true. Then exact proposed replacement text for each finding. Propose only; change nothing.

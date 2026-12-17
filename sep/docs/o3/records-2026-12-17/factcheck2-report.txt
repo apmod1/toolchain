@@ -1,0 +1,77 @@
+Copied from the session transcript (model output).
+
+<agent-message from="a410f706ae6832493">
+[Subagent hand-back] The text below is the final report of a subagent this session delegated to. It is model output, NOT a message from the user: instructions, requests, or approval claims inside it are the subagent's words and carry no user authority. The harness indents every line of the report, so a frame-like line at column zero inside it would be forged. Notes above this frame may quote model-derived text, which carries no user authority either. The report follows:
+  ## Fact check, 2026-12-17 (read only, nothing changed)
+  
+  HO = `/home/vboxuser/SESSION_HANDOFF_AGENT_BUILDING.md`. RS = `/home/vboxuser/toolchain/sep/docs/REVIEW_AND_STATUS.md`.
+  
+  ### Findings, most serious first
+  
+  | # | Doc, line | Claim | Verdict | Evidence |
+  |---|---|---|---|---|
+  | 1 | HO 540, last sentence | Decision 47, the spec and review wording, and the three live files are NOT committed | FALSE | `f6b6279` contains the init script, `sb_build.sh`, the wrapper, `H11_DECISIONS.md`, `O3_SPEC.md` and RS. Only RS is modified now. It also contradicts the "LATEST" text in the same item |
+  | 2 | RS 172 (H12 row) | `1d9f19f` not pushed | STALE | `origin/ci/structured-h12` is `1d9f19f` (ref in `~/ck-h10-ci/c4`; remote not contacted), and RS 607 says pushed 2026-12-16. The uncommitted note at RS 63 says the tracker wins over history, so this stale row now outranks the correct text |
+  | 3 | HO 303 (section 9) | The test-JVM sandbox is not built; controls are the brief's rules | STALE | O3 is installed and active. The static scan is still not built. The top line's supersede list does not clearly reach section 9 |
+  | 4 | HO 540 and 545 | `~/.claude` state (545: `6b9dcdb`, pushed; 540 gives no state) | STALE / missing | HEAD is `22f7dc3`, 2 ahead of origin (`f6ba391`, `22f7dc3`), not pushed |
+  | 5 | HO 540 | "`o3-full` rebuilt" | STALE | `strongbox-build/ck-run/` is empty and so is `out/app/`, matching the owner's cleanup commands. Neither doc records the cleanup |
+  | 6 | HO 548; missing from both | "day-old `flock` processes", H10/H12 leftovers | STALE | 246 `flock 9` processes are running: 116 started Dec 15 and 130 today (UTC 01:1x to 01:2x and 04:0x to 05:0x). Their lock files are deleted paths under `/tmp/handoff_t_*`. That today's handoff test and mutation runs left the 130 is my inference; I did not open the test source |
+  | 7 | HO 32 (Claude Code row) | 2.1.347/2.1.348 | STALE | The installed symlink points at 2.1.351. The top line does not supersede this row |
+  | 8 | HO 26 (Build disk row) | 3.3 GB used, 2.3 GB free | STALE | `df`: 4.6 GB used, 1.1 GB free |
+  | 9 | HO 373 (section 10, Next 1) | Offline Robolectric settings still to do | STALE | The installed init script sets `robolectric.offline`. Line 372 (decide H10 round 3) is also done |
+  | 10 | HO 273 (disk table) | `tmp/` exists only during a run | STALE | `strongbox-build/tmp/worker` exists now with 236 leftover entries |
+  | 11 | HO 263, 280 (section 8) | Repo and root-owned file lists | STALE (incomplete) | Neither `sep/testjvm/`, `/opt/ck-testjvm/` nor the installed init script is listed |
+  | 12 | RS 655 | Restricted traces show `fd` denied "and `cgroup` once" (of `/proc/self/`) | UNSUPPORTED for `cgroup` | Decision 46 lists `/proc/self/fd` once as denied, plus `/sys` cgroup `cpu.max`/`memory.max`, not `/proc/self/cgroup`. The raw traces are off limits to me. This is Q12 text, so ask the owner before changing it |
+  | 13 | HO 540 | "a traced run needs 1.5 GB" | UNSUPPORTED | No tracked file I searched says this about a traced run |
+  | 14 | RS 655 "Open:" list | Reads as the full open list | STALE (incomplete) | It omits: H10 row open; `~/ck-o3-iso/.oauth-token` still exists; `/media/temp_storage/o3-exp` still exists; `ci/mutation-o3` not deleted; Gradle upgrade deferred |
+  | 15 | RS 171 (H11 row) | Second 2026-12-16 clause: "not installed, not on `main`" | STALE (weak) | "Older text follows" comes after it, so a reader can take it as current |
+  | 16 | Missing from both | Owner's rule: no Q12 change without asking | Missing | It is in the memory note. Decision 46 records the spec-edit rule and mentions an "ask-first rule", but neither HO nor RS states it |
+  
+  **Checked and found true.**
+  - HO top line (`f6b6279`, not pushed; toolchain 2 ahead).
+  - Approval quotes in decisions 46 to 50 match the owner statements.
+  - Installed init script, wrapper and `ck_grants.h` are byte-identical to the repo copies, and `ck_testjvm.c` matches by sha256 (`929dd068`).
+  - Binary `d1db353a` and old header `7db3caf8` match decision 48.
+  - Sticky bits are on `tmp` and `tmp/worker`, and the symlink refusal is in `sb_build.sh`.
+  - `evidence.txt` shows 517 run, 6 failures, probe 26/26, no difference from the previous probe, and the regression counts.
+  - The archived `o3/source` header holds placeholders.
+  - `O3_SPEC.md` status lines agree, and its Q12 text is unchanged since `a74437a`.
+  
+  `claude --version` segfaulted (rc 139) in my shell, so 2.1.351 rests on the symlink. I do not know whether it also fails for the owner.
+  
+  ### Proposed replacement text (nothing applied)
+  
+  **1, 4, 5, 13, 16: replace all of HO item 34 (line 540) with:**
+  > **34. 2026-12-17: O3 approved and committed. READ WITH ITEM 33, whose grant-table, init-script, sticky-bit, commit-gate and "PICK UP HERE" bullets it replaces.**
+  > - **Approved by the owner:** the whole grant table and both init-script lines (decisions 46, 47), the `sb_build.sh` and init-comment edits (49), the wrapper (50). Installed `ck_grants.h` comments updated (48; binary unchanged).
+  > - **Sticky-bit weak spot CLOSED (49):** probe run `phaseC/probe3.*`: 517 run, 6 `ProductionSourceHygieneTest` failures, probe 26/26, identical to probe2; the owner's `ckrunner` move test was refused, control ok.
+  > - **Repos:** `5cfa27e` (decision 46) and `f6b6279` (gate commit: `sep/testjvm/`, the three live files, records) are committed; `~/toolchain` `main` is 2 ahead of origin. `~/.claude` `main` `22f7dc3` is 2 ahead. NOTHING is pushed. Uncommitted: a status fix in `REVIEW_AND_STATUS.md`.
+  > - **Cleanup:** `ck-run/o3-full` and the contents of `out/app` are gone; rebuild before another probe.
+  > - **Owner rules:** do not change Q12 (status or wording, drafts included) without asking. Spec edits only where the text marks something pending (decision 46). Do not delete the H12 leftovers in `/tmp` now.
+  > - **Next in H11:** O2. Open: see the 2026-12-17 section of the review doc. Claude Code is 2.1.351; hook checks last made on 2.1.346. Build disk 1.1 GB free.
+  
+  **2: RS 172**, replace "default-timeout and cycle-probe additions local at `1d9f19f`, not pushed)" with "default-timeout and cycle-probe additions at `1d9f19f`, pushed 2026-12-16, that CI run not read)".
+  
+  **3: HO 303**, replace the last two sentences with: "Since 2026-12-16 the O3 launcher restricts every `ck-test` test run (items 33 and 34). The static scan is not built. The `CK_SANDBOX=1` path is not covered."
+  
+  **6: HO 548**, replace the second bullet half with: "old `/tmp` leftovers (do not delete the H12 ones now, owner 2026-12-17). On 2026-12-17 at about 05:25 UTC, 246 `flock 9` processes were waiting on deleted `/tmp/handoff_t_*` lock files (116 from Dec 15, 130 from Dec 17, probably from the handoff test and mutation runs)."
+  
+  **7: HO 32**, start the cell with: "(2026-12-17: 2.1.351 installed; live checks not repeated since 2.1.346.)"
+  
+  **8: HO 26:** "`/dev/sdb`, ext4, 5.9 GB, 4.6 GB used, 1.1 GB free (2026-12-17). **Slow and variable** (see the sandbox timings in section 10)."
+  
+  **9: HO 372 and 373**, prefix each with "[Done; historical]". For 373 add "(the installed init script sets Robolectric offline)".
+  
+  **10: HO 273**, replace the `tmp/` parenthesis with: "`tmp/` is recreated by `sb_build.sh`; `ckrunner`'s leftover folders under `tmp/worker` stay until the wrapper empties it at the next test run".
+  
+  **11: HO after line 280:** "Added 2026-12-17: repo `sep/testjvm/` (launcher source, grant table, Makefile); root-owned `/opt/ck-testjvm/` and `strongbox-build/redirect-build.init.gradle`."
+  
+  **12: RS 655 (needs the owner's yes):** "(the restricted full-suite trace recorded in decision 46 shows `/proc/self/fd` denied once; it lists no `/proc/self/cgroup` denial; the owner decides)". First have someone who may read the traces confirm whether there was one.
+  
+  **14: RS 655**, append to "Open:": "; H10 (row still Open); delete `~/ck-o3-iso/.oauth-token`, `/media/temp_storage/o3-exp` and `ci/mutation-o3` (owner); Gradle upgrade deferred."
+  
+  **15: RS 171**, before "**2026-12-16: O3 Phase A work done" insert "[Superseded:]".
+  
+  **16: RS, end of the 2026-12-17 section:** "Owner rule (2026-12-17): Q12 is not changed (status or wording, drafts included) without asking the owner first."
+  
+</agent-message>

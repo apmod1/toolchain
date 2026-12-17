@@ -1,0 +1,11 @@
+== probe3 (run 2026-12-17, installed path)
+discovered 517 executed 517 failed 6 skipped 0
+per-test differences probe3 vs previous probe run: 0
+probe cases passed: 26 of 26
+failed cases not from the hygiene class: 0
+== regression scripts on the staged tree before commit f6b6279
+test_handoff exit=0 TOTAL passed 34 / 34 
+mutate_handoff exit=0 killed 23 / 24 
+mutate_sandbox exit=0 killed 21 / 21 
+test_ck_run exit=0 TOTAL passed 289 / 289 
+test_repo_hygiene exit=0 TOTAL passed 22 / 22 

@@ -1,0 +1,112 @@
+=== trace-report.txt
+trace files: 550
+== E12(2) attempts at old places (2 distinct)
+== E3 denied (/proc) (11 distinct)
+    2  openat /proc/1/cmdline EACCES
+    1  openat /proc/1345182/cwd/.attach_pid1345182 EACCES
+    1  openat /proc/1345182/root/tmp EACCES
+    1  openat /proc/1345182/root/tmp/.attach_pid1345182 EACCES
+    1  openat /proc/1345267/stat EACCES
+    2  openat /proc/1345382/stat EACCES
+    1  openat /proc/1346571/stat EACCES
+    1  openat /proc/net/if_inet6 EACCES
+    2  openat /proc/self/cgroup EACCES
+    8  openat /proc/self/coredump_filter EACCES
+    4  openat /proc/self/fd EACCES
+== E3 denied (cwd) (2 distinct)
+== E3 denied (hsperfdata) (1 distinct)
+== E3 denied (other) (21 distinct)
+    4  openat /sys/fs/cgroup/user.slice/cpu.max EACCES
+    2  openat /sys/fs/cgroup/user.slice/memory.max EACCES
+    4  openat /sys/fs/cgroup/user.slice/user-1000.slice/cpu.max EACCES
+    2  openat /sys/fs/cgroup/user.slice/user-1000.slice/memory.max EACCES
+    8  openat /sys/fs/cgroup/user.slice/user-1000.slice/session-2.scope/cpu.max EACCES
+    4  openat /sys/fs/cgroup/user.slice/user-1000.slice/session-2.scope/memory.max EACCES
+== E6 connects (4 distinct)
+== E8 programs started (5 distinct)
+== Q12 /proc results (21 distinct)
+    2  /proc/N ok
+    2  /proc/N/cmdline EACCES
+    1  /proc/N/cwd/.attach_pid1345182 EACCES
+    1  /proc/N/maps ok
+    1  /proc/N/root/tmp EACCES
+    1  /proc/N/root/tmp/.attach_pid1345182 EACCES
+    4  /proc/N/stat EACCES
+    1  /proc/N/stat ok
+    2  /proc/N/status ok
+    6  /proc/cpuinfo ok
+    6  /proc/meminfo ok
+    1  /proc/net/if_inet6 EACCES
+    1  /proc/net/if_inet6 ok
+    2  /proc/self/cgroup EACCES
+    2  /proc/self/cgroup ok
+    8  /proc/self/coredump_filter EACCES
+    4  /proc/self/fd EACCES
+    2  /proc/self/mountinfo ok
+    8  /proc/stat ok
+ 1003  /proc/sys/kernel/random/boot_id ok
+    3  /proc/sys/vm/overcommit_memory ok
+=== e12-report.txt
+trace files: 514
+== E12(2) attempts at old places (2 distinct)
+== E3 denied (/proc) (3 distinct)
+    1  openat /proc/1368525/stat EACCES
+    4  openat /proc/self/coredump_filter EACCES
+    1  openat /proc/self/fd EACCES
+== E3 denied (cwd) (1 distinct)
+== E3 denied (hsperfdata) (1 distinct)
+== E3 denied (other) (8 distinct)
+    4  openat /sys/fs/cgroup/user.slice/cpu.max EACCES
+    2  openat /sys/fs/cgroup/user.slice/memory.max EACCES
+    4  openat /sys/fs/cgroup/user.slice/user-1000.slice/cpu.max EACCES
+    2  openat /sys/fs/cgroup/user.slice/user-1000.slice/memory.max EACCES
+    8  openat /sys/fs/cgroup/user.slice/user-1000.slice/session-2.scope/cpu.max EACCES
+    4  openat /sys/fs/cgroup/user.slice/user-1000.slice/session-2.scope/memory.max EACCES
+== E6 connects (2 distinct)
+== E8 programs started (4 distinct)
+== Q12 /proc results (14 distinct)
+    2  /proc/N ok
+    1  /proc/N/maps ok
+    1  /proc/N/stat EACCES
+    1  /proc/N/stat ok
+    4  /proc/cpuinfo ok
+   40  /proc/meminfo ok
+    1  /proc/net/if_inet6 ok
+    2  /proc/self/cgroup ok
+    4  /proc/self/coredump_filter EACCES
+    1  /proc/self/fd EACCES
+    2  /proc/self/mountinfo ok
+    5  /proc/stat ok
+ 1004  /proc/sys/kernel/random/boot_id ok
+    3  /proc/sys/vm/overcommit_memory ok
+=== e12b-report.txt
+trace files: 512
+== E3 denied (/proc) (3 distinct)
+    1  openat /proc/1370182/stat EACCES
+    4  openat /proc/self/coredump_filter EACCES
+    1  openat /proc/self/fd EACCES
+== E3 denied (cwd) (1 distinct)
+== E3 denied (other) (8 distinct)
+    4  openat /sys/fs/cgroup/user.slice/cpu.max EACCES
+    2  openat /sys/fs/cgroup/user.slice/memory.max EACCES
+    4  openat /sys/fs/cgroup/user.slice/user-1000.slice/cpu.max EACCES
+    2  openat /sys/fs/cgroup/user.slice/user-1000.slice/memory.max EACCES
+    8  openat /sys/fs/cgroup/user.slice/user-1000.slice/session-2.scope/cpu.max EACCES
+    4  openat /sys/fs/cgroup/user.slice/user-1000.slice/session-2.scope/memory.max EACCES
+== E6 connects (2 distinct)
+== E8 programs started (4 distinct)
+== Q12 /proc results (14 distinct)
+    2  /proc/N ok
+    1  /proc/N/maps ok
+    1  /proc/N/stat EACCES
+    1  /proc/N/stat ok
+    4  /proc/cpuinfo ok
+   40  /proc/meminfo ok
+    1  /proc/net/if_inet6 ok
+    2  /proc/self/cgroup ok
+    4  /proc/self/coredump_filter EACCES
+    1  /proc/self/fd EACCES
+    2  /proc/self/mountinfo ok
+    5  /proc/stat ok
+ 1003  /proc/sys/kernel/random/boot_id ok
+    3  /proc/sys/vm/overcommit_memory ok

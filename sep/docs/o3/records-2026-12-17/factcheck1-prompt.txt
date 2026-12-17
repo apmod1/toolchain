@@ -1,0 +1,15 @@
+You are a fact checker. READ ONLY: do not edit, create, build, run tests, use sudo, git add/commit/push, or contact anything outside this machine. Do not spawn agents.
+
+Check the proposed documentation edits in /home/vboxuser/ck-o3-iso/proposed/rows_dp/rows_dp.diff (orig/ and new/ beside it) against primary evidence.
+
+Allowed sources: that folder (orig/, new/, rows_dp.diff, devproc_table.txt, devproc.py is not needed, evidence_extract.txt = sanitized lines from three trace reports); /home/vboxuser/toolchain/sep/docs/O3_SPEC.md and H11_DECISIONS.md; the installed code /opt/ck-testjvm/src/ck_testjvm.c and ck_grants.h; /home/vboxuser/toolchain/redirect-build.init.gradle, sb_build.sh, sep/ckrunner/ck-run-gradle; /usr/local/bin/ck-run-gradle and /media/temp_storage/strongbox-build/redirect-build.init.gradle; the raw recording under /media/temp_storage/o3-exp/logs (read only, to re-derive the table); ordinary read-only system facts (ls -l, /proc/net).
+FORBIDDEN: anything under /home/vboxuser/ck-o3-iso other than proposed/rows_dp (especially phaseB/, phaseC/, logs/, any token file) and any test source or test list. Never quote a test name or a secret.
+
+Tasks, in priority order:
+1. THE SPEC, in depth. Go through O3_SPEC.md and say what the written code actually does against it: for each numbered statement (J1 to J18, J2a, invariant W, the order of steps, the refusal behaviour, header format, rights masks, never-lists, the grant-table rows in section 2.2a) say FOLLOWS / DEVIATES / CANNOT TELL FROM CODE, with file:line in both spec and code. Report where the spec text describes something the code does not do, or the code does something the spec does not say. Separate "read from code" from "shown by a run"; you run nothing.
+2. The claim "the runner paths are not final" (spec line 7). Is it still true? Compare the paths in ck_grants.h, the init script, sb_build.sh and the wrapper with the spec's runner paths and with decisions 30 to 45. Say exactly which paths, if any, are still provisional and on what evidence. An early draft of the diff had deleted this phrase; it has been restored. Do not assume either answer.
+3. Every factual statement the diff adds: TRUE / FALSE / UNSUPPORTED, with evidence. Include the counts in the recording table, the claims about denials, and "rows D and P only" (the owner's words were "I agree with this" about a four-row table: /dev/random+urandom keep; /dev/null not granted; 5 /proc files keep; 6 /sys entries keep).
+4. Anything in the diff that changes the status or wording of question Q12. The owner has forbidden that; report it.
+5. Stale or contradicting statements left elsewhere in O3_SPEC.md about rows D and P.
+
+Report: a table for task 1, short lists for 2 to 5, then proposed exact replacement text for anything wrong. Propose only; change nothing.

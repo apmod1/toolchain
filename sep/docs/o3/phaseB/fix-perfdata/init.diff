@@ -1,0 +1,13 @@
+--- installed
++++ proposed
+@@ -3,6 +3,10 @@
+ // Recreated 2026-12-04 from the original (found in a session transcript); it lives on the build disk, copy it back after a reformat.
+ // Also moves the unit-test JVMs' java.io.tmpdir to the build disk: lazysodium's resource-loader extracts libsodium there
+ // (3 x 5.3 MB per test run) and leaves it behind. The directory must exist; sb_build.sh creates it before and wipes it after each run.
++// O3 E12(2): set inside the Gradle process before any task exists, so that Gradle's JDK probe (whose arguments cannot be set)
++// and every other JVM it starts write no /tmp/hsperfdata_*. ProcessEnvironment is an INTERNAL Gradle API: recheck on any upgrade.
++gradle.services.get(org.gradle.internal.nativeintegration.ProcessEnvironment).setEnvironmentVariable('JAVA_TOOL_OPTIONS', '-XX:-UsePerfData')
++
+ allprojects {
+     layout.buildDirectory.set(new File("/media/temp_storage/strongbox-build/out", project.path == ":" ? "root" : project.path.substring(1).replace(':', '_')))
+     // O3 (DRAFT): the test worker runs under the Landlock launcher. J16 prerequisites and the J18 check.

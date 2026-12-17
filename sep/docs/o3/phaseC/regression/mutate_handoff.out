@@ -1,0 +1,25 @@
+no O_NOFOLLOW on files       KILLED  FAIL  only the plain, small TEST-*.xml is copied  (2, ['TEST-good.xml', 'TEST-link.xml'])
+no O_NOFOLLOW on folders     KILLED  FAIL  a symlinked middle folder (out/app) is not followed  
+no S_ISREG check             KILLED  FAIL  only the plain, small TEST-*.xml is copied  (2, ['TEST-fifo.xml', 'TEST-good.xml'])
+no per-file cap              SURVIVED  
+no count cap                 KILLED  FAIL  the file count is capped  (5, [])
+no total cap                 KILLED  FAIL  the total size is capped  (5, [])
+no freshness check           KILLED  FAIL  a result older than the run is rejected  (2, [])
+any file name                KILLED  FAIL  only the plain, small TEST-*.xml is copied  (3, ['.bashrc', 'TEST-good.xml', 'other.
+destination link kept        KILLED  OSError: [Errno None] None: '/tmp/handoff_t_ls9f7msv/e/dst'
+build log noclobber off      KILLED  FAIL  sb_build.sh: a planted log symlink is not written through  BUILD-OUTPUT
+compile log noclobber off    KILLED  FAIL  sb_compile.sh: a planted log symlink is not written through  BUILD-OUTPUT
+no linked-folder refusal     KILLED  FAIL  sb_build.sh refuses a symlinked out/app and deletes nothing behind it  exit=0  log=/
+wrapper path check weak      KILLED  FAIL  wrapper: refuses '..' escape  127 /tmp/handoff_t_dwehgv1g/wb/wrapper: line 64: /tmp/
+wrapper no umask             KILLED  FAIL  wrapper: a real scratch folder runs, with group-writable umask  RAN umask=0022
+no guard before build        KILLED  FAIL  hand-off: a surviving build-user process before the build -> refused, exit 3 expect=
+no guard after build         KILLED  FAIL  hand-off: ck-test: a survivor after the build -> nothing is reported         expect=
+no guard after mutant build  KILLED  FAIL  hand-off: ck-mutant: a survivor after the build -> nothing is reported       expect=
+no run lock                  KILLED  FAIL  hand-off: a second runner waits for the run lock                             expect=
+old copytree back            KILLED  FAIL  hand-off: a linked result file is not read                                   expect=
+config cache left on         KILLED  FAIL  wrapper: turns the configuration cache off (its folder is mode 700, so the scratch t
+tree opened while filling    KILLED  FAIL  refused: class with a dot                                                    expect=
+lock not passed down         KILLED  FAIL  hand-off: the real build launch passes the lock descriptor to the script     expect=
+lock fd trusted blindly      KILLED  FAIL  lock: a descriptor of another file is not trusted  
+owner deletes old results    KILLED  FAIL  sb_build.sh itself deletes nothing under out/app (the wrapper does, as ckrunner)  
+killed 23 / 24

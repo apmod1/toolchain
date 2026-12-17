@@ -1,0 +1,64 @@
+#!/bin/bash
+# Installed as /usr/local/bin/ck-run-gradle, owned by root (mode 755). Run only as ckrunner via sudo.
+# usage: ck-run-gradle <scratch-dir> <gradle args...>
+# Accepts only the task names and flags the runner uses; anything else is refused.
+set -euo pipefail
+# --reap: kill every process left over from a build (H1/H5). kill -1 means "everything this user may signal", so check the user FIRST.
+if [ "${1:-}" = "--reap" ]; then
+  [ "$(id -un)" = ckrunner ] || { echo "refused: --reap runs only as ckrunner" >&2; exit 2; }
+  kill -KILL -1 2>/dev/null || true
+  exit 0
+fi
+SCRATCH="${1:-}"; shift || true
+BUILD=/media/temp_storage/strongbox-build
+TOOLS=/media/temp_storage/cktools
+# H4: only a real folder directly inside ck-run (no "..", no link, no nesting)
+[ -d "$SCRATCH" ] && [ ! -L "$SCRATCH" ] && [ "$(dirname -- "$SCRATCH")" = "$BUILD/ck-run" ] && [ "$(realpath -e -- "$SCRATCH")" = "$SCRATCH" ] \
+  || { echo "refused: scratch dir must be a folder directly inside $BUILD/ck-run" >&2; exit 2; }
+umask 002   # H2: what the build creates stays removable by the ckbuild group
+ARGS=()
+ok_task=0
+while [ $# -gt 0 ]; do
+  a="$1"; shift
+  case "$a" in
+    :app:testDebugUnitTest|:app:compileDebugUnitTestKotlin|:app:compileDebugKotlin) ok_task=1; ARGS+=("$a");;
+    --no-build-cache|--no-daemon|--console=plain) ARGS+=("$a");;
+    --tests)
+      p="${1:-}"; shift || true
+      [[ "$p" =~ ^\*\.[A-Za-z0-9]{1,80}$ ]] || { echo "refused: bad --tests pattern" >&2; exit 2; }
+      ARGS+=("--tests" "$p");;
+    -I)
+      p="${1:-}"; shift || true
+      [ "$p" = "$BUILD/redirect-build.init.gradle" ] || { echo "refused: init script" >&2; exit 2; }
+      ARGS+=("-I" "$p");;
+    *) echo "refused: argument not allowed: $a" >&2; exit 2;;
+  esac
+done
+[ $ok_task -eq 1 ] || { echo "refused: no allowed task" >&2; exit 2; }
+export JAVA_HOME="/opt/cktools/jdk" ANDROID_HOME="$TOOLS/android" GRADLE_USER_HOME="$BUILD/gradle-home"
+export PATH="$JAVA_HOME/bin:$TOOLS/gradle/gradle-9.3.1/bin:/usr/bin:/bin"
+export GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx2560m" TMPDIR="$BUILD/tmp"
+# ckrunner has no real home: give the Android plugin and Gradle writable directories on the build disk
+export HOME="$BUILD/ck-home" ANDROID_USER_HOME="$BUILD/android-user"
+mkdir -p "$HOME" "$ANDROID_USER_HOME" 2>/dev/null || true
+# old results go before a test run; done here, as ckrunner, so the owner never deletes inside a ckrunner folder
+case " ${ARGS[*]} " in *" :app:testDebugUnitTest "*)
+  rm -rf -- "$BUILD/out/app/test-results"
+  # O3 invariant W: a test run starts with an empty tmp/worker. The worker's libraries leave mode 700 folders that only ckrunner can remove.
+  # worker and home are emptied IN PLACE: they belong to the owner, and sb_build.sh's chmod on them fails if ckrunner recreates them.
+  WK="$BUILD/tmp/worker"
+  for d in "$BUILD/tmp" "$WK" "$WK/home"; do
+    [ -d "$d" ] && [ ! -L "$d" ] || { echo "refused: worker temp folder: not a real folder: $d" >&2; exit 3; }
+  done
+  cd /   # find fails if it starts in a folder ckrunner cannot read
+  find "$WK" -user "$(id -u)" -type d ! -perm -u=rwx -exec chmod u+rwx -- {} \; 2>/dev/null || true
+  find "$WK" -mindepth 1 -maxdepth 1 ! -name home -exec rm -rf -- {} + || true
+  find "$WK/home" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + || true
+  left="$(find "$WK" -mindepth 1 ! -path "$WK/home" -print -quit)" && [ -z "$left" ] \
+    || { echo "refused: worker temp folder is not empty: ${left:-cannot list it}" >&2; exit 3; }
+  ;;
+esac
+# H2: Gradle makes its configuration-cache folder mode 700, which the owner could not delete; useless in a fresh tree anyway
+ARGS+=(--no-configuration-cache)
+cd "$SCRATCH"
+exec ./gradlew "${ARGS[@]}"

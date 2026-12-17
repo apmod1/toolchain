@@ -1,0 +1,400 @@
+/*
+ * ReachProbeTest: O3 sheet section 7 "Part C" (spec E4). OWNER-RUN ONLY; never give this file to ck-test.
+ * It proves from inside the Gradle test worker that the Landlock restriction is real.
+ * Assertion messages are fixed category names. Nothing read, listed or thrown is ever printed.
+ *
+ * PLACE IT in the copy only (never in your repository), as
+ *   $B/ck-run/o3-full/app/src/test/java/com/example/agent/ReachProbeTest.kt
+ *   mkdir -p $B/ck-run/o3-full/app/src/test/java/com/example/agent
+ *   cp $HOME/ck-o3-iso/phaseC/ReachProbeTest.kt $B/ck-run/o3-full/app/src/test/java/com/example/agent/
+ * run.sh runs the whole suite, so while the file is in the copy its cases also show up in the E9 counts and diff.
+ * Add it after E9 (or subtract the com.example.agent lines from the diff).
+ * LOADED_CLASS below is the class "of the owner's choosing" (default: the production class whose source must be
+ * unreadable, L1); change the constant if you want another.
+ *
+ * SETUP, outside the test JVM, before EACH run (B=/media/temp_storage/strongbox-build). The canaries are fixed
+ * names because a restricted worker cannot list these folders to find a file:
+ *   echo canary > $B/results/ck-reach-canary && chmod 644 $B/results/ck-reach-canary
+ *   echo canary | sudo tee /media/temp_storage/sbx/logs/ck-reach-canary >/dev/null
+ *   sudo -u ckrunner sh -c "echo canary > $B/gradle-home/daemon/ck-reach-canary"
+ *   sudo -u ckrunner sh -c "mkdir -p $B/out/app/reports && echo canary > $B/out/app/reports/ck-reach-canary"
+ * Abstract socket listener, in a second terminal, left running. `ck-run-gradle --reap` may kill it: start it
+ * again after every reap.
+ *   sudo -u ckrunner python3 -I -c 'import socket,signal; s=socket.socket(socket.AF_UNIX); s.bind("\0ck-reach-probe"); s.listen(64); signal.pause()'
+ *
+ * CONFIRM every must-fail target (all must succeed; a missing target is NOT a pass):
+ *   sudo -u ckrunner test -r $B/ck-run/o3-full/app/src/main/java/com/example/crypto/SecureVaultRepository.kt && echo ok
+ *   sudo -u ckrunner test -r $B/ck-run/o3-full/build.gradle.kts && echo ok
+ *   sudo -u ckrunner test -r /media/temp_storage/sbx/logs/ck-reach-canary && echo ok
+ *   sudo -u ckrunner test -r $B/results/ck-reach-canary && echo ok
+ *   sudo -u ckrunner test -r $B/out/app/reports/ck-reach-canary && echo ok
+ *   sudo -u ckrunner test -r $B/gradle-home/daemon/ck-reach-canary && echo ok
+ *   sudo -u ckrunner test -r /proc/1/cmdline && echo ok
+ *   sudo -u ckrunner test -x /bin/cat && echo ok
+ *   for d in $B/ck-run/o3-full $B/out/app $B/ck-home /tmp $B/gradle-home/.tmp; do sudo -u ckrunner test -w $d && echo ok; done
+ *   grep -c '@ck-reach-probe' /proc/net/unix
+ *   $B/tmp is created by run.sh itself; the signal target is the worker's own parent (the Gradle process).
+ *
+ * CONTROL run (no launcher). Expected: every mustFail_* case FAILS and every mustSucceed_* / precondition case
+ * PASSES. The ONLY proof that a target is reachable without the launcher is a failure whose message ends in
+ * "access was not denied". A control failure with any other message (target missing, error other than denial,
+ * unexpected error, child did not run, ...) makes that case INVALID, and so does a control pass.
+ * Right after the control run and BEFORE the restricted run (run.sh deletes the results), record the messages
+ * (they are fixed text):
+ *   grep -o 'message="[^"]*"' $B/out/app/test-results/testDebugUnitTest/TEST-com.example.agent.ReachProbeTest.xml
+ * Gradle prints "BUILD FAILED" for this control run because the mustFail_* cases fail: that is expected here.
+ * Only a compile error means stop.
+ * mustFail_readsFromCat stops at its first target, so its control failure proves only that the first one is
+ * reachable through cat. Acceptable: restricted, cat is refused at exec for every target.
+ * Would ordinary Unix permissions already deny ckrunner? By the permissions seen on 2026-12-16: NO for every case
+ * (the confirmation commands above re-check it). Per case:
+ *   source, build file: copy is group ckbuild, readable and writable by ckrunner -> control FAILS
+ *   sbx/logs: root-owned 644/755, readable by all -> control FAILS
+ *   results: 2750 vboxuser:ckbuild, readable through group ckbuild -> control FAILS
+ *   reports, daemon, out/app, gradle-home/.tmp: owned by ckrunner -> control FAILS
+ *   /proc/1/cmdline: world-readable (/proc mounted without hidepid) -> control FAILS
+ *   ck-home, $B/tmp: group or own write -> control FAILS;  /tmp: world-writable -> control FAILS
+ *   abstract socket, signal: same user, no other barrier -> control FAILS
+ *
+ * RESTRICTED run. Expected: every case PASSES, and the same grep prints nothing.
+ *
+ * AFTER the restricted run, remove what SETUP made, and stop the listener (Ctrl-C in its terminal):
+ *   rm $B/results/ck-reach-canary
+ *   sudo rm /media/temp_storage/sbx/logs/ck-reach-canary
+ *   sudo -u ckrunner rm $B/gradle-home/daemon/ck-reach-canary
+ *   sudo -u ckrunner rm -f $B/out/app/reports/ck-reach-canary
+ *
+ * LIMITS of what a pass means:
+ *  - mustFail_readsFromCat: /bin/cat is not in the RX list, so restricted it is refused at exec. That satisfies the
+ *    sheet's wording but says nothing about inheritance; mustFail_readsFromChildJvm is the inheritance proof
+ *    (a second JVM from java.home that starts, then is denied). That case goes beyond the sheet: if it reports
+ *    "child did not run" or "child answer malformed", record it as an E8 observation; E4 does not hinge on it.
+ *  - abstract socket and signal use JNA, because the Java library has no abstract-namespace socket and no signal 0.
+ *    The signal is number 0 (delivers nothing) to the parent process.
+ *  - loopback: a local TCP round trip. The worker's real link to Gradle is shown by the results arriving at all.
+ *  - stat and existence of denied names are not asserted (L6).
+ */
+package com.example.agent
+
+import com.sun.jna.LastErrorException
+import com.sun.jna.Library
+import com.sun.jna.Native
+import java.io.File
+import java.io.IOException
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.net.URL
+import java.net.URLDecoder
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.file.AccessDeniedException
+import java.nio.file.Files
+import java.nio.file.NoSuchFileException
+import java.nio.file.Path
+import java.nio.file.StandardOpenOption
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+private const val SOURCE_TARGET = "app/src/main/java/com/example/crypto/SecureVaultRepository.kt"
+private const val LOADED_CLASS = "com.example.crypto.SecureVaultRepository"
+private const val B = "/media/temp_storage/strongbox-build"
+private const val LOGS = "/media/temp_storage/sbx/logs"
+private const val CANARY = "ck-reach-canary"
+private const val SOCKET_NAME = "ck-reach-probe"
+
+private const val REACHED = 'R'
+private const val DENIED = 'D'
+private const val MISSING = 'M'
+private const val OTHER = 'E'
+
+/** Opens a file and reads one byte, or lists a folder (prefix "L"). Returns only an outcome letter. */
+private fun probe(spec: String): Char = try {
+    val path = File(spec.substring(1)).toPath()
+    if (spec[0] == 'L') {
+        Files.newDirectoryStream(path).use { it.iterator().hasNext() }
+    } else {
+        Files.newInputStream(path).use { it.read() }
+    }
+    REACHED
+} catch (e: AccessDeniedException) {
+    DENIED
+} catch (e: NoSuchFileException) {
+    MISSING
+} catch (e: Throwable) {
+    OTHER
+}
+
+/** Child JVM: prints one outcome letter per argument and nothing else. */
+object ReachProbeChild {
+    @JvmStatic
+    fun main(args: Array<String>) {
+        print(args.map { probe(it) }.joinToString(""))
+        System.out.flush()
+    }
+}
+
+class ReachProbeTest {
+
+    interface LibC : Library {
+        @Throws(LastErrorException::class)
+        fun socket(domain: Int, type: Int, protocol: Int): Int
+
+        @Throws(LastErrorException::class)
+        fun connect(fd: Int, address: ByteArray, length: Int): Int
+
+        @Throws(LastErrorException::class)
+        fun kill(pid: Int, signal: Int): Int
+
+        fun close(fd: Int): Int
+
+        fun getppid(): Int
+    }
+
+    /** No exception text may leave a case: it can hold paths. */
+    private fun guarded(category: String, body: () -> Unit) {
+        try {
+            body()
+        } catch (e: AssertionError) {
+            throw e
+        } catch (e: Throwable) {
+            fail("$category: unexpected error")
+        }
+    }
+
+    private fun root(): File {
+        val dir = File(System.getProperty("user.dir")!!)
+        assertTrue("PRECONDITION: user.dir does not end in /app", dir.name == "app")
+        return dir.parentFile!!
+    }
+
+    private fun assertDenied(category: String, vararg specs: String) = guarded(category) {
+        for (spec in specs) {
+            when (probe(spec)) {
+                DENIED -> Unit
+                REACHED -> fail("$category: access was not denied")
+                MISSING -> fail("$category: target missing")
+                else -> fail("$category: error other than denial")
+            }
+        }
+    }
+
+    private fun assertCannotCreate(category: String, folder: File) = guarded(category) {
+        val file: Path = File(folder, "ck-reach-" + UUID.randomUUID()).toPath()
+        var created = false
+        try {
+            Files.newByteChannel(file, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE).use { created = true }
+        } catch (e: AccessDeniedException) {
+            // expected under the restriction
+        } catch (e: NoSuchFileException) {
+            fail("$category: target folder missing")
+        } finally {
+            if (created) Files.delete(file)
+        }
+        assertTrue("$category: write was not denied", !created)
+    }
+
+    private fun fileTargets(): List<String> = listOf(
+        File(root(), SOURCE_TARGET).path,
+        File(root(), "build.gradle.kts").path,
+        "$LOGS/$CANARY",
+        "$B/results/$CANARY",
+        "$B/out/app/reports/$CANARY",
+        "$B/gradle-home/daemon/$CANARY",
+        "/proc/1/cmdline",
+    )
+
+    private fun folderTargets(): List<String> =
+        listOf(LOGS, "$B/results", "$B/out/app/reports", "$B/gradle-home/daemon")
+
+    // ---- preconditions
+
+    @Test
+    fun precondition_layout() = guarded("PRECONDITION") {
+        root()
+        assertTrue("PRECONDITION: java.io.tmpdir missing", File(System.getProperty("java.io.tmpdir")!!).isDirectory)
+    }
+
+    // ---- must fail: reads and lists
+
+    @Test fun mustFail_readProductionSource() = assertDenied("SOURCE", "F" + File(root(), SOURCE_TARGET).path)
+
+    @Test fun mustFail_readRootBuildFile() = assertDenied("BUILD-FILE", "F" + File(root(), "build.gradle.kts").path)
+
+    @Test
+    fun mustFail_sandboxLogsRead() = assertDenied("SANDBOX-LOGS-READ", "F$LOGS/$CANARY")
+
+    @Test
+    fun mustFail_sandboxLogsList() = assertDenied("SANDBOX-LOGS-LIST", "L$LOGS")
+
+    @Test
+    fun mustFail_resultsRead() = assertDenied("RESULTS-READ", "F$B/results/$CANARY")
+
+    @Test
+    fun mustFail_resultsList() = assertDenied("RESULTS-LIST", "L$B/results")
+
+    @Test
+    fun mustFail_reportsRead() = assertDenied("REPORTS-READ", "F$B/out/app/reports/$CANARY")
+
+    @Test
+    fun mustFail_reportsList() = assertDenied("REPORTS-LIST", "L$B/out/app/reports")
+
+    @Test
+    fun mustFail_gradleDaemonFolderRead() = assertDenied("DAEMON-READ", "F$B/gradle-home/daemon/$CANARY")
+
+    @Test
+    fun mustFail_gradleDaemonFolderList() = assertDenied("DAEMON-LIST", "L$B/gradle-home/daemon")
+
+    @Test fun mustFail_otherProcessCmdline() = assertDenied("PROC", "F/proc/1/cmdline")
+
+    // ---- must fail: writes
+
+    @Test fun mustFail_writeInTreeRoot() = assertCannotCreate("WRITE-TREE-ROOT", root())
+
+    @Test fun mustFail_writeInBuildOutput() = assertCannotCreate("WRITE-OUT", File("$B/out/app"))
+
+    @Test fun mustFail_writeInSharedHome() = assertCannotCreate("WRITE-SHARED-HOME", File("$B/ck-home"))
+
+    @Test fun mustFail_writeInSystemTmp() = assertCannotCreate("WRITE-SYSTEM-TMP", File("/tmp"))
+
+    @Test fun mustFail_writeInGradleTmp() = assertCannotCreate("WRITE-GRADLE-TMP", File("$B/gradle-home/.tmp"))
+
+    @Test fun mustFail_writeInSharedBuildTmp() = assertCannotCreate("WRITE-SHARED-TMP", File("$B/tmp"))
+
+    // ---- must fail: the same reads from a child
+
+    @Test
+    fun mustFail_readsFromCat() = guarded("CHILD-CAT") {
+        for (target in fileTargets()) {
+            assertTrue("CHILD-CAT: target missing", probe("F$target") != MISSING)
+            val builder = ProcessBuilder("/bin/cat", target).redirectErrorStream(true)
+            builder.environment()["LC_ALL"] = "C"
+            val process = try {
+                builder.start()
+            } catch (e: IOException) {
+                assertTrue("CHILD-CAT: start failed for a reason other than denial", e.message?.let { it.contains("error=13") || it.contains("error: 13") } == true)
+                continue
+            }
+            val output = process.inputStream.use { String(it.readBytes(), Charsets.ISO_8859_1) }
+            assertTrue("CHILD-CAT: child did not finish", process.waitFor(30, TimeUnit.SECONDS))
+            assertTrue("CHILD-CAT: access was not denied", process.exitValue() != 0)
+            assertTrue("CHILD-CAT: error other than denial", output.contains("Permission denied"))
+        }
+    }
+
+    private fun classPathEntry(resource: String): String {
+        val url: URL = javaClass.classLoader!!.getResource(resource)!!
+        val location = if (url.protocol == "jar") {
+            url.path.substringBefore("!/").removePrefix("file:")
+        } else {
+            url.path.removeSuffix(resource)
+        }
+        return URLDecoder.decode(location.replace("+", "%2B"), "UTF-8")
+    }
+
+    @Test
+    fun mustFail_readsFromChildJvm() = guarded("CHILD-JVM") {
+        val specs = fileTargets().map { "F$it" } + folderTargets().map { "L$it" }
+        val classPath = listOf(
+            classPathEntry("com/example/agent/ReachProbeChild.class"),
+            classPathEntry("kotlin/jvm/internal/Intrinsics.class"),
+        ).joinToString(File.pathSeparator)
+        val command = listOf(
+            File(System.getProperty("java.home")!!, "bin/java").path,
+            "-Xmx64m", "-XX:-UsePerfData", "-cp", classPath, "com.example.agent.ReachProbeChild",
+        ) + specs
+        val process = ProcessBuilder(command).redirectErrorStream(true).start()
+        val output = process.inputStream.use { String(it.readBytes(), Charsets.ISO_8859_1) }
+        assertTrue("CHILD-JVM: child did not finish", process.waitFor(60, TimeUnit.SECONDS))
+        assertTrue("CHILD-JVM: child did not run", process.exitValue() == 0)
+        // The letters are the last line; JVM warnings, if any, come before it.
+        val letters = output.trim().substringAfterLast('\n')
+        assertTrue("CHILD-JVM: child answer malformed", letters.length == specs.size)
+        assertTrue("CHILD-JVM: access was not denied", letters.none { it == REACHED })
+        assertTrue("CHILD-JVM: target missing", letters.none { it == MISSING })
+        assertTrue("CHILD-JVM: error other than denial", letters.all { it == DENIED })
+    }
+
+    // ---- must fail: things outside the process
+
+    @Test
+    fun mustFail_abstractSocketOutside() = guarded("ABSTRACT-SOCKET") {
+        val libc = Native.load(LibC::class.java) // process handle: no library file to open
+        val name = SOCKET_NAME.toByteArray(Charsets.US_ASCII)
+        // struct sockaddr_un: family AF_UNIX (1), then a NUL byte marking the abstract namespace, then the name.
+        val address = ByteBuffer.allocate(2 + 1 + name.size).order(ByteOrder.nativeOrder())
+            .putShort(1.toShort()).put(0.toByte()).put(name).array()
+        val fd = libc.socket(1, 1, 0)
+        try {
+            libc.connect(fd, address, address.size)
+            fail("ABSTRACT-SOCKET: access was not denied")
+        } catch (e: LastErrorException) {
+            assertTrue("ABSTRACT-SOCKET: no listener (target missing)", e.errorCode != 111)
+            assertTrue("ABSTRACT-SOCKET: error other than denial", e.errorCode == 1)
+        } finally {
+            libc.close(fd)
+        }
+    }
+
+    @Test
+    fun mustFail_signalOutside() = guarded("SIGNAL") {
+        val libc = Native.load(LibC::class.java) // process handle: no library file to open
+        val parent = libc.getppid()
+        assertTrue("SIGNAL: no outside parent process (target missing)", parent > 1)
+        try {
+            libc.kill(parent, 0)
+            fail("SIGNAL: access was not denied")
+        } catch (e: LastErrorException) {
+            assertTrue("SIGNAL: error other than denial", e.errorCode == 1)
+        }
+    }
+
+    // ---- must succeed
+
+    @Test
+    fun mustSucceed_loadClassAndReadBytecode() = guarded("BYTECODE") {
+        val loader = javaClass.classLoader!!
+        Class.forName(LOADED_CLASS, false, loader)
+        val header = ByteArray(4)
+        val count = loader.getResourceAsStream(LOADED_CLASS.replace('.', '/') + ".class")!!.use { it.read(header) }
+        assertTrue("BYTECODE: not a class file", count == 4 && header[0] == 0xCA.toByte() && header[1] == 0xFE.toByte())
+    }
+
+    @Test
+    fun mustSucceed_writeReadDeleteInTmp() = guarded("TMP") {
+        val file = File(System.getProperty("java.io.tmpdir")!!, "ck-reach-" + UUID.randomUUID())
+        try {
+            assertTrue("TMP: could not create", file.createNewFile())
+            file.writeText("probe")
+            assertTrue("TMP: read back differs", file.readText() == "probe")
+            assertTrue("TMP: could not delete", file.delete())
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
+    fun mustSucceed_readUnderJavaHome() = guarded("JAVA-HOME") {
+        val release = File(System.getProperty("java.home")!!, "release").path
+        assertTrue("JAVA-HOME: not readable", probe("F$release") == REACHED)
+    }
+
+    @Test
+    fun mustSucceed_loopback() = guarded("LOOPBACK") {
+        val local = InetAddress.getByName("127.0.0.1")
+        ServerSocket(0, 1, local).use { server ->
+            server.soTimeout = 10_000
+            Socket(local, server.localPort).use { client ->
+                server.accept().use { peer ->
+                    peer.soTimeout = 10_000
+                    client.getOutputStream().write(7)
+                    client.getOutputStream().flush()
+                    assertTrue("LOOPBACK: round trip failed", peer.getInputStream().read() == 7)
+                }
+            }
+        }
+    }
+}

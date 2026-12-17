@@ -1,0 +1,22 @@
+network left on              KILLED
+host files visible           KILLED
+media not hidden             KILLED
+online allowed               KILLED
+any argument                 KILLED
+no path check                KILLED
+any folder name              KILLED
+any folder owner             KILLED
+any caller                   KILLED
+no lock                      KILLED
+no free space check          KILLED
+orphans kept                 KILLED
+state kept                   KILLED
+unit not stopped on exit     KILLED
+no signal trap               KILLED
+no wrapper deadline          KILLED
+results copied with cp       KILLED
+switch ignored (build)       KILLED
+switch always on (compile)   KILLED
+results overwritten          KILLED
+old reaper in sandbox mode   KILLED
+killed 21 / 21

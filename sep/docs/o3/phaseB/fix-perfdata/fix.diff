@@ -1,0 +1,11 @@
+--- installed
++++ proposed
+@@ -44,6 +44,8 @@
+ # old results go before a test run; done here, as ckrunner, so the owner never deletes inside a ckrunner folder
+ case " ${ARGS[*]} " in *" :app:testDebugUnitTest "*)
+   rm -rf -- "$BUILD/out/app/test-results"
++  # O3 E12(2): no JVM of a test run (Gradle's JDK probe included, whose arguments cannot be set) writes /tmp/hsperfdata_*.
++  export JAVA_TOOL_OPTIONS=-XX:-UsePerfData
+   # O3 invariant W: a test run starts with an empty tmp/worker. The worker's libraries leave mode 700 folders that only ckrunner can remove.
+   # worker and home are emptied IN PLACE: they belong to the owner, and sb_build.sh's chmod on them fails if ckrunner recreates them.
+   WK="$BUILD/tmp/worker"

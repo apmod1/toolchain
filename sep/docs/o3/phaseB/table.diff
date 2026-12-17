@@ -1,0 +1,150 @@
+--- /home/vboxuser/ck-o3-iso/code-work/src/ck_grants.h	2026-12-15 05:34:03.155678137 +0000
++++ ck_grants.production.h	2026-12-16 09:05:27.874229240 +0000
+@@ -1,87 +1,79 @@
+ /*
+- * ck_grants.h - DEFAULT grant table for ck-testjvm (O3 spec rev. 4, 2.2a, 2.3).
+- *
+- * *** EVERY PATH BELOW IS A PLACEHOLDER. ***
+- * The production grant table is NOT approved (spec status block). Runner
+- * paths are not final, rows D and P are unreconciled, the readlink -f check
+- * on the runner layout has not been done, and the Gradle dist hash is unknown.
+- * Nothing here is a decision. Review is required before installation.
+- *
+- * Contract (2.2a): CK_JAVA_PATH (string), CK_MIN_ABI (number), and the brace
+- * initializers CK_RX, CK_RO, CK_RW, CK_NEVER_C, CK_NEVER_S, each a list of
+- * string literals ended by 0. An empty list is { 0 }.
++ * DRAFT production grant table for the O3 launcher, RUNNER layout (Phase B, 2026-12-16). NOT APPROVED.
++ * The whole table stays unapproved until the live evidence (E3, E10, E12) and the owner's own review.
++ * Source tags: [rec] recording in the owner layout, mapped to the runner layout; [elf] readelf on this machine;
++ * [spec] named by O3_SPEC.md. Paths were checked with check_table.py (exists, no link in any component).
+  */
+ #ifndef CK_GRANTS_H
+ #define CK_GRANTS_H
+ 
+-#define CK_BUILD  "/media/temp_storage/strongbox-build"
+-#define CK_GHOME  CK_BUILD "/gradle-home"
+-#define CK_OUT    CK_BUILD "/out/app"
+-#define CK_JDK    "/opt/cktools/jdk"
++#define CK_JAVA_PATH "/opt/cktools/jdk/bin/java"
++#define CK_MIN_ABI 6
+ 
+-#define CK_MIN_ABI 6 /* production value; review item */
++#define CK_B "/media/temp_storage/strongbox-build"
++#define CK_G CK_B "/gradle-home"
++#define CK_I CK_B "/out/app/intermediates"
++#define CK_LIB "/usr/lib/x86_64-linux-gnu"
+ 
+-#define CK_JAVA_PATH CK_JDK "/bin/java"
+-
+-/* Execute + read. CK_JAVA_PATH must be covered by one of these. */
++/* Row X: read, list, execute. */
+ #define CK_RX { \
+-    CK_JDK "/lib", CK_JDK "/conf", CK_JDK "/bin", CK_JDK "/release", \
+-    "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2", \
+-    "/usr/lib/x86_64-linux-gnu/libc.so.6", \
+-    "/usr/lib/x86_64-linux-gnu/libdl.so.2", \
+-    "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1", \
+-    "/usr/lib/x86_64-linux-gnu/libm.so.6", \
+-    "/usr/lib/x86_64-linux-gnu/libpthread.so.0", \
+-    "/usr/lib/x86_64-linux-gnu/librt.so.1", \
+-    "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.35", \
+-    "/usr/sbin/ldconfig", \
++    "/opt/cktools/jdk/bin",                     /* [rec] java, covers CK_JAVA_PATH */ \
++    "/opt/cktools/jdk/lib",                     /* [rec] jspawnhelper, libjvm, modules */ \
++    "/opt/cktools/jdk/conf",                    /* [rec] */ \
++    "/opt/cktools/jdk/release",                 /* [rec] single file */ \
++    CK_LIB "/ld-linux-x86-64.so.2",             /* [elf] interpreter, real file behind /lib64 */ \
++    CK_LIB "/libc.so.6",                        /* [rec][elf] */ \
++    CK_LIB "/libdl.so.2",                       /* [rec][elf] */ \
++    CK_LIB "/libgcc_s.so.1",                    /* [rec] */ \
++    CK_LIB "/libm.so.6",                        /* [rec][elf] */ \
++    CK_LIB "/libpthread.so.0",                  /* [rec][elf] */ \
++    CK_LIB "/librt.so.1",                       /* [rec][elf] */ \
++    CK_LIB "/libstdc++.so.6.0.35",              /* [rec] versioned real file; changes with an OS update */ \
++    "/usr/sbin/ldconfig",                       /* [rec] JNA lookup */ \
+     0 }
+ 
+-/* Read only. */
++/* Rows S, D, P, G, C, R: read and list. */
+ #define CK_RO { \
+-    /* S: single system files */ \
+-    "/etc/ld.so.cache", "/etc/nsswitch.conf", "/etc/passwd", \
+-    "/usr/share/zoneinfo/Etc/UTC", "/usr/lib/locale/locale-archive", \
+-    /* D: devices, read only by default (row D unreconciled) */ \
+-    "/dev/random", "/dev/urandom", \
+-    /* P: named proc/sys files (row P unreconciled) */ \
+-    "/proc/cpuinfo", "/proc/meminfo", "/proc/stat", "/proc/net/if_inet6", \
+-    "/proc/sys/kernel/random/boot_id", "/proc/sys/vm/overcommit_memory", \
+-    "/sys/devices/system/cpu/online", "/sys/devices/system/cpu/possible", \
+-    "/sys/kernel/mm/hugepages", \
+-    "/sys/kernel/mm/transparent_hugepage/enabled", \
+-    "/sys/kernel/mm/transparent_hugepage/hpage_pmd_size", \
+-    "/sys/fs/cgroup/cgroup.controllers", \
+-    /* G: gradle caches (G-trf/G-wm/G-dist component 9.3.1 changes on upgrade) */ \
+-    CK_GHOME "/caches/modules-2/files-2.1", \
+-    CK_GHOME "/caches/9.3.1/transforms", \
+-    CK_GHOME "/caches/9.3.1/workerMain", \
+-    CK_GHOME "/wrapper/dists/gradle-9.3.1-bin/HASH_NOT_YET_READ/gradle-9.3.1", \
+-    CK_GHOME "/.tmp", \
+-    /* C: compiled classes etc. */ \
+-    CK_OUT "/intermediates/built_in_kotlinc/debugUnitTest/compileDebugUnitTestKotlin/classes", \
+-    CK_OUT "/intermediates/compile_and_runtime_r_class_jar/debug/processDebugResources", \
+-    CK_OUT "/intermediates/runtime_app_classes_jar/debug/bundleDebugClassesToRuntimeJar", \
+-    CK_OUT "/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest", \
+-    CK_OUT "/intermediates/unit_test_config_directory/debugUnitTest/generateDebugUnitTestConfig/out/com/android/tools", \
+-    CK_OUT "/intermediates/packaged_manifests/debugUnitTest/processDebugUnitTestManifest", \
+-    /* R: Robolectric offline inputs */ \
+-    "/opt/ck-robolectric", \
++    "/etc/ld.so.cache", "/etc/nsswitch.conf", "/etc/passwd",                    /* S [rec] */ \
++    "/usr/share/zoneinfo/Etc/UTC",                                              /* S [rec] real file behind /etc/localtime */ \
++    "/usr/lib/locale/locale-archive",                                           /* S [rec] */ \
++    "/dev/random", "/dev/urandom",                                              /* D UNRECONCILED; /dev/null not granted */ \
++    "/proc/cpuinfo", "/proc/meminfo", "/proc/stat",                             /* P UNRECONCILED */ \
++    "/proc/sys/kernel/random/boot_id", "/proc/sys/vm/overcommit_memory",        /* P UNRECONCILED */ \
++    "/sys/devices/system/cpu/online", "/sys/devices/system/cpu/possible",       /* P UNRECONCILED */ \
++    "/sys/kernel/mm/hugepages",                                                 /* P UNRECONCILED */ \
++    "/sys/kernel/mm/transparent_hugepage/enabled",                              /* P UNRECONCILED */ \
++    "/sys/kernel/mm/transparent_hugepage/hpage_pmd_size",                       /* P UNRECONCILED */ \
++    "/sys/fs/cgroup/cgroup.controllers",                                        /* P UNRECONCILED */ \
++    CK_G "/caches/modules-2/files-2.1",                                         /* G-dep [rec] */ \
++    CK_G "/caches/9.3.1/transforms",                                            /* G-trf [rec]; changes with a Gradle upgrade */ \
++    CK_G "/caches/9.3.1/workerMain",                                            /* G-wm [rec] */ \
++    CK_G "/wrapper/dists/gradle-9.3.1-bin/23ovyewtku6u96viwx3xl3oks/gradle-9.3.1", /* G-dist [rec]; hash read on this machine */ \
++    CK_G "/.tmp",                                                               /* G-tmp [spec J10] */ \
++    CK_I "/built_in_kotlinc/debugUnitTest/compileDebugUnitTestKotlin/classes",  /* C [rec] */ \
++    CK_I "/compile_and_runtime_r_class_jar/debug/processDebugResources",        /* C [rec] */ \
++    CK_I "/runtime_app_classes_jar/debug/bundleDebugClassesToRuntimeJar",       /* C [rec] */ \
++    CK_I "/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest",   /* C [rec] */ \
++    CK_I "/unit_test_config_directory/debugUnitTest/generateDebugUnitTestConfig/out/com/android/tools", /* C [rec] */ \
++    CK_I "/packaged_manifests/debugUnitTest/processDebugUnitTestManifest",      /* C [rec] */ \
++    CK_I "/assets/debug/mergeDebugAssets",                                      /* C [spec] named in test_config, not opened in the recording */ \
++    "/opt/ck-robolectric",                                                      /* R [spec] */ \
+     0 }
+ 
+-/* Read + write: the worker's java.io.tmpdir only (T-rw, proposed subfolder). */
+-#define CK_RW { CK_BUILD "/tmp/worker", 0 }
++/* Row T-rw: the worker temp folder only. It does not exist between runs; sb_build.sh creates it (see the diff). */
++#define CK_RW { CK_B "/tmp/worker", 0 }
+ 
+-/* J13 (a): containers. "/" is also hard-wired in the launcher. */
++/* J13 (a): a grant equal to or above one of these is refused. */
+ #define CK_NEVER_C { \
+-    "/", "/media", "/media/temp_storage", CK_BUILD, CK_BUILD "/tmp", \
+-    CK_GHOME, CK_OUT, "/proc", "/etc", "/home", "/tmp", "/var", 0 }
++    "/", "/media", "/media/temp_storage", CK_B, CK_B "/tmp", CK_G, CK_B "/out/app", \
++    "/proc", "/etc", "/home", "/tmp", "/var", 0 }
+ 
+-/* J13 (b): subtrees. The sbx/logs location is a GUESS (spec gives no prefix). */
++/* J13 (b): a grant equal to, above or below one of these is refused. */
+ #define CK_NEVER_S { \
+-    CK_BUILD "/ck-run", CK_BUILD "/results", "/media/temp_storage/sbx/logs", \
+-    CK_OUT "/reports", CK_OUT "/test-results", \
+-    CK_GHOME "/daemon", CK_GHOME "/native", CK_GHOME "/kotlin-profile", \
+-    CK_BUILD "/ck-home", 0 }
++    CK_B "/ck-run", CK_B "/results", "/media/temp_storage/sbx/logs", \
++    CK_B "/out/app/reports", CK_B "/out/app/test-results", \
++    CK_G "/daemon", CK_G "/native", CK_G "/kotlin-profile", \
++    CK_B "/ck-home",                            /* approved, packet section 7 row 13 */ \
++    0 }
+ 
+ #endif
