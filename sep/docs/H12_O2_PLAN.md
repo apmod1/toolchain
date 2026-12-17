@@ -1,0 +1,436 @@
+# PLAN: H12 with H10, the Q12 wording, A3/H3 with O2, and the ckedit server
+
+## Status (nothing in this document is approved)
+
+- **Nothing here is approved.** No owner decision listed below has been answered.
+- **This replaces my earlier H12 report and stands on its own.** Where it changes an earlier recommendation it says so. The main change: OD10, "sandbox, documentation note only", is replaced by section 3.
+- **I created, edited and ran nothing.** No git command that changes state, no tests, no builds. I read only `~/toolchain`, the `~/ck*` folders and `~/SESSION_HANDOFF_AGENT_BUILDING.md`.
+- **Not read** (outside my access): `/opt`, `/media`, `~/agent-ws`, `~/CipherKey1`, `~/.claude`, any token file. Section 7 turns these into checks for the coordinator or the owner.
+- **Q12 is DECIDED (2026-12-17, added by the coordinator):** the owner chose Alternative A with an added sentence, approved row 12, and it is applied to the repo (`H11_DECISIONS.md` decision 51). The rest of this document stays unapproved. The rule still stands: Q12 is not changed without asking.
+- **Q12 catch for track H:** installing the H12 listener changes the init script, a J18-list change, so **Q12 reopens at Phase 4** and the J18 live probe must be rerun; closing it again is the owner's call. The same applies to every other init-script change in this plan (the sandbox init file in track S, if the owner reads J18 as covering it).
+- **Labels:** **[read]** = I read it in a file. **[run-by-others]** = from records or the coordinator, not re-run by me. **[inferred]** = my reasoning, not verified.
+- **Amended 2026-12-17 (Q12 probe):** sections 2.2, 2.3, 3.2, 7 and 8 were updated from the coordinator's ad-hoc probe in `~/q12-probe-2026-12-17/` (not an E step). I read it with the owner's permission and ran nothing. Main change: the launched JVM itself reads `/proc/self/{cgroup,mountinfo,fd}`; the denials belong to descendants (jspawnhelper, a child JVM). So my earlier "`/proc/self/fd` fits is wrong" correction was itself wrong, and Alternative B is redrafted. New: under the launcher the JVM cannot see cgroup limits and sizes itself from host values (new S-gap 10, a watch item). Section 7 check 4 is answered for the minimal setting. Q12 stays a proposal; `O3_SPEC.md` is not edited.
+
+---
+
+## 1. Order of work and shared root installs
+
+| Track | What | Root installs | Live checks it triggers | Depends on |
+|---|---|---|---|---|
+| Q | Q12 wording (documents only) | none | none | owner answer only |
+| K | ckedit fixes | `sep/ck_edit_server.py`; the four agent files if the Python path changes | `LIVE_HOOK_CHECK.md`, all four roles. It is overdue anyway: last run on 2.1.346, now 2.1.351 | independent |
+| H | H12 ported onto main, made to work with H10, installed | `strongbox-build/redirect-build.init.gradle` | J18 probe rerun; H12 live checks L1 and L2 | owner decisions OD1 to OD11, H-1 to H-3 |
+| S | O2 and A3/H3 | `ck-sandbox-run`; its sudoers line; `/opt/ck-sandbox/{init.gradle,handoff.py}`; root-owned read-only inputs; probably a second grant table and launcher home; removal of the old sudoers rule | everything in the "sandbox live checks" list (section 3) plus H12 L2 again | Track H done; disk fixed; the 600 s design chosen |
+
+**Order:**
+1. Q (any time).
+2. K, together with the overdue live hook check.
+3. H.
+4. S last, so the `/opt/ck-sandbox` copies of the listener and `handoff.py` are taken once, from final files.
+5. Then repeat H12 L2 and the H10 real-path check through the sandbox (owner rule: repeat live checks affected by a change).
+
+**Shared files:**
+- The H12 listener block goes into two root-owned init files: now into `redirect-build.init.gradle`, later into the sandbox init file.
+- `handoff.py` exists twice: the repo copy, and `/opt/ck-sandbox/handoff.py`.
+- A test should assert that the copies match, or that they differ only in listed lines.
+
+---
+
+## 2. Topic 1: Q12 (proposal only)
+
+### 2.1 Where Q12 is written today [read]
+
+`sep/docs/O3_SPEC.md`:
+- line 8, the status block: "Open question that stays open: Q12 ...";
+- line 26 and line 45, history notes;
+- J15, line 93, last sentence: "Whether the JVM tolerates the denied opens ... is NOT known: E3 and E8 test it, Q12 stays open";
+- the section 6 header (line 224), "Q12 stays open";
+- row 12: "OPEN ... Known [R]: own `/proc/<pid>/{stat,maps}` and `/proc/self/{cgroup,mountinfo,fd}` fit ... Unknown: whether the JVM survives the denials".
+
+Also `sep/docs/H11_DECISIONS.md` decision 45 ("not yet recorded as closed"), and the 2026-12-17 "Open" paragraph of `REVIEW_AND_STATUS.md`.
+
+### 2.2 Evidence
+
+All three trace reports are in `~/ck-o3-iso/phaseC/`, read with grep. The raw traces were deleted, as the procedure required.
+
+| Trace | `/proc` results relevant to Q12 [read] |
+|---|---|
+| `trace-report.txt`, before activation and before the MockK agent line (decision 35; 517 run, 18 failed) | `/proc/self/cgroup` ok 2, **EACCES 2**; `/proc/self/fd` **EACCES 4**; `coredump_filter` EACCES 8; `/proc/N/stat` EACCES 4, ok 1; `/proc/N/cmdline` EACCES 2; MockK attach files under `/proc/N/cwd` and `/proc/N/root/tmp` EACCES; `/proc/net/if_inet6` ok 1, EACCES 1; mountinfo ok 2. jspawnhelper started 4 times, real `java` 4 times |
+| `e12-report.txt`, after activation | cgroup ok 2; fd EACCES 1; coredump_filter EACCES 4; `/proc/N/stat` EACCES 1, ok 1; maps ok; mountinfo ok 2; if_inet6 ok |
+| `e12b-report.txt`, after the init-script fix; the trace that counts (decision 41: 491 run, only the six hygiene failures) | the same as e12: **cgroup ok 2, no cgroup denial**; fd EACCES 1; coredump_filter EACCES 4; `/proc/N/stat` EACCES 1; `/sys/fs/cgroup/.../{cpu.max,memory.max}` EACCES. jspawnhelper started 1 time, real `java` 2 times |
+| `~/q12-probe-2026-12-17/out/trace.txt`. The coordinator's ad-hoc probe of 2026-12-17: the installed launcher (sha256 `d1db353a...`) run directly as the owner's user on a tiny Java program; no Gradle, no app code; `strace -f -e trace=%file,%process`; not an E step [read; run-by-others] | **Launched JVM** (pid 1538315, main thread 1538316): `/proc/self/cgroup` ok, `/proc/self/mountinfo` ok, `/proc/self/fd` listed ok, `/proc/<own pid>/stat` ok. Denied: `coredump_filter` (read-write) 2, `/proc/<child pid>/stat` 1, cgroup `memory.max`/`cpu.max` at every level. **jspawnhelper** (pid 1538333, before it execs the child `java`): `/proc/self/fd` EACCES 1. **Child JVM** (same pid after exec, thread 1538459): `/proc/self/cgroup` EACCES, `coredump_filter` EACCES 2; it never opened mountinfo. Child exit 0, program exit 0 |
+
+**Corrections to the current wording** [read]:
+- **Withdrawn 2026-12-17:** my earlier correction ("`/proc/self/fd` fits" is wrong under restriction) was itself wrong. The probe shows the launched JVM lists its own `/proc/self/fd` and reads `/proc/self/{cgroup,mountinfo}`. The `/proc/self/fd` denial seen in every restricted trace was a descendant's (jspawnhelper) [read: probe trace]. The current clause "own ... `/proc/self/{cgroup,mountinfo,fd}` fit" is right for the launched JVM. What it lacks is that descendants are denied their own `/proc/self/*`. In e12b the worker never listed its own fd, so "fits" for fd rests on the 2026-12-14 recording and the probe.
+- The review doc's "cgroup once" is imprecise. One distinct cgroup denial (2 opens) appears in the pre-activation trace only. Both post-activation traces show cgroup always ok.
+
+**Attribution** [inferred from counts in the full-suite traces; confirmed per process only in the minimal probe of 2026-12-17 (row above), not in a Gradle run]:
+- The number of `/proc/self/fd` denials equals the number of jspawnhelper starts in two independent traces (4 and 4; 1 and 1).
+- J15 says descendants get no grant to their own `/proc/<pid>`. So a child, probably jspawnhelper, listing its own fds fits that rule. The probe shows exactly this: jspawnhelper's `/proc/self/fd` open is denied and the exec still proceeds (child exit 0).
+- The pre-activation cgroup denials disappear together with the extra child JVMs (4 real java became 2) once the MockK agent loads at start. That fits a dynamic-attach child reading its own `/proc/self/cgroup`. The probe shows a child JVM denied its own `/proc/self/cgroup` (and `coredump_filter`) and still exiting 0. That the 5d child was the attach JVM is still inferred.
+
+**One clause the current text lacks** [read, decision 33]:
+- Before the agent line, MockK's dynamic attach failed: the attach files under `/proc/<pid>/cwd` and `/proc/<pid>/root/tmp` were denied, and five tests failed.
+- So the grant did NOT satisfy the JVM's Attach API.
+- It was resolved without widening any grant, by loading the agent at start (the `-javaagent` line, approved in decision 47).
+
+**Tolerance is the strongest evidence** [run-by-others]: e12b had these denials and ran 491 tests with outcomes equal to the control, except the six hygiene tests. Child-JVM evidence comes from 5d and from the untraced probe3 run (26/26).
+
+**Not proven:**
+- calls outside `trace-java`'s syscall list (no `stat`, no `ioctl`; decision 46);
+- **Now shown (probe, minimal setting): the denied cgroup reads DO change JVM ergonomics when a limit exists.**
+  - Under `MemoryMax=2G` and `CPUQuota=100%`, plain java saw 1 CPU, 494 MB max heap and the serial GC; the launched java saw 2 CPUs, 1858 MB and G1. Its container log says "container memory limit failed ... using host value".
+  - Under `MemoryMax=5G`: plain 1280 MB, launched 1858 MB.
+  - On the current runner path no cgroup limit is known to apply to the build [inferred: the unrestricted recording read `session-2.scope` `cpu.max`/`memory.max`, but their values were not recorded; see section 7 check 12], so nothing changes there today. For O2, see S-gap 10.
+  - Not shown in a Gradle run;
+- workloads beyond the 491 + 26 tests;
+- E3 and E8 rest on the coordinator's reading of the traces (decision 45);
+- the raw traces are gone;
+- the 2026-12-17 probe is not an E step: a tiny Java program run directly through the launcher, with no Gradle worker, Robolectric, MockK, full suite or installed init-script path; `%file` and `%process` traced, not `ioctl` [read: RESULTS.md].
+
+**The extra evidence asked for here was answered empirically by the probe, in the minimal setting** [read: probe trace and outputs; run-by-others]:
+- The child launch proceeds when jspawnhelper is denied `/proc/self/fd` (child exit 0). The JDK source was not read, so the fallback mechanism itself is not shown.
+- HotSpot continues after a failed read-write open of `/proc/self/coredump_filter`, in both the launched and the child JVM (program exit 0).
+
+### 2.3 Proposed text
+
+**Alternative A (recommended): answered for the measured toolchain, reopened by any J18 trigger.**
+
+- **Row 12, answer column:**
+  "**ANSWERED 2026-12-17 for the measured toolchain (E3, E8; decisions 33, 35, 41, 45); reopened by any change in the J18 list.** Under the installed launcher, in the full-suite trace through the installed path (second E12 run: 491 run, only the six expected `ProductionSourceHygieneTest` failures), the JVM read its own `/proc/<pid>`, `/proc/<pid>/{stat,maps}`, `/proc/self/{cgroup,mountinfo}` and `/proc/net/if_inet6` successfully. Denied and tolerated, by process: the launched JVM was denied four read-write opens of `/proc/self/coredump_filter`, one `/proc/<child pid>/stat`, and the cgroup `cpu.max`/`memory.max` files. One listing of `/proc/self/fd` was denied to a descendant (jspawnhelper; attributed by a minimal probe of 2026-12-17 and by matching counts). Descendants get no grant to their own `/proc/<pid>` (J15): in the probe a child JVM was also denied its own `/proc/self/cgroup` and `coredump_filter` and ran to exit 0; in the pre-activation trace a child's `/proc/self/cgroup` (2 opens) and `/proc/self/fd` (4) were denied with no failure attributed to them. The launched JVM can list its own `/proc/self/fd` (probe). Because the cgroup limit files are denied, the JVM sizes its heap, CPU count and GC from host values, not from a cgroup limit (probe); the runner sets no such limit today. Dynamic attach (MockK) did NOT work under the grant; it is avoided by loading the agent at start (decision 47), not by a grant. Not shown in a Gradle run: which process made each denied open (raw traces deleted; per-process attribution comes from the minimal probe only); calls not traced (`stat`, `ioctl`); workloads other than this suite."
+- **Line 8, status block:** "Q12 (whether the `/proc/<pid>` grant satisfies the JVM) is ANSWERED for the measured toolchain (section 6, row 12); any change in the J18 list reopens it."
+- **Section 6 header:** "(approved by the owner with draft 4, 2026-12-15; Q12 answered 2026-12-17, see row 12)".
+- **J15, replace the last sentence:** "Tolerance was shown by E3 and E8 (section 6, Q12): the denied opens, including descendants' opens of their own `/proc/self/*`, did not fail the suite; dynamic attach did, and is avoided by J16's start-time agent."
+- **Lines 26 and 45** are history: leave them, and add "(answered 2026-12-17, see Q12)" only if the owner wants it.
+- **H11_DECISIONS:** a new decision records the owner's answer and its exact words. Decision 45 itself is not edited.
+
+**Alternative B (redrafted 2026-12-17; the first draft would have put an error into the spec):** keep Q12 OPEN. Leave "own ... `/proc/self/{cgroup,mountinfo,fd}` fit" as it is (the probe confirms it for the launched JVM) and add after it: "Descendants are denied their own `/proc/self/*` (J15): jspawnhelper's listing of `/proc/self/fd`, and a child JVM's `/proc/self/cgroup` and `coredump_filter`. All were tolerated in a minimal probe and in the traced suite. The denied cgroup limit files make the JVM size itself from host values." Then add the attach sentence.
+
+**Alternative C:** "ANSWERED" with no qualifier and no reopen trigger. Not recommended: minimality and attribution are not shown.
+
+**Q-1 (owner):** A, B or C, and whether the review doc's "cgroup once" is corrected in the same edit. Recommendation: A, with the correction.
+
+---
+
+## 3. Topic 2: A3/H3 and O2, one item
+
+### 3.1 What exists [read]
+
+- **`sep/sandbox/ck-sandbox-run`**: the root wrapper. It runs one build in a throwaway systemd unit: `PrivateNetwork`, `PrivateTmp`, `ProtectSystem=strict`, `ProtectHome`, `ProtectProc=invisible`, `NoNewPrivileges`, `MemoryMax=5G`, `RuntimeMaxSec=5400`. Gradle home, `out`, `tmp`, `ck-home` and `android-user` are per run and bound onto the usual `strongbox-build` paths. It uses the read-only dependency cache `/opt/ck-depcache`, Gradle from `/opt/cktools/gradle/gradle-9.3.1/bin/gradle`, `-I /opt/ck-sandbox/init.gradle` and `--offline`. It refuses below `MIN_FREE_KB=1600000`. It copies results with `/opt/ck-sandbox/handoff.py` (newer-than 0), run as root, then `chown`s them. It also has a `--reap` that `pkill`s every `ckrunner` process.
+- **`ck-sandbox-run.sudoers`**, **`init.gradle`**, **`prototype.init.gradle`**, **`setup.sh`** (refuses if `/opt/ck-depcache`, `/opt/ck-robolectric` or `/opt/ck-sandbox` exist; they exist), **`run.sh`** (prototype runs).
+- **The switch:** `CK_SANDBOX=1`, read from the environment by `ck_run.py:37` and the three `sb_*.sh` scripts.
+- **Offline tests:** `test_sandbox.py` (46 cases at last count; systemd is stubbed) and `mutate_sandbox.py` (21/21). Never run as root.
+- **Not installed:** the wrapper, the sudoers line, `/opt/ck-sandbox/init.gradle` and `handoff.py` (handoff §10). No install procedure is written.
+- **Prototype results** [run-by-others]: functional criteria met. Times: compile 322 s, first test run 365 s, later 2227 s and 2173 s (slow USB build disk); peak 2.8 GB memory; about 1.1 GB disk per run.
+
+### 3.2 Gaps
+
+The sandbox predates O1, O3, H12, invariant W and the sticky tmp. O2 is a rebase of the sandbox onto the current trust stack, not just turning a switch on.
+
+- **S-gap 1: no O3 inside the sandbox** [read]. `sep/sandbox/init.gradle` has no `Test.executable`, no J16 lines, no J18 check, no `JAVA_TOOL_OPTIONS` and no MockK agent. A ck-test run with `CK_SANDBOX=1` would run an unrestricted worker, which would undo H11 for that path. **Never install the wrapper with this init file.**
+- **S-gap 2: the grant table does not fit the sandbox layout** [inferred; must be measured]. The approved `ck_grants.h` grants:
+  - G-dep = `CK_G/caches/modules-2/files-2.1`, but the sandbox reads jars from `/opt/ck-depcache/...`;
+  - G-dist = `CK_G/wrapper/dists/.../gradle-9.3.1`, but the sandbox runs `/opt/cktools/gradle/gradle-9.3.1`;
+  - the MockK `-javaagent` path points into `CK_G/caches/modules-2/...`, which is empty in a per-run Gradle home, and a missing jar stops the test JVM;
+  - `tmp/worker` and `tmp/worker/home` must exist inside the per-run `tmp`.
+
+  Copying O3's lines in unchanged would probably fail every test run.
+- **S-gap 3: disk** [read]. The wrapper refuses below 1.6 GB; the build disk has 1.1 GB free. Every sandbox run would refuse today. The root disk (holds `/opt`) was 91 % full.
+- **S-gap 4: the 600 s limit** [read]. A cold per-run Gradle home took 322 + 365 s at best and over 2000 s on a bad day. Every sandbox run would outlive a role's 600 s Bash call. What a cut-off run leaves behind is untested (handoff §10.1).
+- **S-gap 5: H12 on the sandbox path** [read]. Results reach the runner through `/opt/ck-sandbox/handoff.py`, a second root-owned copy. It must be the H12 version to carry `ck-failures.json`, and the sandbox init file needs the listener block. (D4 already asked for this.)
+- **S-gap 6: settings trusted from the environment** [read].
+  - `ck_run.py` takes `CK_SANDBOX`, `CK_RUN_TIMEOUT`, `CK_RUN_M`, `CK_RUN_RUNS` and `CK_RUN_STUB` from the environment.
+  - `sb_ws.py` takes `SEP_ROLES`, `SEP_GIT_DIR` and others.
+  - Roles cannot set them: `bash_forms` are exact argv lists, so an assignment prefix does not match.
+  - Roles do inherit the environment of whoever started Claude Code.
+  - A cut-over that depends on an environment variable is therefore fragile.
+- **S-gap 7: the old path stays usable** [read]. The `ck-run-gradle` sudoers rule and the `ckrunner`-owned shared Gradle home remain. A3/H3 close only when the old path is retired.
+- **S-gap 8: the read-only inputs may be stale** [inferred]. `/opt/ck-depcache` was copied from the owner's cache on 2026-12-06. A dependency bump in the app breaks offline sandbox builds. A refresh procedure is needed.
+- **S-gap 9: tests.** `test_sandbox.py` and `mutate_sandbox.py` cover the old wrapper text. Every change in 3.3 changes their expectations, which the owner sees first.
+- **S-gap 10 (watch item, added 2026-12-17): the restricted JVM cannot see cgroup limits** [read: Q12 probe; run-by-others].
+  - The launcher does not grant the cgroup `memory.max`/`cpu.max` files, so the worker sizes its heap, CPU count, GC and thread pools from host values. Probe: launched java 2 CPUs and 1858 MB under a 2G, one-CPU cap; plain java 1 CPU and 494 MB.
+  - Not a gap today: the sandbox unit sets `MemoryMax=5G` and no `CPUQuota` [read], and Gradle 9.3.1 gave a plain-Java test worker `-Xmx512m` by default [run-by-others].
+  - It becomes a gap if a `CPUQuota` or a lower `MemoryMax` is added, or if the AGP worker has no explicit heap (not checked). The unit could then be OOM-killed instead of the JVM failing cleanly. `MemoryMax` also covers the Gradle JVM (`-Xmx2560m`) and Kotlin.
+  - Fix if needed, without a grant: explicit `-XX:MaxRAM=<unit limit>` and `-XX:ActiveProcessorCount=<n>` (or `maxHeapSize`) in the sandbox init file. That is a J16-style addition that needs owner approval, and as an init-script change it triggers the J18 probe.
+  - A grant is the poor option: the unit's cgroup path changes on every run, so it cannot be a compiled-in constant [inferred].
+
+### 3.3 Design proposal
+
+- **Layout (S-1 owner decision).**
+  - (a) **Recommended.** A table amendment for the sandbox path that grants root-owned read-only inputs instead of `ckrunner`-writable ones: G-dep becomes `/opt/ck-depcache/modules-2/files-2.1`, G-dist becomes `/opt/cktools/gradle/gradle-9.3.1`, and the MockK agent jar moves to a fixed root-owned path. This also shrinks O3's L7 (state in granted jar folders that `ckrunner` can write).
+    - Decide the rows from a recording run inside the sandbox, as Phase B did.
+    - It needs: owner review of the new rows; a launcher build from `sep/testjvm` with the second header; a second fake java home (for example `/opt/ck-testjvm/jhome-sbx`) until cut-over; and the J18 probe on both paths.
+  - (b) Bind the read-only inputs onto the table's existing paths inside the unit. No table change, but the binds sit under the writable per-run Gradle home, and Gradle's metadata writes there are unmeasured.
+  - (c) A union table for both paths. That widens the old path.
+- **One init file content with listed differences.** The sandbox init file = O3 block (launcher path and agent path for the sandbox) + H12 listener block + sandbox lines. A test asserts that its diff against `redirect-build.init.gradle` is exactly the listed lines. After cut-over the two can become one file.
+- **Wrapper changes.**
+  - Create `tmp/worker` and `tmp/worker/home` in the per-run `tmp`, with the owner and mode of decision 49 (invariant W holds by construction).
+  - Install `/opt/ck-sandbox/handoff.py` from the H12 repo version, with a test that it is byte-identical.
+  - Keep `MIN_FREE_KB`.
+- **600 s (S-2 owner decision).**
+  - (a) **Recommended.** An asynchronous runner: `ck_run.sh ck-test submit test <Class>` returns a run id at once; a background job holds the lock and builds; `ck_run.sh ck-test result <id>` prints the filtered report when ready, or "running". The report never sits in a file the role can read. Needs new `bash_forms` in `roles.json` (root install), runner code, tests, and a hook live check.
+  - (b) The coordinator runs builds and hands the filtered report back (the COORDINATOR_POLICY proposal). No install, but roles lose autonomy.
+  - Either way, record what a cut-off run leaves behind: measure it once.
+- **Disk (S-3 owner decision).** First a `du` inventory of `/media/temp_storage` (owner). Then either move the build area to a new, faster virtual disk (recommended: it addresses both the slowness and the space) or free space: `o3-exp`; the shared `gradle-home` after cut-over; `gradle-home-owner` only if the owner build moves.
+- **Switch (S-4 owner decision).** At cut-over, remove the environment switch: `ck_run.py` and the `sb_*.sh` scripts always use the sandbox. Consider ignoring `CK_RUN_*`/`SEP_*` unless `CK_RUN_STUB` is set by the test harness. Remove the old `ck-run-gradle` sudoers line; keep the file for rollback.
+- **Retire the shared state.** After cut-over the owner deletes or empties the shared `strongbox-build/{gradle-home,out,ck-home,android-user}`, keeping mount points if systemd needs them (check). This closes the A3 residual (`ckrunner` owns `wrapper/dists` and `caches/`).
+
+### 3.4 How each part of A3/H3 is checked live
+
+Each check runs through the sandbox path with a test that exists in the tree, and reports discovered and executed counts.
+
+| Property | Check |
+|---|---|
+| No network (H3) | A probe test opens an external TCP connection: fails. Loopback to Gradle still works |
+| Nothing carried over between runs or roles (A3, H3) | The prototype's `nothingCarriedOver` pattern: run 1 plants markers in every place it can write (Gradle home caches, `out`, `ck-home`, `android-user`, `tmp`); run 2 (another role) finds none |
+| No leftover process | `pgrep -u ckrunner` is 0 after the run and after a killed run (E13 style) |
+| O3 still active | `ReachProbeTest` 26/26 restricted through the sandbox; J8 (broken launcher stops the run); J18 throw path; E12-style trace if the disk allows (1.5 GB floor) |
+| Same outcomes as the old path | Full copy at 747ed8f: 491 run, only the six hygiene failures; 517 with the probe |
+| H12 | `ck-failures.json` reaches the run folder; H12 L2 repeated through `ck_run.sh` |
+| H10 real path | The same L2 run: FAIL rows through the real `ck_run.py` |
+| Timeouts | `ck_run.py`'s own timer (rc 124, no results read; H5): exercise it once with a short `CK_RUN_TIMEOUT` before the environment switch is removed, or with a test hook |
+
+### 3.5 Phases (each ends at a gate)
+
+- **S0 (owner + coordinator), prerequisites.** Disk inventory and decision; 600 s design decided; S-1 to S-4 answered; Track H done.
+- **S1 (coordinator; general-purpose agent or boxed agent per S-5), spec and sheet.** Write `sep/docs/O2_SPEC.md` and `O2_SHEET.md` (statements for the wrapper, layout, switch, retirement and live checks). The owner approves them before any agent starts (lesson 15.1). S-5: the wrapper is a root-installed part, so the O3 precedent applies (boxed blind writer, boxed mutation designer). Recommend: boxed.
+- **S2, build offline.** Wrapper and runner changes, `test_sandbox` expectations (shown first), new cases, mutation round. Then the whole regression net, including all `mutate_*` scripts.
+- **S3 (owner, root), install beside the old path; switch still off.**
+  1. Back up every target.
+  2. Install `/opt/ck-sandbox/{init.gradle,handoff.py}`, `/usr/local/bin/ck-sandbox-run`, the sudoers line (checked with `visudo -c`), the read-only inputs, and the second launcher home if S-1(a).
+  3. Rollback: reinstall the backups, `rm` the new files and the sudoers line. The old path is untouched.
+- **S4 (owner runs; coordinator reads).** Recording run in the sandbox, then the table rows, owner review, launcher build. Then the 3.4 checks with the switch set only in the coordinator's or owner's shell, on a full copy (hidden-test output stays in `~/ck-o2/`).
+- **S5, cut-over.** Code switch removed (commit gate), old sudoers line removed, shared state retired. Repeat the 3.4 checks and H12 L2.
+  - Rollback: put the sudoers line back, revert the switch commit, and keep the old init script, wrapper and launcher home as they are.
+- **S6, closure.** Docs; A3, H3 and H11 rows updated; the owner closes them.
+
+**H11:** closes only with O1 (done), O3 (active on the old path; must be shown again inside the sandbox) and O2 (cut-over done), by the owner (D11). Q12 (Track Q) is an O3 documentation item, not a closure blocker unless the owner says so.
+
+**S-6 (owner):** whether the static scan (`SCAN_SPEC.md`) belongs to H11 closure. It is not in D11's list.
+
+---
+
+## 4. Topic 3: H12 and keeping H10's guarantees
+
+### 4.1 Corrections from my earlier H12 report, still valid [read]
+
+- **mutate_h8 breaks.** `sep/mutate_h8.py:17` anchors on `production_basenames(man["rev"]), rule)`. That text occurs 0 times in the H12 `ck_run.py` (the call gains `, paths=failure_paths`) and once on main. `build()` asserts exactly one occurrence, so mutate_h8 aborts.
+- **New: 3 of the 37 round-3 H10 mutants become invalid on the H12 renderer.**
+  - `causes_four` (`len(causes) < 3`), `cause_len_400` (`.strip())[:300])` and `omitted_not_counted` (`else: dropped += 1`) each occur 2 times there and once on main.
+  - `h10_ci.py`'s `apply_edits` raises `AnchorError` when an anchor's count is not 1.
+  - So the H10 mutation set can no longer be re-run on the merged tree as it is.
+- **Ported files.** `handoff.py`, `test_handoff.py` and `mutate_handoff.py` are unchanged on main since 04c58c9: copy them byte for byte. Only `ck_run.py` needs a three-way merge (main changed it only through O1).
+- **Paste placement.** Append the listener as a second top-level `allprojects` block after O3's block. Inside O3's block, `if (ccRequested) return` would skip the launcher and the J18 check whenever the configuration-cache flag cannot be read: a silent loss of O3.
+- **J18 probe.** Any init-script change triggers the J18 probe rerun (D12(b)).
+- **Rollback backup.** `/opt/ck-testjvm/backup/redirect-build.init.gradle` is the pre-O3 file; restoring it would remove O3. H12 needs its own backup.
+- **Timeout.** The 1200 s default is fixed in production (the wrapper allows no `-D`). It limits the whole test task, not each test, against a 600 s Bash limit and the runner's 1800 s.
+- **Whole-file fallbacks.** More than 2000 records, or a null raw exception, gives `complete:false`; a file over 8,000,000 bytes is refused (no total byte budget). Either sends every failure of the run to the text path [inferred].
+- **Forging the JSON.** `out/app/test-results` is in `CK_NEVER_S`, and nothing in `CK_RO`/`CK_RW` covers it. The restricted worker cannot forge or delete the JSON [inferred from the table]. E4 tests creating a file in `out/app`, not writing into `test-results` itself.
+- **The `main:` cases** of `test_ck_structured` are insulated from O1: `prepare_tree` and the other collaborators are replaced [inferred; confirm by running].
+- **Docs.** The repo docs and the handoff still say the 1d9f19f CI run is unread.
+
+### 4.2 Which H10 rules must hold on each path, and how to prove it
+
+**Paths:** text = no usable record; record = record matched; mixed = both in one report.
+
+| H10 rule (SPEC rev 2 + AMENDMENTS_R3) | Text path | Record path | Mixed run | Proof |
+|---|---|---|---|---|
+| SPEC 1 to 12, 19, 22: the FAIL line, names withheld, counts | unchanged | unchanged: the FAIL line still comes from the XML (D5) | unchanged | **Invariant I-1:** the FAIL and TESTS lines are byte-identical with and without the JSON, for every fixture of the round-3, gaps, blind, deep and ck_names suites |
+| SPEC 13: one `TESTS:` line; SPEC 17: unreadable XML gives no `TESTS:` and no rows | unchanged | `parse_results` runs before `load_structured` [read] | the same | Case: unreadable XML plus a valid JSON gives no `TESTS:` line and no rows |
+| SPEC 14, 15: no control or line-break characters; `splitlines` count | `one_line` on cause text; the final pass in `main` | cause text is type (identifier pattern) + `one_line`(first line); the final pass in `main` still applies | the same | Cases: control characters, U+2028, NEL, CR, bidi in cause messages and in readable test file names, record path; SPEC 15 line count against harmless text |
+| SPEC 16: same result files give the same report | yes | yes (records taken in order) | yes | Run twice, compare |
+| SPEC 20: messages and causes redacted; frames only from readable test files | `clean()`; name membership | the same `clean` closure is passed to `sf_rows`; the same membership plus `prod_names` subtraction [read] | the same | Cases: lists unavailable (guard None) gives "withheld" on both paths; deny-listed name in a cause; leakcheck hit; a production-file frame never shown (a record-path version of `test_frames`) |
+| SPEC 21: raw results only in the run folder | XML | XML + JSON; `failure_paths` only in `record.json` | the same | Existing `main:` cases, plus: no fallback reason in the report |
+| Amendments 1 and 2: suppressed causes not shown; a type without a package ignored | yes | yes (chain only; `SF_TYPE_RE`) | yes | Record-path cases |
+| Amendments 9, 11: exactly three rows, exact texts, at most 10 frames then `(+N more)`, at most 3 causes of at most 300 characters, cut after redaction | yes | `sf_rows` repeats the 3, 300 and `dropped` rules; the shared row code does the rest | yes | Record-path copies of the gaps-suite cases (`cause_len_400`, `causes_four`, `frames_eleven`, `omitted_not_counted`) |
+| Amendments 12, 15: the 120/160-line caps never split a block; at most 30 blocks | yes | yes (same row count) | **untested** | Cases: 31 or more failures mixing both paths; long cause rows on the record path near the cap |
+| Amendment 13 (top copy skipped), amendment 17 (nested verbatim copy: the cause line stays, first line only) | yes | not needed: the trace text is never parsed; the cause shows type + first line | n/a | The CI wrapper case was compared strictly and rows were equal [run-by-others: `accept.py` table note]; keep a fixture |
+| Amendments 7, 8, 14: no forged frame or cause text from a message | only verbatim copies are caught (the accepted limit) | **closed** while a record matches | per failure | Record path: forged nested text with LF, CR and CRLF gives no fake row (exists: `test_ck_structured`, `accept.py` B1 to B3). Plus the H10 real-Gradle job with the listener |
+| LIMITATIONS 16 (lone-CR nested, left unasserted by owner decision) | unchanged | moot | n/a | none (owner decision stands) |
+| Known record-path differences: (a) a cause with a custom toString; (b) an empty-message cause shown as its type; (c) a throwing toString; (d) [inferred, tiny] line 0 is shown on the text path but dropped on the record path | n/a | differ | n/a | OD3: approve or reject each before its expectation is pinned |
+
+**New suite `sep/test_h12_h10_compat.py`** [proposal]:
+- Built on `test_ck_structured`'s helpers (`ex()`, `trace()`, `node()`), which make the XML trace text and the JSON node from one exception model.
+- For each row above, it asserts the rule on the text path, the record path and a mixed file. Plus invariant I-1. Plus a differential run: same fixtures, no JSON, main's renderer against the H12 renderer, identical reports.
+- Writer: from the H12 spec and the H10 spec, not from the code. Boxed or instruction-restricted, per OD7.
+
+**H10 mutants.** Re-run the 37 round-3 mutants on the merged tree to show the text path is still guarded. Two options for the three invalid anchors (H-1). Then add matching mutants on the record path for every rule `sf_rows` repeats (3 causes, 300 characters, `dropped` counting, the 10-frame cap).
+
+**Real Gradle.** Re-run the `h10real` job with the listener on the merged tree.
+- B-nested should change from INFO x3 to PASS.
+- This is an expectation change: shown to the owner first (H-2).
+
+### 4.3 H12 phases (my earlier plan, updated)
+
+- **Phase 0 (gate G0).** Doc corrections (the 1d9f19f run is now read). The coordinator drafts `sep/docs/h12/H12_SPEC.md` (JSON v2 contract, fallbacks, coordinator-only path record, install placement, timeout, the 4.2 table). The advisor reviews it; the owner approves it and answers OD1 to OD11 and H-1 to H-3.
+- **Phase 1 (gate G1).**
+  1. Port into the `~/toolchain` working tree. Byte copies with sha256 checks. Three-way merge of `ck_run.py` with `git merge-file`; its diffs show only H12 hunks against HEAD and only O1 hunks against 1d9f19f.
+  2. Code-side anchor fixes (OD6, H-1).
+  3. OD2 choice applied.
+  4. Candidate init file in `~/ck-h12/drafts/` (HEAD's file + the listener block), with an owner-approved static test of that structure.
+  5. The whole local net, with the owner's word that the machine is free. The O1/O3 record numbers are the baseline:
+
+     | Suites | Expected |
+     |---|---|
+     | `test_ck_structured` | 208 or the approved new number |
+     | `test_handoff` | 51 |
+     | `test_ck_run` | 289 |
+     | `test_ck_names` | 85 |
+     | `test_frames` | 4 |
+     | `test_sb_ws` | 166 |
+     | `test_ck_diag` | 15 |
+     | round 3 / gaps / blind / deep (`SEP_BASELINE` 89e7887) | 155 / 68 / 266 / 451 |
+     | `test_o1_blind` / `test_o1_followup` | 217 / 16 |
+     | `test_h8_blind` / `test_h7_ab` | 67 / 20 |
+     | `test_sandbox` / `test_repo_hygiene` | 46 / 22 |
+     | `test_ck_structured_real` (with `JUNIT_JARS`) | as recorded |
+     | `test_h12_h10_compat` | new |
+     | `mutate_h8` / `mutate_h7` / `mutate_handoff` / `mutate_sandbox` | 13/13, 8/8, 23/24 (documented survivor), 21/21 |
+
+     Count stray `flock` processes before and after; stop only our own.
+- **Phase 2 (gate G2).** A throwaway CI branch `ci/mutation-h12` in a separate clone (never merge; push on the owner's word). It carries the real-Gradle acceptance, the `h10real` job, the round-3 H10 mutants and an independent designer's H12 mutants (boxed per OD7). The advisor reviews before the run (owner rule, 2026-12-07); kill bar per OD7; survivors classified by the designer.
+- **Phase 3 (gate G3).** The owner reads the listener and the candidate init file.
+- **Phase 4 (gate G4). Root steps, one command per line, run by the owner:**
+  - Preflight:
+    - `cmp ~/toolchain/redirect-build.init.gradle /media/temp_storage/strongbox-build/redirect-build.init.gradle && echo same`
+    - `df -h /media/temp_storage | tail -1`
+    - `pgrep -u ckrunner | wc -l` (expect 0)
+  - Backup:
+    - `sudo cp -p /media/temp_storage/strongbox-build/redirect-build.init.gradle /opt/ck-testjvm/backup/redirect-build.init.gradle.pre-h12`
+  - Install:
+    - `sudo install -o root -g root -m 644 ~/ck-h12/drafts/redirect-build.init.gradle /media/temp_storage/strongbox-build/redirect-build.init.gradle`
+    - `cp ~/ck-h12/drafts/redirect-build.init.gradle ~/toolchain/redirect-build.init.gradle`
+    - `cmp ~/toolchain/redirect-build.init.gradle /media/temp_storage/strongbox-build/redirect-build.init.gradle && echo same`
+    - `stat -c '%U:%G %a' /media/temp_storage/strongbox-build/redirect-build.init.gradle`
+  - Rollback:
+    - `sudo install -o root -g root -m 644 /opt/ck-testjvm/backup/redirect-build.init.gradle.pre-h12 /media/temp_storage/strongbox-build/redirect-build.init.gradle`
+    - `git -C ~/toolchain show HEAD:redirect-build.init.gradle > ~/toolchain/redirect-build.init.gradle`
+    - The renderer can stay: with no JSON every failure takes the text path.
+  - **L1** (the J18 probe and real Android evidence): probe3 repeated (517 run, 6 hygiene failures, probe 26/26), then E10 counts (491). The JSON of the six hygiene failures is rendered offline with and without the JSON; rows must be equal or differ only as OD3 approves. Outputs name hidden tests, so they stay in `~/ck-h12/live/`.
+  - **L2** (the real `ck_run.py` path): a throwaway `H12LiveProbeTest.kt` in ck-test's `com/example/agent/`, placed by the owner:
+    - a forged nested cause;
+    - a plain failure;
+    - a passing test;
+    - a test that checks `out/app/test-results/testDebugUnitTest` exists and that creating `ck-failures.json` there is refused with a permission error;
+    - optionally a Robolectric failure.
+
+    Run `ck_run.sh ck-test test H12LiveProbeTest` in the background (wait on `record.json`, not on the completion notice). Expect: no fake text in the report; `failure_paths` shows the record path; discovered and executed counts from the XML in the run folder. Offline control without the JSON shows the fake text. Remove the test file afterwards.
+- **Phase 5 (gate G5).** Rerun the net and the affected live checks after any edit. Docs (`sep/docs/h12/` with README; DESIGN and OPEN marked stale). One gate commit on the owner's word (`git -c user.name=... -c user.email=...`, see handoff §14), no trailers; push only when told. The owner closes H12.
+
+**H12 done:** all of the following hold.
+- G0 to G5 passed.
+- The 4.2 table proved on all three paths.
+- The round-3 H10 mutants are valid again and killed on the merged tree.
+- The H12 mutants meet the bar.
+- L1 and L2 passed.
+- The owner has closed it.
+
+**H10:** can then be put to the owner for closure.
+- L2 is the first real-path run with failing tests.
+- The accepted limit is closed on the record path.
+- Residuals: the text fallbacks (per OD2), hostile tests (D2), LIMITATIONS 16, targeted rather than blind suites.
+- After O2's cut-over, L2 is repeated through the sandbox.
+
+### 4.4 H12 decisions (OD1 to OD11 from my earlier report, still open, plus new ones)
+
+| Id | Question | Recommendation |
+|---|---|---|
+| OD1 | H12 spec | Yes: coordinator drafts, owner approves |
+| OD2 | Partial or over-budget records | Show the record anyway, counting the cut frames as omitted; text only when no record matches |
+| OD3 | Row differences (a) to (d) | Approve; record them as departures |
+| OD4 | Timeout | Keep 1200 s; the 600 s limit is handled in S-2 |
+| OD5 | "TEST DID NOT FINISH" block | Its own item |
+| OD6 | mutate_h8 anchor | Fix in code (lesson 15.6) |
+| OD7 | Agents | Owner reviews the listener; boxed mutation designer on CI; kill bar to be given |
+| OD8 | Placement | Second `allprojects` block appended; an amendment to O3_SPEC J16 and answer 14 |
+| OD9 | Live checks | Probe3 + E10 counts; no E12 trace; no live hang run; disk at least 1.5 GB first |
+| OD10 | Sandbox | Replaced: handled by section 3 (S-gap 5) |
+| OD11 | What goes into git | Code, tests, fixtures, `sep/docs/h12/`; not `.github` or `scripts/ci`; one gate commit |
+| H-1 | The three invalid H10 anchors | Respell `sf_rows` so the text-path anchors are unique again (lesson 15.6). Alternative: owner-approved anchor edits in the frozen list |
+| H-2 | `h10real` B-nested from INFO to PASS | Approve as an expectation change |
+| H-3 | New suite `test_h12_h10_compat.py` and invariant I-1 | Yes |
+
+---
+
+## 5. Topic 4: the ckedit server (`sep/ck_edit_server.py`, 98 lines; all findings [read], none reproduced)
+
+| # | Lines | Finding | Severity | Proposed fix |
+|---|---|---|---|---|
+| K1 | 41 to 43 | **Unbounded `f.read()` after the `st_size` check.** A file that grows between `fstat` and the read is read whole. The result cap (line 50) still bounds what is written, so the risk is memory and passing the input check, not an oversized write. Growth needs a concurrent writer (a parallel Write call, or another process of the owner's user) | Low to medium | Keep the `st_size` check, then `data = f.read(MAX_BYTES + 1)`. If `len(data) > MAX_BYTES`, refuse with a **distinct** message (for example "file changed during the edit"). The distinct message keeps every existing size-cap mutant killable, because the tests assert "file too large" exactly |
+| K2 | 52 to 54 | **Non-atomic write in place.** If the disk fills (the root disk, which holds `~/agent-ws`, was 91 % full [inferred]) or the process is killed mid-write, the file is partly overwritten; the original content is lost. No fsync | Medium | Before writing, call `os.posix_fallocate(fd, 0, len(out))`: the disk-full error then comes before any byte is overwritten. Then write, truncate, flush and `os.fsync`. This keeps the inode, mode and owner (the "mode kept" test) and creates no temp file in the hidden test folders. A kill mid-write stays a documented residual. Alternative: temp file plus `os.replace` through a directory fd. Rejected: it changes the inode and can leave temp files behind in hidden test folders |
+| K3 | 26 and 35 | **The path is resolved twice.** `check_path` resolves `rp(path)`; line 35 opens `rp(path)` again. A directory component swapped in between is never checked. Roles cannot create symlinks (Write cannot; the Bash forms are fixed), so exploiting it needs another process of the owner's user | Low | Resolve once. After `os.open`, read `os.readlink("/proc/self/fd/%d" % fd)` and require it to equal the checked path, and `check_path(role, it, True)` to pass |
+| K4 | 35 to 39 | `O_RDWR` open happens before the regular-file check. FIFOs are handled (`O_NONBLOCK`); opening a device node could have side effects. Roles cannot create device nodes | Low | Open with `O_PATH | O_NOFOLLOW`, `fstat`, then reopen read-write through `/proc/self/fd/N` only for a regular file |
+| K5 | 11 | **Importing `role_hook` uses and writes `sep/__pycache__/role_hook.cpython-314.pyc`.** The file exists now [read]; the folder is the owner's user's 775. A planted `.pyc` changes the server's `check_path`; the PreToolUse hook (run as a script) still checks first. **Correction to handoff §9** [inferred; check]: as I understand Python, `-B` only stops writing `.pyc` files and an existing one is still read, so `-B` would not have closed this | Low (the same class as "guard files are replaceable") | Load `role_hook.py` from source: `exec(compile(...))` into a module with `__file__` set, and `sys.dont_write_bytecode = True`. Alternative: `-X pycache_prefix=<root-owned empty dir>` in the agent args. The real fix is a root-owned guard folder (a separate item) |
+| K6 | 75 to 94 | **Protocol robustness.** `initialize` with non-dict `params` raises outside any `try` (lines 78, 85), and the server exits. Invalid UTF-8 on stdin breaks the `for line in sys.stdin` loop. JSON-RPC batches get no reply. `protocolVersion` is echoed even when missing (null) | Low (only the harness writes to stdin) | One `try` around the whole dispatch; read `sys.stdin.buffer` and decode each line; require `params` to be a dict; errors -32700/-32600 when an id is known; answer a fixed supported protocol version |
+| K7 | 34 | A string the encoder cannot handle (lone surrogate) is refused as "internal error: UnicodeEncodeError" | Cosmetic | An explicit refusal |
+| K8 | agent files (`briefs/agents/*.md`) | `command: python3` is found through `PATH` | Low | `/usr/bin/python3` (root-owned agent files: reinstall + lint) |
+| K9 | role_hook 131 to 136 | Refusal messages show the resolved path, which reveals symlink targets outside hidden folders. Shared with the hook | Informational | No change (it would alter hook expectations) |
+
+**Tests (`test_ck_edit.py`, new cases; expectation changes shown to the owner first):**
+- K1: in-process, the server module with `os.fstat` replaced to report a small size for a 2,000,001-byte file. Expect the new message and the file untouched.
+- K2: in-process, `os.posix_fallocate` replaced to raise disk-full. Expect a refusal and the file byte-identical.
+- K5: after a server run, no new `.pyc` in the test copy. And a planted `.pyc` with a matching header whose `check_path` allows everything is NOT used: a denied path is still refused.
+- K6: `initialize` with `params: []` and an invalid-UTF-8 line. The server answers or skips and still answers the next request.
+- K3 and K4: review items (lesson 15.4). They cannot be seen from outside without a race harness.
+
+**Mutants (`mutate_ck_edit.py`; existing anchors stay valid with the fixes above):**
+- "read cap removed" (`f.read(MAX_BYTES + 1)` to `f.read()`)
+- "read cap off by one"
+- "fallocate removed"
+- "params not checked"
+- "loaded through import (`.pyc`)"
+- "second path check removed" (equivalent from outside: listed as a review survivor)
+
+**Where the suites run:** `test_ck_edit` fails on CI (68 of 89, environment), so the suite and its mutation check run locally only.
+
+**Install (owner, one line at a time, no role running):**
+1. Back up: `sudo cp -p ~/toolchain/sep/ck_edit_server.py ~/ck-edit-rollback/ck_edit_server.py.2026-12-<date>`, plus the agent files if K8 is taken.
+2. `sudo install -o root -g root -m 664 <draft> ~/toolchain/sep/ck_edit_server.py` (same owner and mode as now), then `sha256sum`.
+3. Optionally the owner removes `sep/__pycache__/role_hook.*.pyc`.
+4. **Rollback:** `sudo install` the backup over the target. Never `git checkout` a root-owned file: it comes back owned by the owner's user (`~/ck-edit-proposal/PLAN.md` [read]).
+
+**Live checks:** `sep/docs/LIVE_HOOK_CHECK.md`, all four roles. Own canary edited; absent and repeated strings refused; H9 case (existing and missing file give the same refusal); judged only from `role_hook.log`. Done once on the current Claude Code version, it also covers the overdue post-2.1.346 check.
+
+**K-1 (owner):** take K1, K2, K5 and K6 now; K3 and K4 as review items; K8 yes or no. Recommendation: K1, K2, K5, K6 and K8 now; K3 and K4 recorded.
+
+---
+
+## 6. All owner decisions in one list
+
+- **Q12:** Q-1.
+- **O2:** S-1 (layout), S-2 (600 s), S-3 (disk), S-4 (switch and old path), S-5 (boxed agents for the root wrapper), S-6 (the scan and H11 closure).
+- **H12 with H10:** OD1 to OD9 and OD11, OD10 replaced by section 3, H-1 to H-3.
+- **ckedit:** K-1.
+
+Recommendations are next to each item above.
+
+## 7. Checks for the coordinator or the owner (outside my access)
+
+1. `cmp` the installed `redirect-build.init.gradle` and `ck_grants.h` against git.
+2. A `du` inventory of `/media/temp_storage` and the root disk.
+3. Whether `/opt/ck-depcache` holds `byte-buddy-agent` 1.18.2, and whether it matches the app's current dependencies.
+4. Answered empirically by the 2026-12-17 probe in the minimal setting (section 2.2): the child launch proceeds, and HotSpot continues after the failed `coredump_filter` write. Reading the JDK source stays optional, to show the mechanism.
+5. Whether the app's build files set their own `Test.timeout`, or `org.gradle.configuration-cache`.
+6. Whether systemd creates `BindPaths` targets that do not exist.
+7. The ck-test workspace path for L2, and that `com/example/agent/` is empty.
+8. The 1d9f19f artifact itself, for the record.
+9. Python 3.14's `.pyc` behaviour with `-B` (K5).
+10. The current mode of `/media/temp_storage/sbx/logs`.
+11. The AGP `testDebugUnitTest` worker's heap and CPU count: does AGP or the app set `maxHeapSize` or a `-Xmx`? This is for S-gap 10; Gradle's `-Xmx512m` default was checked for a plain-Java project only.
+12. The `memory.max`/`cpu.max` values of the cgroup that current runner builds run in (expected `max`), to confirm that the host-value fallback changes nothing on today's path.
+
+## 8. Not checked by me
+
+- Nothing was run.
+- Raw traces no longer exist.
+- `ReachProbeTest` was read only for its case list.
+- The H10 round-3 anchor counts were computed by a read-only Python one-liner over `git show` output; no files were written.
+- The AGP and Robolectric behaviour of the listener, and the sandbox under O3, are inferred.
+- Amendment of 2026-12-17: I read the coordinator's Q12 probe (`~/q12-probe-2026-12-17/`: `RESULTS.md`, `q12_probe.sh`, `SHA256SUMS`, `out/*` including `trace.txt`) and ran nothing. The probe ran the installed launcher (`out/launcher.filesha256`: `d1db353a...`, the installed binary's hash in the O3 records) directly on a tiny Java program, under `strace -f -e trace=%file,%process`, so `ioctl` was not traced. I matched thread and process ids from the `clone3` and `execve` lines. The probe is not an E step and does not replace E3 or E8.
+
+### Critical Files for Implementation
+- /home/vboxuser/toolchain/sep/runner/ck_run.py (merge target; text path and the record path in `sf_rows`; settings read from the environment)
+- /home/vboxuser/ck-h10-ci/c4/sep/ckrunner/ck-structured-failures.init.gradle (listener) and /home/vboxuser/toolchain/redirect-build.init.gradle
+- /home/vboxuser/toolchain/sep/sandbox/ck-sandbox-run and /home/vboxuser/toolchain/sep/sandbox/init.gradle (O2 rebase) and /home/vboxuser/toolchain/sep/testjvm/include/ck_grants.h
+- /home/vboxuser/toolchain/sep/docs/O3_SPEC.md (Q12 lines 8, 93, 224 and row 12; J16 and J18)
+- /home/vboxuser/toolchain/sep/ck_edit_server.py with /home/vboxuser/toolchain/sep/test_ck_edit.py and /home/vboxuser/toolchain/sep/mutate_ck_edit.py; also /home/vboxuser/toolchain/sep/mutate_h8.py (line 17)
