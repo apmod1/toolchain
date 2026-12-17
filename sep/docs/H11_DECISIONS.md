@@ -109,6 +109,48 @@ spec, review documents) at run time". Threat model throughout the drafts: accide
 43. **Probe rerun after the init-script change (J18's rerun list; D12).** Through the installed path on the full copy with `ReachProbeTest` added: 517 run, 6 failed (hygiene only), probe 26 of 26, no failure message; the non-probe tests match the control apart from the six hygiene cases. No control run was repeated. The J18 throw path was last exercised before the MockK and `JAVA_TOOL_OPTIONS` lines; the check block is unchanged.
 44. **Regression scripts after the changed files (coordinator-run).** `test_handoff` 34/34, `mutate_handoff` 23 of 24 (the survivor "no per-file cap" is the documented expected one), `mutate_sandbox` 21/21, `test_ck_run` 289/289, `test_repo_hygiene` 22/22.
 45. **State.** Run: E1 to E13, J8, J18. E3, E6, E7, E8 rest on the coordinator's reading of traces. Q12: no failure was attributed to the `/proc/<pid>` grant; by the spec it is settled by the E3/E8 evidence, not by an owner decision; not yet recorded as closed. Open: the owner's review of the grant table and of the additions (MockK agent line, `JAVA_TOOL_OPTIONS` line, wrapper temp-folder cleanup); the weak spot of decision 38; the commit gate (the three changed files stay uncommitted until then).
+46. **Grant table rows D and P approved (2026-12-17).** Owner, on the coordinator's four-row table (`/dev/random` and `/dev/urandom` keep read-only; `/dev/null` do not grant; the 5 `/proc` files keep; the 6 `/sys` entries keep): "I agree with this." This covers rows D and P ONLY. The JAVA row, rows X, S, G, C, R and T-rw, the minimum ABI and the never-lists have not been put to the owner: the table as a whole is NOT APPROVED. No grant changes, so no recompile or reinstall, and no device write exception (J17's property holds without one).
+    **Evidence.** (a) Three unrestricted traced runs of 2026-12-14 (owner layout), summed in the table below; the first is the recording of section 3.9 (two test classes), and all 13 granted `/dev`, `/proc` and `/sys` paths were opened successfully in it. (b) The traced full-suite run through the installed path after the init-script fix (second E12 run): no `/dev` denial, and no successful write outside the worker temp folder. Its `/proc` and `/sys` denials were not granted: cgroup `cpu.max`/`memory.max` (only the `session-2.scope` paths hold a login-session name), `/proc/self/coredump_filter`, `/proc/self/fd` once and another process's `stat` once. It also had denials outside these rows (coordinator's reading of `e12b-report.txt`): the production source folder, by design, and two same-directory renames inside `tmp/worker` by one Robolectric test (inside RW; probably the test's own file modes, inferred). (c) `/proc/net -> self/net` (checked 2026-12-17).
+    **Not shown.** No surviving artifact shows the `/dev` and `/sys` entries read successfully UNDER restriction (the report script does not print them; the raw traces were deleted as the procedure required: no `o3-trace` folder exists, coordinator's check). The restricted traces cover only the syscalls listed in `trace-java` (no `stat` or `ioctl`); the 2026-12-14 recording used `%file`, which includes `stat`. Minimality is not proven.
+    **Spec edits (owner, 2026-12-17):** "I am changing my ruling. In general, I do not want spec edited, but when it specifically says things like "undecided" or "unreconciled" or in any way indicates some future action to confirm shit then I am fine with edits to update that shit." (Replaces "I do not want to change the spec" of decision 31 to that extent.)
+    **Code against the spec (read-only fact check, 2026-12-17; read from code, nothing run).** The launcher `ck_testjvm.c` follows J1 to J7a and J9 to J15; J17 and J18 also follow (grant table, init script); the order of steps, the refusal behaviour, the header format and the rights masks; J8 is Gradle behaviour and cannot be read from code. Differences NOT edited into the spec, because they are not pending-item wording: (1) J10 says `-XX:-UsePerfData` cannot reach Gradle's probe; the init script now reaches it through `JAVA_TOOL_OPTIONS`. (2) J16: the init script does all the listed items and also adds the MockK `-javaagent` line and `JAVA_TOOL_OPTIONS` (every JVM, compile runs included); neither addition is approved yet. (3) Invariant W: the guarantee holds, but the wrapper empties `tmp/worker` (`sb_build.sh` cannot remove `ckrunner`'s mode 700 folders) and a normal run leaves leftovers until the next one. (4) In the code and not in the spec: the `argc==0` branch, truncation of the refusal token, the PATH_MAX limit. (5) E2 says the probe tolerates a denied `/tmp/hsperfdata_*` because its arguments cannot carry the flag; it now receives it through `JAVA_TOOL_OPTIONS`. Also: row P's `hugepages` is a directory although the row says single files; row C's paths are absent until a build creates them.
+    **Pending markers left as they are:** the N-b ioctl `[U]`, the canary `[U]` and the build-reproducibility `[U]` (no new evidence); the legend and history lines; E1's note that the needed JDK subfolders are not tested; and every Q12 / J15 line (the owner's ask-first rule).
+    **At the commit gate:** the header `ck_grants.h` still says DRAFT, NOT APPROVED and UNRECONCILED, and its `CK_RW` comment ("does not exist between runs") is stale since decision 38.
+    Three unrestricted runs of 2026-12-14, summed: `/dev`, `/proc`, `/sys` opens (count, path, mode, result):
+```
+    3  /dev/random read ok
+    3  /dev/urandom read ok
+    2  /proc/N/cmdline read ok
+    1  /proc/N/maps read ok
+    9  /proc/N/stat read ok
+    6  /proc/cpuinfo read ok
+    2  /proc/filesystems read ok
+    6  /proc/meminfo read ok
+    3  /proc/net/if_inet6 read ok
+    6  /proc/self/cgroup read ok
+   12  /proc/self/coredump_filter WRITE ok
+    4  /proc/self/fd read ok
+    2  /proc/self/maps read ok
+    6  /proc/self/mountinfo read ok
+    9  /proc/stat read ok
+   36  /proc/sys/kernel/random/boot_id read ok
+    3  /proc/sys/vm/overcommit_memory read ok
+    6  /sys/devices/system/cpu/cpu0/microcode/version read ENOENT
+    6  /sys/devices/system/cpu/online read ok
+    6  /sys/devices/system/cpu/possible read ok
+    6  /sys/fs/cgroup/cgroup.controllers read ok
+   12  /sys/fs/cgroup/cpu.max read ENOENT
+    6  /sys/fs/cgroup/memory.max read ENOENT
+   12  /sys/fs/cgroup/user.slice/cpu.max read ok
+    6  /sys/fs/cgroup/user.slice/memory.max read ok
+   12  /sys/fs/cgroup/user.slice/user-1000.slice/cpu.max read ok
+    6  /sys/fs/cgroup/user.slice/user-1000.slice/memory.max read ok
+   24  /sys/fs/cgroup/user.slice/user-1000.slice/session-2.scope/cpu.max read ok
+   12  /sys/fs/cgroup/user.slice/user-1000.slice/session-2.scope/memory.max read ok
+    6  /sys/kernel/mm/hugepages read ok
+    6  /sys/kernel/mm/transparent_hugepage/enabled read ok
+    6  /sys/kernel/mm/transparent_hugepage/hpage_pmd_size read ok
+```
 
 ## 1. What O3 is (from SPEC.md section 4 and 3.2, restated)
 
