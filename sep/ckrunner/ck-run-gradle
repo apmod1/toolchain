@@ -35,14 +35,29 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ $ok_task -eq 1 ] || { echo "refused: no allowed task" >&2; exit 2; }
-export JAVA_HOME="$TOOLS/jdk" ANDROID_HOME="$TOOLS/android" GRADLE_USER_HOME="$BUILD/gradle-home"
+export JAVA_HOME="/opt/cktools/jdk" ANDROID_HOME="$TOOLS/android" GRADLE_USER_HOME="$BUILD/gradle-home"
 export PATH="$JAVA_HOME/bin:$TOOLS/gradle/gradle-9.3.1/bin:/usr/bin:/bin"
 export GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx2560m" TMPDIR="$BUILD/tmp"
 # ckrunner has no real home: give the Android plugin and Gradle writable directories on the build disk
 export HOME="$BUILD/ck-home" ANDROID_USER_HOME="$BUILD/android-user"
 mkdir -p "$HOME" "$ANDROID_USER_HOME" 2>/dev/null || true
 # old results go before a test run; done here, as ckrunner, so the owner never deletes inside a ckrunner folder
-case " ${ARGS[*]} " in *" :app:testDebugUnitTest "*) rm -rf -- "$BUILD/out/app/test-results" ;; esac
+case " ${ARGS[*]} " in *" :app:testDebugUnitTest "*)
+  rm -rf -- "$BUILD/out/app/test-results"
+  # O3 invariant W: a test run starts with an empty tmp/worker. The worker's libraries leave mode 700 folders that only ckrunner can remove.
+  # worker and home are emptied IN PLACE: they belong to the owner, and sb_build.sh's chmod on them fails if ckrunner recreates them.
+  WK="$BUILD/tmp/worker"
+  for d in "$BUILD/tmp" "$WK" "$WK/home"; do
+    [ -d "$d" ] && [ ! -L "$d" ] || { echo "refused: worker temp folder: not a real folder: $d" >&2; exit 3; }
+  done
+  cd /   # find fails if it starts in a folder ckrunner cannot read
+  find "$WK" -user "$(id -u)" -type d ! -perm -u=rwx -exec chmod u+rwx -- {} \; 2>/dev/null || true
+  find "$WK" -mindepth 1 -maxdepth 1 ! -name home -exec rm -rf -- {} + || true
+  find "$WK/home" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + || true
+  left="$(find "$WK" -mindepth 1 ! -path "$WK/home" -print -quit)" && [ -z "$left" ] \
+    || { echo "refused: worker temp folder is not empty: ${left:-cannot list it}" >&2; exit 3; }
+  ;;
+esac
 # H2: Gradle makes its configuration-cache folder mode 700, which the owner could not delete; useless in a fresh tree anyway
 ARGS+=(--no-configuration-cache)
 cd "$SCRATCH"

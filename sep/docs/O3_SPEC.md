@@ -1,10 +1,10 @@
-# O3 spec: the test-JVM launcher (revision 4, 2026-12-15, APPROVED by the owner as a whole; mechanism contract frozen, production grant table not, except rows D and P; launcher built, installed and activated 2026-12-16)
+# O3 spec: the test-JVM launcher (revision 4, 2026-12-15, APPROVED by the owner as a whole; mechanism contract frozen; production grant table approved 2026-12-17; launcher built, installed and activated 2026-12-16)
 
 ## Status of this document, and what approving it means
 
 - **Authoritative status: APPROVED BY THE OWNER, 2026-12-15 ("I did read draft 4 and I am good with it"), as committed in `d3676e1`.** The answers of section 6 were first recorded from an external review that the owner told the coordinator to follow; with the approval they are the owner's answers (`O3_OWNER_PACKET.md` section 7). The provisional markers were removed at the approval and nothing else was changed. Nothing was built at the approval; the launcher was built, installed and activated afterwards (2026-12-16, `H11_DECISIONS.md` decisions 30 to 45).
 - **What the approval covers: the MECHANISM CONTRACT, now FROZEN.** The handled rights and scopes (J12), the order of steps (2.1a), the refusal behaviour (J5), the J-statements, the header format and the experiment steps. It authorises a blind writer and a code agent to implement against that contract, using a TEST table through the header hook. A change to the contract from here on is a new owner decision, recorded as an amendment, not an edit.
-- **What the approval does NOT cover: the PRODUCTION GRANT TABLE.** Of section 2.2a, rows D and P were approved on 2026-12-17 (`H11_DECISIONS.md` decision 46). The other rows and the never-lists are NOT approved, so the runner paths are not final: they are fixed in the installed header and were exercised by E10 and E12, but the owner has not approved them. The production table gets its own final review before the installation is accepted. This removes a circularity: the document must not require approval of paths that its own experiments are meant to decide.
+- **What the 2026-12-15 approval did NOT cover: the PRODUCTION GRANT TABLE.** It got its own review afterwards and was approved as a whole on 2026-12-17 (rows D and P in `H11_DECISIONS.md` decision 46, the rest and the never-lists in decision 47). The runner paths are those of the installed header, exercised by E10 and E12; a Gradle upgrade or an OS library update can change some of them. Keeping the table separate removes a circularity: the document must not require approval of paths that its own experiments are meant to decide.
 - **Open question that stays open:** Q12, whether the `/proc/<pid>` grant satisfies the JVM. It is empirical (E3, E8), not an owner decision.
 
 Basis: H11_DECISIONS.md decisions 1 to 9, sections 3.2 to 3.9; SPEC.md 3.2 (J1 to J9) and section 2 (L1 to L8);
@@ -121,9 +121,9 @@ The recording (3.9) is evidence, not the list. Rules for turning it into the con
 3. **Layout.** The recording used the OWNER layout (HOME `/home/vboxuser`, JDK `~/toolchain/jdk`, Gradle home `gradle-home-owner`, `~/.m2`). The runner layout differs (HOME `strongbox-build/ck-home`, JDK `/opt/cktools/jdk`, `strongbox-build/gradle-home`, `/opt/ck-robolectric`, shared `strongbox-build/tmp`). Two ways: (A) a runner-layout recording as `ckrunner` (needs root); (B) map the list from the owner layout and let E3 plus E10 prove it. Proposal: B first, A only if E3 shows a missing grant that mapping cannot explain. Either way the owner reviews the final list.
 4. A recording covers the files the two tests touched. A missing grant shows as a visible EACCES (2.4 rule 6); every added path is reviewed.
 
-### 2.2a The constant grant lists (CATEGORIES; installed paths are in `ck_grants.h`; only rows D and P are approved)
+### 2.2a The constant grant lists (CATEGORIES; installed paths are in `ck_grants.h`; approved 2026-12-17)
 
-Column 4 is the owner-layout recording, not the installed list. The runner-layout paths are fixed in the installed header `ck_grants.h`, checked for links (`phaseB/check_table.py`, `H11_DECISIONS.md` decision 30); apart from rows D and P they are NOT approved.
+Column 4 is the owner-layout recording, not the installed list. The runner-layout paths are fixed in the installed header `ck_grants.h`, checked for links (`phaseB/check_table.py`, `H11_DECISIONS.md` decision 30) and approved (decisions 46 and 47).
 
 | Cat | Rights | What goes here | From the recording (owner layout); installed paths are in `ck_grants.h` |
 |---|---|---|---|

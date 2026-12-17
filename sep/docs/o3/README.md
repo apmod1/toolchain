@@ -1,5 +1,7 @@
 # O3 Phase A: evidence archive (2026-12-16)
 
+**Update 2026-12-17:** the status paragraph below is the 2026-12-16 state. Since then the launcher was installed, the grant table approved and the commit gate passed; the production source and table are in `../../testjvm/` (`../H11_DECISIONS.md` decisions 29 to 50).
+
 **Status.** A record, not installed code. The launcher is not installed; the production grant table in `source/ck_grants.h` is NOT approved (its paths are placeholders). The commit gate of the plan (spec, sheet, suite, code and records as one commit after the live steps) has not been passed; the owner asked for this archive before it. The owner has not declared Phase A closed (open: writer questions, mutant m78). Record: `../H11_DECISIONS.md` decisions 22 to 28.
 
 | Folder | What it holds |
