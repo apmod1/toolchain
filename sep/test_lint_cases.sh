@@ -18,7 +18,9 @@ chk "description with an unquoted colon" 's/^description: .*/description: A role
 chk "name does not match" 's/^name: ck-test/name: ck-other/' FAILED
 chk "ckedit: another role's name" 's/"ck-test"\]/"ck-code"]/' FAILED
 chk "ckedit: no mcpServers block" '/^mcpServers:/,/args:/d' FAILED
-chk "ckedit: other command" 's/command: python3$/command: sh/' FAILED
+chk "ckedit: other command" 's#command: /usr/bin/python3$#command: sh#' FAILED
+chk "ckedit: server command found through PATH (K8)" 's#command: /usr/bin/python3$#command: python3#' FAILED
+chk "hook command found through PATH (K8)" 's#"/usr/bin/python3 #"python3 #' FAILED
 chk "ckedit: other script" 's#ck_edit_server.py#other.py#' FAILED
 chk "ckedit: a second server" 's/^  - ckedit:/  - other: {}\n  - ckedit:/' FAILED
 chk "ckedit: second server after a blank line" 's/^hooks:$/\n  - other: {type: stdio, command: sh}\nhooks:/' FAILED

@@ -6,14 +6,14 @@ omitClaudeMd: true
 mcpServers:
   - ckedit:
       type: stdio
-      command: python3
+      command: /usr/bin/python3
       args: ["-I", "/home/vboxuser/toolchain/sep/ck_edit_server.py", "ck-test"]
 hooks:
   PreToolUse:
     - matcher: "*"
       hooks:
         - type: command
-          command: "python3 /home/vboxuser/toolchain/sep/role_hook.py"
+          command: "/usr/bin/python3 /home/vboxuser/toolchain/sep/role_hook.py"
           timeout: 10
           onFailure: "block"
 ---
