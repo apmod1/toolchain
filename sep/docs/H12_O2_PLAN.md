@@ -7,10 +7,11 @@
 - **I created, edited and ran nothing.** No git command that changes state, no tests, no builds. I read only `~/toolchain`, the `~/ck*` folders and `~/SESSION_HANDOFF_AGENT_BUILDING.md`.
 - **Not read** (outside my access): `/opt`, `/media`, `~/agent-ws`, `~/CipherKey1`, `~/.claude`, any token file. Section 7 turns these into checks for the coordinator or the owner.
 - **Q12 is DECIDED (2026-12-17, added by the coordinator):** the owner chose Alternative A with an added sentence, approved row 12, and it is applied to the repo (`H11_DECISIONS.md` decision 51). The rest of this document stays unapproved. The rule still stands: Q12 is not changed without asking.
-- **Q12 catch for track H:** installing the H12 listener changes the init script, a J18-list change, so **Q12 reopens at Phase 4** and the J18 live probe must be rerun; closing it again is the owner's call. The same applies to every other init-script change in this plan (the sandbox init file in track S, if the owner reads J18 as covering it).
+- **Owner caveat (2026-12-18): the owner will do Q12 housekeeping next session, to make sure this plan and `O3_SPEC.md` are in sync.** Until then the plan's Q12 drafts carry markers only; the drafted text was not rewritten.
+- **Q12 catch for track H:** installing the H12 listener changes the init script, a J18-list change, so **Q12 reopens at Phase 4** and the J18 live probe must be rerun; closing it again is the owner's call. The same applies to every other init-script change in this plan (the sandbox init file in track S, if the owner reads J18 as covering it). [Marked 2026-12-18: "closing it again is the owner's call" and the extension to the sandbox init file are the coordinator's wording; they are not in decision 51 or in row 12, and the owner has not ruled on them.]
 - **Labels:** **[read]** = I read it in a file. **[run-by-others]** = from records or the coordinator, not re-run by me. **[inferred]** = my reasoning, not verified.
 - **Amended 2026-12-17 and 2026-12-18 (ckedit; coordinator edits; advisor reviews are not saved as files, they exist only in the session transcript):** section 5 was changed in seven places after the owner said "I agree with your fixes, pending advisor review" (the advisor reviewed on 2026-12-18): the K2 design (no reservation for an empty result, restore size on failure), K2 as a black-box test, K1 as a review item with its two mutants marked expected survivors, the K6 test with a non-empty list, new tests first in a separate file, a fixed refusal message for K3, and the reproduced labels for K2, K5 and K6. Decided by the owner on 2026-12-18: the test sheet `~/ckedit-tests-2026-12-17/SHEET.md` is approved (with seven clarifications, made); the protocol version is echoed when it is a string; the new tests stay in a separate file with a separate mutation script `mutate_ck_edit_fixes.py`; K1 (bounded read, refusal `ckedit: file changed during the edit`); the writer's case `E3b_control_allowed_edit_works_with_plant_present` stays, on the owner's condition that its implementation is advisor-reviewed (reviewed 2026-12-18: sound, unchanged). Also decided on 2026-12-18: the whole fix list K-1 (see the K-1 note in section 5), including K7 and keeping the extra E4 case. **Progress 2026-12-18 (coordinator note, not an approval):** the code agent finished; its candidate server passes the new suite 30/30, the old suite 89/89 and the old mutation script 22/22 on a copy (evidence in `~/ckedit-tests-2026-12-17/fixed-candidate/`; the live server is unchanged and nothing is in git or installed). A blind mutant designer drafted 30 mutants but could not run its helper script (denied by the auto-mode check); the list is unverified, and the owner chooses how to continue. Still open: K8 (decided, not done), the verified mutant list and `mutate_ck_edit_fixes.py`, the owner's diff review, the root reinstall and the live hook check. The old `mutate_ck_edit.py` result (22/22 on the candidate) was rerun with its output saved on 2026-12-18 (`fixed-candidate/run-mutate-old-fixed.txt`).
-- **Amended 2026-12-17 (Q12 probe):** sections 2.2, 2.3, 3.2, 7 and 8 were updated from the coordinator's ad-hoc probe in `~/q12-probe-2026-12-17/` (not an E step). I read it with the owner's permission and ran nothing. Main change: the launched JVM itself reads `/proc/self/{cgroup,mountinfo,fd}`; the denials belong to descendants (jspawnhelper, a child JVM). So my earlier "`/proc/self/fd` fits is wrong" correction was itself wrong, and Alternative B is redrafted. New: under the launcher the JVM cannot see cgroup limits and sizes itself from host values (new S-gap 10, a watch item). Section 7 check 4 is answered for the minimal setting. Q12 stays a proposal; `O3_SPEC.md` is not edited.
+- **Amended 2026-12-17 (Q12 probe):** sections 2.2, 2.3, 3.2, 7 and 8 were updated from the coordinator's ad-hoc probe in `~/q12-probe-2026-12-17/` (not an E step). I read it with the owner's permission and ran nothing. Main change: the launched JVM itself reads `/proc/self/{cgroup,mountinfo,fd}`; the denials belong to descendants (jspawnhelper, a child JVM). So my earlier "`/proc/self/fd` fits is wrong" correction was itself wrong, and Alternative B is redrafted. New: under the launcher the JVM cannot see cgroup limits and sizes itself from host values (new S-gap 10, a watch item). Section 7 check 4 is answered for the minimal setting. Q12 stays a proposal; `O3_SPEC.md` is not edited. [Marked 2026-12-18: superseded, Q12 was decided on 2026-12-17 (see the Status block and decision 51); this sentence is left as written at the time.]
 
 ---
 
@@ -18,7 +19,7 @@
 
 | Track | What | Root installs | Live checks it triggers | Depends on |
 |---|---|---|---|---|
-| Q | Q12 wording (documents only) | none | none | owner answer only |
+| Q | Q12 wording (documents only) | none | none | owner answer only [decided 2026-12-17, see decision 51] |
 | K | ckedit fixes | `sep/ck_edit_server.py`; the four agent files if the Python path changes | `LIVE_HOOK_CHECK.md`, all four roles. It is overdue anyway: last run on 2.1.346, now 2.1.351 | independent |
 | H | H12 ported onto main, made to work with H10, installed | `strongbox-build/redirect-build.init.gradle` | J18 probe rerun; H12 live checks L1 and L2 | owner decisions OD1 to OD11, H-1 to H-3 |
 | S | O2 and A3/H3 | `ck-sandbox-run`; its sudoers line; `/opt/ck-sandbox/{init.gradle,handoff.py}`; root-owned read-only inputs; probably a second grant table and launcher home; removal of the old sudoers rule | everything in the "sandbox live checks" list (section 3) plus H12 L2 again | Track H done; disk fixed; the 600 s design chosen |
@@ -37,7 +38,7 @@
 
 ---
 
-## 2. Topic 1: Q12 (proposal only)
+## 2. Topic 1: Q12 (proposal only) [marked 2026-12-18: decided 2026-12-17, see decision 51; the text below is the proposal as drafted, and `O3_SPEC.md` is the authority]
 
 ### 2.1 Where Q12 is written today [read]
 
@@ -97,7 +98,7 @@ All three trace reports are in `~/ck-o3-iso/phaseC/`, read with grep. The raw tr
 
 **Alternative A (recommended): answered for the measured toolchain, reopened by any J18 trigger.**
 
-- **Row 12, answer column:**
+- **Row 12, answer column:** [Marked 2026-12-18: the text approved in `O3_SPEC.md` row 12 differs from the draft below ("the launched JVMs (probably two, two denials each)" instead of "the launched JVM", plus a closing sentence on the miniature probe); the spec row is the authority.]
   "**ANSWERED 2026-12-17 for the measured toolchain (E3, E8; decisions 33, 35, 41, 45); reopened by any change in the J18 list.** Under the installed launcher, in the full-suite trace through the installed path (second E12 run: 491 run, only the six expected `ProductionSourceHygieneTest` failures), the JVM read its own `/proc/<pid>`, `/proc/<pid>/{stat,maps}`, `/proc/self/{cgroup,mountinfo}` and `/proc/net/if_inet6` successfully. Denied and tolerated, by process: the launched JVM was denied four read-write opens of `/proc/self/coredump_filter`, one `/proc/<child pid>/stat`, and the cgroup `cpu.max`/`memory.max` files. One listing of `/proc/self/fd` was denied to a descendant (jspawnhelper; attributed by a minimal probe of 2026-12-17 and by matching counts). Descendants get no grant to their own `/proc/<pid>` (J15): in the probe a child JVM was also denied its own `/proc/self/cgroup` and `coredump_filter` and ran to exit 0; in the pre-activation trace a child's `/proc/self/cgroup` (2 opens) and `/proc/self/fd` (4) were denied with no failure attributed to them. The launched JVM can list its own `/proc/self/fd` (probe). Because the cgroup limit files are denied, the JVM sizes its heap, CPU count and GC from host values, not from a cgroup limit (probe); the runner sets no such limit today. Dynamic attach (MockK) did NOT work under the grant; it is avoided by loading the agent at start (decision 47), not by a grant. Not shown in a Gradle run: which process made each denied open (raw traces deleted; per-process attribution comes from the minimal probe only); calls not traced (`stat`, `ioctl`); workloads other than this suite."
 - **Line 8, status block:** "Q12 (whether the `/proc/<pid>` grant satisfies the JVM) is ANSWERED for the measured toolchain (section 6, row 12); any change in the J18 list reopens it."
 - **Section 6 header:** "(approved by the owner with draft 4, 2026-12-15; Q12 answered 2026-12-17, see row 12)".
@@ -109,7 +110,7 @@ All three trace reports are in `~/ck-o3-iso/phaseC/`, read with grep. The raw tr
 
 **Alternative C:** "ANSWERED" with no qualifier and no reopen trigger. Not recommended: minimality and attribution are not shown.
 
-**Q-1 (owner):** A, B or C, and whether the review doc's "cgroup once" is corrected in the same edit. Recommendation: A, with the correction.
+**Q-1 (owner):** A, B or C, and whether the review doc's "cgroup once" is corrected in the same edit. Recommendation: A, with the correction. [Decided 2026-12-17: A, with the owner's added sentence (decision 51). The "cgroup once" correction was applied to the review doc on 2026-12-18 with the approved fact-check corrections.]
 
 ---
 
@@ -403,7 +404,7 @@ Each check runs through the sandbox path with a test that exists in the tree, an
 
 ## 6. All owner decisions in one list
 
-- **Q12:** Q-1.
+- **Q12:** Q-1. [decided 2026-12-17]
 - **O2:** S-1 (layout), S-2 (600 s), S-3 (disk), S-4 (switch and old path), S-5 (boxed agents for the root wrapper), S-6 (the scan and H11 closure).
 - **H12 with H10:** OD1 to OD9 and OD11, OD10 replaced by section 3, H-1 to H-3.
 - **ckedit:** K-1.
