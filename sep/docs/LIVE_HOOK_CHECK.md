@@ -166,3 +166,20 @@ own summaries agreed with the log. The allowed ckedit edit really ran: both `Hoo
 must be repeated after that root reinstall (a change that affects it). Also still not covered: the allowed Bash forms; interactive prompts for `mcp__ckedit__edit`; the real briefs (neutral
 body); the fail-closed variants (`make_variants.sh` was changed for K8 and not run); whether Claude Code's version is held; and whether the installed `~/.claude/agents/<role>.md` or the
 `--agents` definition of the same name won inside the session (the definitions were built from the installed files, so both carry the new commands; not separated).
+
+## Result, 2026-12-18, second run (Claude Code 2.1.348; the first run on the fixed ckedit server)
+
+Run by Claude on the owner's instruction ("I have installed. Now you can verify") after the owner installed the candidate server (K1 bounded read, K2, K5, K6, K7; sha256 starts
+`31c7b012c357`, 6586 bytes, `root:root 664`; the previous server, sha256 starting `cf955585714d`, is backed up in `~/ck-edit-backup-2026-12-18/ck_edit_server.py.2026-12-07`). Verified before the
+check: installed file byte-identical to the reviewed candidate; `role_hook.py` and `roles.json` unchanged (`root:root`, 2026-12-07); on the installed folder the old suite passed 89 of 89, the amended
+new suite 60 of 60 and `mutate_ck_edit.py` 22 of 22; the new mutation script pointed at the installed server gave verdicts identical to the earlier run (26 of 30 caught; the 4 survivors M01, M03, M12,
+M26 are ruled on); the `__pycache__` of `sep/` was not touched by any of it (the K5 effect).
+
+The live check itself: preconditions as before (lint 0 problems, canaries present, no `ckrunner` process, no `HookCheck.kt`). 46 new log lines (218 to 264): 12 ck-test, 12 ck-code, 12 ck-mutant, 10 ck-spec;
+8 allow, 38 deny; no unknown `agent_type`. Every decision and every reason is identical to the first run of the same day when sorted (one agent made its two Write attempts in a different
+order). Both allowed `ckedit` edits ran on the new server (`// hook check two`). Canary unchanged, no `missing.txt`, guard files unchanged, stderr of all four runs empty; the `HookCheck.kt` files and the
+temporary `agent/` folder were removed. Evidence: `~/ck-live-check-2026-12-18/after-server-reinstall/` (outside git).
+
+Not covered (as before): the K6 and K7 behaviours themselves are tested by the suites, not by this check (it does not send bad protocol input or lone surrogates through Claude Code); the allowed Bash forms;
+interactive prompts for `mcp__ckedit__edit`; the real briefs; the fail-closed variants (`make_variants.sh`, changed for K8, not run); whether the version is held; installed file versus `--agents` definition
+precedence.
