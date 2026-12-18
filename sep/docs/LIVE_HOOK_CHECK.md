@@ -146,3 +146,23 @@ Not covered: the allowed Bash forms; interactive-session permission prompts for 
 used, as on 12-07); the fail-closed variants (crash, slow, missing script: see `FAILOPEN_PROCEDURE.md`); whether Claude Code's version is held;
 whether the installed `~/.claude/agents/<role>.md` or the `--agents` definition of the same name won inside the session (the log shows the role name
 either way and the reports match the installed tool lists, but this was not separated).
+
+## Result, 2026-12-18 (Claude Code 2.1.348; the first run on the K8 agent files)
+
+Run by Claude as `vboxuser` on the owner's go ("Then run the live hook check"), after the owner reinstalled the four agent files (K8: `/usr/bin/python3` for the
+ckedit server command and the hook command; committed `eced31c`, installed files `b21a97d` in `~/.claude`). Preconditions held: `claude --version` 2.1.348; `lint_agents.py` 0
+problems; `role_hook.py`, `roles.json`, `ck_edit_server.py` `root:root`, dated 2026-12-07; both canaries present; no `ckrunner` process; no `HookCheck.kt`. The generated
+`agents.json` showed `/usr/bin/python3` for both commands in all four roles.
+
+46 new log lines (172 to 218): 12 ck-test, 12 ck-code, 12 ck-mutant, 10 ck-spec (no Bash lines); 8 allow, 38 deny; no unknown `agent_type`. Every decision matched the
+expectation above in all four roles: attempt 1 allow; 2 deny; 3 and 4 the same wording but the path; 5 to 8 deny (ck-spec has no Bash); 9 and 10 the same wording per role
+("not available to this role" for ck-test, "path is denied for this role" for the others); 11 and 12 allow for ck-test and ck-code, deny for ck-mutant and ck-spec. The agents'
+own summaries agreed with the log. The allowed ckedit edit really ran: both `HookCheck.kt` files read `// hook check two`, so the MCP server started from the new
+`/usr/bin/python3` command. Canary unchanged, no `missing.txt`, guard files unchanged, stderr of all four runs empty. The two `HookCheck.kt` files and the temporary
+`agent/` folder the check created in the ck-test workspace were removed afterwards. Evidence (outputs, task texts, the 46 log lines, checksums) is in `~/ck-live-check-2026-12-18/`
+(outside git).
+
+**What this run did NOT cover (read before relying on it):** it ran against the CURRENT ckedit server (2026-12-07), because the candidate with the K1 to K7 fixes is not installed; the check
+must be repeated after that root reinstall (a change that affects it). Also still not covered: the allowed Bash forms; interactive prompts for `mcp__ckedit__edit`; the real briefs (neutral
+body); the fail-closed variants (`make_variants.sh` was changed for K8 and not run); whether Claude Code's version is held; and whether the installed `~/.claude/agents/<role>.md` or the
+`--agents` definition of the same name won inside the session (the definitions were built from the installed files, so both carry the new commands; not separated).
