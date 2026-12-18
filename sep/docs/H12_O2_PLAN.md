@@ -83,7 +83,7 @@ All three trace reports are in `~/ck-o3-iso/phaseC/`, read with grep. The raw tr
 - **Now shown (probe, minimal setting): the denied cgroup reads DO change JVM ergonomics when a limit exists.**
   - Under `MemoryMax=2G` and `CPUQuota=100%`, plain java saw 1 CPU, 494 MB max heap and the serial GC; the launched java saw 2 CPUs, 1858 MB and G1. Its container log says "container memory limit failed ... using host value".
   - Under `MemoryMax=5G`: plain 1280 MB, launched 1858 MB.
-  - On the current runner path no cgroup limit is known to apply to the build [inferred: the unrestricted recording read `session-2.scope` `cpu.max`/`memory.max`, but their values were not recorded; see section 7 check 12], so nothing changes there today. For O2, see S-gap 10.
+  - On the current runner path the runner's code imposes no cgroup limit [read, 2026-12-18: `sep/ckrunner/ck-run-gradle` has no `systemd-run` or `ulimit` and sets only `-Xmx2560m` for the Gradle JVM; `sb_build.sh` uses a unit only when `CK_SANDBOX=1`]. A build runs in the cgroup of whoever started it [inferred: `sudo` does not move a process between cgroups; standard Linux behaviour, not tested here]. One scope was read on 2026-12-18 (this session's `session-2.scope`): `memory.max` and `cpu.max` were `max` at the scope, user and root levels [read]. The unrestricted recording of 2026-12-14 opened the `session-2.scope` limit files, but their values were not recorded, and the scopes of the other traces are unknown. So nothing changes there today for a caller in an unlimited scope. For O2, see S-gap 10.
   - Not shown in a Gradle run;
 - workloads beyond the 491 + 26 tests;
 - E3 and E8 rest on the coordinator's reading of the traces (decision 45);
@@ -424,7 +424,7 @@ Recommendations are next to each item above.
 9. Python 3.14's `.pyc` behaviour with `-B` (K5).
 10. The current mode of `/media/temp_storage/sbx/logs`.
 11. The AGP `testDebugUnitTest` worker's heap and CPU count: does AGP or the app set `maxHeapSize` or a `-Xmx`? This is for S-gap 10; Gradle's `-Xmx512m` default was checked for a plain-Java project only.
-12. The `memory.max`/`cpu.max` values of the cgroup that current runner builds run in (expected `max`), to confirm that the host-value fallback changes nothing on today's path.
+12. The `memory.max`/`cpu.max` values of the cgroup that current runner builds run in (expected `max`), to confirm that the host-value fallback changes nothing on today's path. **Partly answered 2026-12-18:** the runner's code sets no limit and a build runs in its caller's cgroup; the one scope read (this session's `session-2.scope`) showed `max` for both files at every level. Still open: the values for other callers (the owner's own terminal session, a scheduled or service-started run), which are not known and are best read with `cat /proc/self/cgroup` plus the files, from inside the session that starts the build.
 
 ## 8. Not checked by me
 
