@@ -1,0 +1,61 @@
+FAIL E2a_refused_limit_equals_file_size_result_one_over :: wrong bytes: len got 40000 want 40000, first difference at 10, got b'X\n0000000\n0000001\n0000002\n0000' want b'\n0000000\n0000001\n0000002\n00000', NULs 0
+FAIL E2a_refused_limit_equals_file_size_large_growth :: wrong bytes: len got 40000 want 40000, first difference at 10, got b'ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ' want b'\n0000000\n0000001\n0000002\n00000', NULs 0
+FAIL E2a_refused_limit_between_file_size_and_result :: wrong bytes: len got 41000 want 40000, first difference at 10, got b'ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ' want b'\n0000000\n0000001\n0000002\n00000', NULs 0
+PASS E2a_control_one_byte_growth_without_limit
+PASS E2a_control_large_growth_without_limit
+PASS E2b_next_ping_answered_after_refusal
+FAIL E2b_next_edit_works_after_refusal :: wrong bytes: len got 40000 want 40000, first difference at 10, got b'X\n0000000\n0000001\n0000002\n0000' want b'\n0000000\n0000001\n0000002\n00000', NULs 0
+PASS E2c_empty_result_succeeds_under_limit
+PASS E2c_empty_result_succeeds_without_limit
+PASS E2d_growing_exact_bytes_and_mode
+PASS E2d_shrinking_exact_bytes_and_mode
+PASS E2d_same_size_exact_bytes_and_mode
+PASS E2d_growing_keeps_other_mode
+PASS E2d_shrinking_under_limit_equal_to_file_size
+PASS E2d_same_size_under_limit_equal_to_file_size
+PASS E2d_growing_result_exactly_at_limit
+PASS E2d_growing_by_one_result_exactly_at_limit
+FAIL E3a_server_creates_no_role_hook_pyc :: server created ['role_hook.cpython-314.pyc']
+PASS E3a_control_plain_import_does_create_pyc
+PASS E3b_control_plant_is_effective_for_plain_import
+FAIL E3b_planted_pyc_not_used_ck_code_denied_path :: denied path was not refused: True 'ckedit: edited /tmp/ckfix_vvhqleoe/agent-ws/ck-code/app/build.gradle.kts'
+FAIL E3b_planted_pyc_not_used_ck_test_hidden_test :: denied path was not refused: True 'ckedit: edited /tmp/ckfix_mqfinpgt/agent-ws/ck-test/app/src/test/java/com/example/OtherTest.kt'
+FAIL E3b_control_allowed_edit_works_with_plant_present :: the server executed the planted pyc
+PASS E4_control_lone_ping_answered
+FAIL E4_ping_after_initialize_with_list_params :: ping 100 not answered: None rc=1 stderr='olVersion"), "capabilities": {"tools": {}}, "serverInfo": {"name": "ckedit", "version": "1"}}\n ^^^^^^^^^^\nAttributeError: \'list\' object has no attribute \'get\'\n'
+PASS E4_ping_after_tools_call_with_list_params
+FAIL E4_ping_after_non_utf8_line :: ping 100 not answered: None rc=1 stderr=', in main\n for line in sys.stdin:\n ^^^^^^^^^\n File "<frozen codecs>", line 325, in decode\nUnicodeDecodeError: \'utf-8\' codec can\'t decode byte 0xff in position 0: invalid start byte\n'
+FAIL E4_extra_ping_after_non_utf8_inside_json_shaped_line :: ping 100 not answered: None rc=1 stderr='n\n for line in sys.stdin:\n ^^^^^^^^^\n File "<frozen codecs>", line 325, in decode\nUnicodeDecodeError: \'utf-8\' codec can\'t decode byte 0xc3 in position 35: invalid continuation byte\n'
+PASS E4_ping_after_non_json_line
+FAIL E4_ping_after_each_of_the_four_in_order_on_one_process :: ping 100 not answered: None rc=1 stderr='in main\n for line in sys.stdin:\n ^^^^^^^^^\n File "<frozen codecs>", line 325, in decode\nUnicodeDecodeError: \'utf-8\' codec can\'t decode byte 0xff in position 232: invalid start byte\n'
+FAIL E5a_same_size_edit_crossing_limit_refused_file_unchanged :: wrong bytes: len got 100 want 100, first difference at 45, got b'v#y0P7w3/"1>62o@)5!ghqwa71/`6Z' want b'u"x/O7w3/"1>62o@)5!ghqwa71/`6Z', NULs 0
+PASS E5a_control_same_edit_succeeds_with_limit_100
+FAIL E5b_shrinking_edit_shifting_tail_refused_file_unchanged :: wrong bytes: len got 100 want 100, first difference at 45, got b'SHRUN7w3/"1>62o@)5!ghqwa71/`6Z' want b'u"x/O7w3/"1>62o@)5!ghqwa71/`6Z', NULs 0
+PASS E5b_control_same_edit_succeeds_with_limit_100
+FAIL E5c_ping_answered_and_mode_kept_after_same_size_refusal :: wrong bytes: len got 100 want 100, first difference at 45, got b'v#y0P7w3/"1>62o@)5!ghqwa71/`6Z' want b'u"x/O7w3/"1>62o@)5!ghqwa71/`6Z', NULs 0
+FAIL E6_lone_surrogate_in_old_string_refused :: refusal text 'ckedit: internal error: UnicodeEncodeError', wanted 'ckedit: strings must be encodable as UTF-8'
+FAIL E6_lone_surrogate_in_new_string_refused :: refusal text 'ckedit: internal error: UnicodeEncodeError', wanted 'ckedit: strings must be encodable as UTF-8'
+PASS E6_control_ordinary_strings_succeed
+FAIL E7a_initialize_with_list_params_gives_error_32602 :: no reply for id 21: rc=1 stderr='olVersion"), "capabilities": {"tools": {}}, "serverInfo": {"name": "ckedit", "version": "1"}}\n ^^^^^^^^^^\nAttributeError: \'list\' object has no attribute \'get\'\n'
+FAIL E7a_tools_call_with_string_params_gives_error_32602 :: reply is not an error: {'jsonrpc': '2.0', 'id': 21, 'result': {'content': [{'type': 'text', 'text': 'ckedit: internal error: AttributeError'}], 'isError': True}}
+PASS E7a_control_valid_params_give_results
+PASS E7b_protocol_version_string_is_echoed
+FAIL E7b_protocol_version_number_gives_default :: protocolVersion 5, wanted '2025-06-18'
+FAIL E7b_protocol_version_list_gives_default :: protocolVersion ['a'], wanted '2025-06-18'
+FAIL E7b_protocol_version_true_gives_default :: protocolVersion True, wanted '2025-06-18'
+FAIL E7b_protocol_version_null_gives_default :: protocolVersion None, wanted '2025-06-18'
+FAIL E7b_protocol_version_absent_gives_default :: protocolVersion None, wanted '2025-06-18'
+FAIL E7c_non_utf8_line_shaped_like_ping_9_is_not_answered_as_9 :: ping 10 not answered with a result: None rc=1 stderr=' in main\n for line in sys.stdin:\n ^^^^^^^^^\n File "<frozen codecs>", line 325, in decode\nUnicodeDecodeError: \'utf-8\' codec can\'t decode byte 0xff in position 55: invalid start byte\n'
+PASS E7c_control_same_line_without_bad_byte_is_answered_as_9
+PASS E8a_symlink_to_file_inside_root_edits_the_target
+PASS E8a2_symlink_to_file_outside_root_refused_target_and_link_untouched
+PASS E8b_second_edit_refused_after_roles_file_revokes_the_path
+PASS E8b_control_second_edit_works_after_roles_file_rewritten_unchanged
+PASS E8c_new_string_number_refused
+PASS E8c_new_string_null_refused
+PASS E8c_new_string_list_refused
+PASS E8c_old_string_number_refused
+PASS E8c_old_string_null_refused
+PASS E8c_old_string_list_refused
+PASS E8c_control_both_strings_succeed
+TOTAL passed 35 / 60

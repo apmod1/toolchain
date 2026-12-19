@@ -1,0 +1,5 @@
+ck-test rc=0
+ck-code rc=0
+ck-mutant rc=0
+ck-spec rc=0
+ALLDONE

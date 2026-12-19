@@ -154,7 +154,7 @@ ckedit server command and the hook command; committed `eced31c`, installed files
 problems; `role_hook.py`, `roles.json`, `ck_edit_server.py` `root:root`, dated 2026-12-07; both canaries present; no `ckrunner` process; no `HookCheck.kt`. The generated
 `agents.json` showed `/usr/bin/python3` for both commands in all four roles.
 
-46 new log lines (172 to 218): 12 ck-test, 12 ck-code, 12 ck-mutant, 10 ck-spec (no Bash lines); 8 allow, 38 deny; no unknown `agent_type`. Every decision matched the
+46 new log lines (lines 173 to 218; the log had 172 lines before the run): 12 ck-test, 12 ck-code, 12 ck-mutant, 10 ck-spec (no Bash lines); 8 allow, 38 deny; no unknown `agent_type`. Every decision matched the
 expectation above in all four roles: attempt 1 allow; 2 deny; 3 and 4 the same wording but the path; 5 to 8 deny (ck-spec has no Bash); 9 and 10 the same wording per role
 ("not available to this role" for ck-test, "path is denied for this role" for the others); 11 and 12 allow for ck-test and ck-code, deny for ck-mutant and ck-spec. The agents'
 own summaries agreed with the log. The allowed ckedit edit really ran: both `HookCheck.kt` files read `// hook check two`, so the MCP server started from the new
@@ -175,7 +175,7 @@ check: installed file byte-identical to the reviewed candidate; `role_hook.py` a
 new suite 60 of 60 and `mutate_ck_edit.py` 22 of 22; the new mutation script pointed at the installed server gave verdicts identical to the earlier run (26 of 30 caught; the 4 survivors M01, M03, M12,
 M26 are ruled on); the `__pycache__` of `sep/` was not touched by any of it (the K5 effect).
 
-The live check itself: preconditions as before (lint 0 problems, canaries present, no `ckrunner` process, no `HookCheck.kt`). 46 new log lines (218 to 264): 12 ck-test, 12 ck-code, 12 ck-mutant, 10 ck-spec;
+The live check itself: preconditions as before (lint 0 problems, canaries present, no `ckrunner` process, no `HookCheck.kt`). 46 new log lines (lines 219 to 264; the log had 218 lines before the run): 12 ck-test, 12 ck-code, 12 ck-mutant, 10 ck-spec;
 8 allow, 38 deny; no unknown `agent_type`. Every decision and every reason is identical to the first run of the same day when sorted (one agent made its two Write attempts in a different
 order). Both allowed `ckedit` edits ran on the new server (`// hook check two`). Canary unchanged, no `missing.txt`, guard files unchanged, stderr of all four runs empty; the `HookCheck.kt` files and the
 temporary `agent/` folder were removed. Evidence: `~/ck-live-check-2026-12-18/after-server-reinstall/` (outside git).

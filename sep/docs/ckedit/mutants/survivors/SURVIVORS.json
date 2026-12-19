@@ -1,0 +1,142 @@
+[
+ {
+  "id": "M01",
+  "name": "read unbounded",
+  "statement": "K1",
+  "old": "data = f.read(MAX_BYTES + 1)",
+  "new": "data = f.read()",
+  "violates": "The read is no longer bounded to MAX_BYTES + 1 bytes (reads the whole file however large it grew).",
+  "observable": "Only a file that grows after the size check (race) or read-size instrumentation differs; a static file within the cap behaves identically.",
+  "likely_equivalent": "true for static files; visible only by growth race or read-size instrumentation"
+ },
+ {
+  "id": "M03",
+  "name": "no reservation for longer result",
+  "statement": "K2",
+  "old": "os.posix_fallocate(fd, 0, len(out))",
+  "new": "pass",
+  "violates": "Room is not reserved before overwriting when the result is longer.",
+  "observable": "Under RLIMIT_FSIZE a longer result fails during the write instead of at reservation; the final file state is restored anyway, so only transient partial writes differ.",
+  "likely_equivalent": "mostly: final state equal after best-effort restore"
+ },
+ {
+  "id": "M06",
+  "name": "no restore of bytes",
+  "statement": "K2",
+  "old": "            if wrote:\n                put(fd, data)",
+  "new": "            if False:\n                put(fd, data)",
+  "violates": "After a partial write fails, the original bytes are not written back.",
+  "observable": "Run the server under RLIMIT_FSIZE smaller than an existing file; a same-length edit near the start partially writes then fails; mutant leaves new bytes in the file.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M07",
+  "name": "restore writes the result",
+  "statement": "K2",
+  "old": "                put(fd, data)\n",
+  "new": "                put(fd, out)\n",
+  "violates": "The restore step writes the new bytes instead of the original ones.",
+  "observable": "Same RLIMIT_FSIZE setup as the partial-write case: bytes after the refusal equal the edited text, not the original.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M08",
+  "name": "failure swallowed",
+  "statement": "K2",
+  "old": "            pass\n        raise\n",
+  "new": "            pass\n        return\n",
+  "violates": "store() no longer re-raises, so a failed store is reported as a successful edit (and the file is then truncated to the result length).",
+  "observable": "Under RLIMIT_FSIZE a longer result returns 'edited ...' with isError false and a damaged file instead of 'cannot edit: File too large'.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M12",
+  "name": "open not non-blocking",
+  "statement": "general",
+  "old": "os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK",
+  "new": "os.O_RDWR | os.O_NOFOLLOW",
+  "violates": "Opening is no longer non-blocking.",
+  "observable": "Point an allowed path at a named pipe or other special file; on Linux O_RDWR on a fifo does not block, so a difference may not show.",
+  "likely_equivalent": "possibly true on Linux (O_RDWR on a fifo does not block)"
+ },
+ {
+  "id": "M16",
+  "name": "open raw path not resolved",
+  "statement": "general",
+  "old": "fd = os.open(role_hook.rp(path),",
+  "new": "fd = os.open(path,",
+  "violates": "The file opened is the raw path, not the resolved path that was permission-checked.",
+  "observable": "Edit through a symlink to an allowed file: original succeeds, mutant gets 'cannot edit: Too many levels of symbolic links'; a relative or '..' path also differs.",
+  "likely_equivalent": "maybe: depends on whether rp resolves symlinks; test a symlink and a '..' path"
+ },
+ {
+  "id": "M17",
+  "name": "role cached across calls",
+  "statement": "general",
+  "old": "role = role_hook.load()[\"roles\"][rolename]",
+  "new": "role = globals().setdefault(\"_ROLE\", {}).setdefault(rolename, role_hook.load()[\"roles\"][rolename])",
+  "violates": "The role definition is read once and reused instead of per call, so changes to the owner's modify list are ignored.",
+  "observable": "Change the roles file between two calls in one server process (grant or revoke a path) and repeat the edit; mutant uses the old rule.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M19",
+  "name": "new_string type not checked",
+  "statement": "general",
+  "old": "if not isinstance(old, str) or not isinstance(new, str):",
+  "new": "if not isinstance(old, str):",
+  "violates": "A non-string new_string (number, null, list) is no longer refused with the type message.",
+  "observable": "Send new_string as 5 or null: original 'old_string and new_string must be strings', mutant 'internal error: AttributeError'.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M20",
+  "name": "surrogate error not caught",
+  "statement": "K7",
+  "old": "    except UnicodeEncodeError:",
+  "new": "    except UnicodeDecodeError:",
+  "violates": "A lone-surrogate string is no longer refused with the UTF-8 message; it falls to the generic handler.",
+  "observable": "Send old_string or new_string as \"\\ud800\": original \"ckedit: strings must be encodable as UTF-8\", mutant \"ckedit: internal error: UnicodeEncodeError\".",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M23",
+  "name": "params type not checked",
+  "statement": "K6",
+  "old": "    if not isinstance(params, dict):",
+  "new": "    if False:",
+  "violates": "A non-object params gets no -32602 error (the handler raises and the server stays silent).",
+  "observable": "Send {\"id\":7,\"method\":\"ping\",\"params\":[1]}: original error -32602 with id 7, mutant no reply for id 7.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M24",
+  "name": "protocolVersion echoes any truthy",
+  "statement": "K6",
+  "old": "pv if isinstance(pv, str) else \"2025-06-18\"",
+  "new": "pv if pv else \"2025-06-18\"",
+  "violates": "initialize echoes a non-string protocolVersion (number, list) instead of answering the default.",
+  "observable": "initialize with protocolVersion 5: original returns \"2025-06-18\", mutant returns 5.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M25",
+  "name": "invalid UTF-8 decoded leniently",
+  "statement": "K6",
+  "old": "raw.decode(\"utf-8\")",
+  "new": "raw.decode(\"utf-8\", \"replace\")",
+  "violates": "A line containing invalid UTF-8 is no longer skipped when the rest parses as JSON.",
+  "observable": "Send bytes of a ping request whose JSON string value contains \\xff (id 9): original no reply, mutant answers id 9.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M26",
+  "name": "bytecode writing left on",
+  "statement": "K5",
+  "old": "sys.dont_write_bytecode = True",
+  "new": "sys.dont_write_bytecode = False",
+  "violates": "Belt-and-braces setting dropped; role_hook is still compiled from source so no .pyc is written for it.",
+  "observable": "Look for __pycache__/role_hook*.pyc after an edit; none appears because load_hook uses exec(compile()), unless role_hook imports other local modules.",
+  "likely_equivalent": "true: role_hook never goes through the import system"
+ }
+]

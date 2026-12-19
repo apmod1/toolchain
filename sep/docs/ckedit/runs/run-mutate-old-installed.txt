@@ -1,0 +1,24 @@
+control green 89 / 89
+caught   server: read check instead of write
+caught   server: no path check
+caught   server: hard links allowed
+caught   server: non-regular allowed
+caught   server: repeated allowed
+caught   server: overlap not counted
+caught   server: missing allowed
+caught   server: empty/same allowed
+caught   server: no truncate
+caught   server: no output size cap
+caught   server: no input size cap
+caught   server: input cap refuses exactly the cap
+caught   server: input cap allows one over
+caught   server: output cap refuses exactly the cap
+caught   server: output cap allows one over
+caught   server: MAX_BYTES one lower
+caught   server: MAX_BYTES one higher
+caught   server: output cap counts characters
+caught   server: creates files
+caught   server: starts for any role
+caught   hook: tool has no rule
+caught   hook: write rule weakened to read
+mutants caught 22 / 22

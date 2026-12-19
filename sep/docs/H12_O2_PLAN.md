@@ -386,7 +386,7 @@ Each check runs through the sandbox path with a test that exists in the tree, an
 - "fallocate removed"
 - "params not checked"
 - "loaded through import (`.pyc`)"
-- "second path check removed" (equivalent from outside: listed as a review survivor)
+- "second path check removed" (equivalent from outside: listed as a review survivor) [Corrected 2026-12-19: no such mutant exists in the designer's list of 30, because K3 (the second path check) was never built; see `docs/ckedit/mutants/DESIGNER_README.md` and `docs/ckedit/advisor-reviews/1_...`]
 
 **Where the suites run:** `test_ck_edit` fails on CI (68 of 89, environment), so the suite and its mutation check run locally only.
 

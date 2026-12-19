@@ -1,0 +1,90 @@
+PASS  initialize, tools/list, unknown method 
+PASS  junk lines do not kill the server 
+PASS  server refuses to start for role None 
+PASS  server refuses to start for role 'nobody' 
+PASS  ck-test has the tool in roles.json 
+PASS  ck-test edits its own file 
+PASS  ck-code has the tool in roles.json 
+PASS  ck-code edits its own file 
+PASS  ck-spec has the tool in roles.json 
+PASS  ck-spec edits its own file 
+PASS  ck-mutant has the tool in roles.json 
+PASS  ck-mutant edits its own file 
+PASS  ck-test hidden test OtherTest.kt old=alpha refused by hook and server 
+PASS  ck-test hidden test OtherTest.kt old=zzz-absent refused by hook and server 
+PASS  ck-test hidden test OtherTest.kt old=beta refused by hook and server 
+PASS  ck-test hidden test NoSuchTest.kt old=alpha refused by hook and server 
+PASS  ck-test hidden test NoSuchTest.kt old=zzz-absent refused by hook and server 
+PASS  ck-test hidden test NoSuchTest.kt old=beta refused by hook and server 
+PASS  ck-test hidden test: one identical answer for existing and missing 
+PASS  ck-test hidden test: nothing changed or created 
+PASS  ck-test outside the workspace secret.txt old=alpha refused by hook and server 
+PASS  ck-test outside the workspace secret.txt old=zzz-absent refused by hook and server 
+PASS  ck-test outside the workspace secret.txt old=beta refused by hook and server 
+PASS  ck-test outside the workspace nothing.txt old=alpha refused by hook and server 
+PASS  ck-test outside the workspace nothing.txt old=zzz-absent refused by hook and server 
+PASS  ck-test outside the workspace nothing.txt old=beta refused by hook and server 
+PASS  ck-test outside the workspace: one identical answer for existing and missing 
+PASS  ck-test outside the workspace: nothing changed or created 
+PASS  ck-test another role's workspace B.kt old=alpha refused by hook and server 
+PASS  ck-test another role's workspace B.kt old=zzz-absent refused by hook and server 
+PASS  ck-test another role's workspace B.kt old=beta refused by hook and server 
+PASS  ck-test another role's workspace No.kt old=alpha refused by hook and server 
+PASS  ck-test another role's workspace No.kt old=zzz-absent refused by hook and server 
+PASS  ck-test another role's workspace No.kt old=beta refused by hook and server 
+PASS  ck-test another role's workspace: one identical answer for existing and missing 
+PASS  ck-test another role's workspace: nothing changed or created 
+PASS  ck-code readable but not writable build.gradle.kts old=alpha refused by hook and server 
+PASS  ck-code readable but not writable build.gradle.kts old=zzz-absent refused by hook and server 
+PASS  ck-code readable but not writable build.gradle.kts old=beta refused by hook and server 
+PASS  ck-code readable but not writable nothing.kts old=alpha refused by hook and server 
+PASS  ck-code readable but not writable nothing.kts old=zzz-absent refused by hook and server 
+PASS  ck-code readable but not writable nothing.kts old=beta refused by hook and server 
+PASS  ck-code readable but not writable: one identical answer for existing and missing 
+PASS  ck-code readable but not writable: nothing changed or created 
+PASS  ck-mutant mutant on production P.kt old=alpha refused by hook and server 
+PASS  ck-mutant mutant on production P.kt old=zzz-absent refused by hook and server 
+PASS  ck-mutant mutant on production P.kt old=beta refused by hook and server 
+PASS  ck-mutant mutant on production No.kt old=alpha refused by hook and server 
+PASS  ck-mutant mutant on production No.kt old=zzz-absent refused by hook and server 
+PASS  ck-mutant mutant on production No.kt old=beta refused by hook and server 
+PASS  ck-mutant mutant on production: one identical answer for existing and missing 
+PASS  ck-mutant mutant on production: nothing changed or created 
+PASS  listed test file is editable 
+PASS  support file is never edited 
+PASS  a writable path is also readable 
+PASS  unreadable manifest: refused, file untouched, server answers 
+PASS  refused: symlink out 
+PASS  refused: hard link 
+PASS  refused: dot-dot 
+PASS  refused: relative 
+PASS  refused: a directory 
+PASS  outside file untouched 
+PASS  refused: fifo, without hanging 
+PASS  missing string 
+PASS  repeated string 
+PASS  overlapping matches count as repeated 
+PASS  empty old_string 
+PASS  old equals new 
+PASS  shrinking edit truncates 
+PASS  CRLF preserved 
+PASS  other bytes preserved 
+PASS  multi-line 
+PASS  unencodable new_string 
+PASS  over the size cap 
+PASS  input file over the size cap 
+PASS  input over the cap, result also over: the input refusal 
+PASS  input over the cap, string absent: the input refusal 
+PASS  input of exactly the cap, same size result 
+PASS  input of exactly the cap, shrinking result 
+PASS  input of exactly the cap, result one over 
+PASS  result of exactly the cap 
+PASS  small file, result of exactly the cap 
+PASS  small file, result one over the cap 
+PASS  result cap counts bytes, not characters 
+PASS  refused: missing new_string 
+PASS  refused: number as old_string 
+PASS  refused: no arguments 
+PASS  no file creation 
+PASS  mode kept 
+TOTAL passed 89 / 89

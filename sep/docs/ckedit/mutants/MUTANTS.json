@@ -1,0 +1,302 @@
+[
+ {
+  "id": "M01",
+  "name": "read unbounded",
+  "statement": "K1",
+  "old": "data = f.read(MAX_BYTES + 1)",
+  "new": "data = f.read()",
+  "violates": "The read is no longer bounded to MAX_BYTES + 1 bytes (reads the whole file however large it grew).",
+  "observable": "Only a file that grows after the size check (race) or read-size instrumentation differs; a static file within the cap behaves identically.",
+  "likely_equivalent": "true for static files; visible only by growth race or read-size instrumentation"
+ },
+ {
+  "id": "M02",
+  "name": "changed-check off by one",
+  "statement": "K1",
+  "old": "if len(data) > MAX_BYTES:\n            raise Refused(\"file changed",
+  "new": "if len(data) >= MAX_BYTES:\n            raise Refused(\"file changed",
+  "violates": "A file of exactly MAX_BYTES bytes is refused with 'file changed during the edit' instead of being edited.",
+  "observable": "Create a file of exactly 2,000,000 bytes holding a unique old_string and edit it to a same-size result; expect success, mutant refuses.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M03",
+  "name": "no reservation for longer result",
+  "statement": "K2",
+  "old": "os.posix_fallocate(fd, 0, len(out))",
+  "new": "pass",
+  "violates": "Room is not reserved before overwriting when the result is longer.",
+  "observable": "Under RLIMIT_FSIZE a longer result fails during the write instead of at reservation; the final file state is restored anyway, so only transient partial writes differ.",
+  "likely_equivalent": "mostly: final state equal after best-effort restore"
+ },
+ {
+  "id": "M04",
+  "name": "reserve even when not longer",
+  "statement": "K2",
+  "old": "if len(out) > len(data):                         # reserve first",
+  "new": "if True:                                         # reserve first",
+  "violates": "posix_fallocate is called for every edit, including a zero-length result (EINVAL).",
+  "observable": "An edit whose result is empty is refused with 'cannot edit: Invalid argument' instead of succeeding with an empty file.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M05",
+  "name": "empty result refused",
+  "statement": "K2",
+  "old": "if len(out) > MAX_BYTES:",
+  "new": "if len(out) > MAX_BYTES or not out:",
+  "violates": "An edit whose result is empty is refused as 'result too large' instead of leaving an empty file.",
+  "observable": "Replace the whole content with an empty new_string; expect success and size 0, mutant refuses.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M06",
+  "name": "no restore of bytes",
+  "statement": "K2",
+  "old": "            if wrote:\n                put(fd, data)",
+  "new": "            if False:\n                put(fd, data)",
+  "violates": "After a partial write fails, the original bytes are not written back.",
+  "observable": "Run the server under RLIMIT_FSIZE smaller than an existing file; a same-length edit near the start partially writes then fails; mutant leaves new bytes in the file.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M07",
+  "name": "restore writes the result",
+  "statement": "K2",
+  "old": "                put(fd, data)\n",
+  "new": "                put(fd, out)\n",
+  "violates": "The restore step writes the new bytes instead of the original ones.",
+  "observable": "Same RLIMIT_FSIZE setup as the partial-write case: bytes after the refusal equal the edited text, not the original.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M08",
+  "name": "failure swallowed",
+  "statement": "K2",
+  "old": "            pass\n        raise\n",
+  "new": "            pass\n        return\n",
+  "violates": "store() no longer re-raises, so a failed store is reported as a successful edit (and the file is then truncated to the result length).",
+  "observable": "Under RLIMIT_FSIZE a longer result returns 'edited ...' with isError false and a damaged file instead of 'cannot edit: File too large'.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M09",
+  "name": "truncate at old length",
+  "statement": "K2",
+  "old": "        f.seek(len(out))\n",
+  "new": "        f.seek(len(data))\n",
+  "violates": "The file is truncated at the original length instead of the result length (a longer result is cut, a shorter one keeps a stale tail).",
+  "observable": "Any edit whose new_string length differs from old_string: read the file back and compare with the expected full content.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M10",
+  "name": "reserves too much",
+  "statement": "K2",
+  "old": "os.posix_fallocate(fd, 0, len(out))",
+  "new": "os.posix_fallocate(fd, len(data), len(out))",
+  "violates": "Reservation covers len(data)+len(out) bytes, more than the result needs.",
+  "observable": "With RLIMIT_FSIZE set exactly to the result size an edit that should succeed is refused (fresh server per limit); without a limit it looks identical.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M11",
+  "name": "O_TRUNC on open",
+  "statement": "general",
+  "old": "os.O_RDWR | os.O_NOFOLLOW",
+  "new": "os.O_RDWR | os.O_TRUNC | os.O_NOFOLLOW",
+  "violates": "The file is truncated to empty as soon as it is opened, so every attempt (even refused ones) destroys the content.",
+  "observable": "Any call that reaches the open, including 'old_string not found' on an allowed file: the file is empty afterwards.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M12",
+  "name": "open not non-blocking",
+  "statement": "general",
+  "old": "os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK",
+  "new": "os.O_RDWR | os.O_NOFOLLOW",
+  "violates": "Opening is no longer non-blocking.",
+  "observable": "Point an allowed path at a named pipe or other special file; on Linux O_RDWR on a fifo does not block, so a difference may not show.",
+  "likely_equivalent": "possibly true on Linux (O_RDWR on a fifo does not block)"
+ },
+ {
+  "id": "M13",
+  "name": "permission check after open",
+  "statement": "general",
+  "old": "    ok, reason = role_hook.check_path(role, path, True)  # before anything looks at the file; write implies read\n    if not ok:\n        raise Refused(\"denied: \" + reason)\n    old, new = args.get(\"old_string\"), args.get(\"new_string\")\n    if not isinstance(old, str) or not isinstance(new, str):\n        raise Refused(\"old_string and new_string must be strings\")\n    if old == \"\" or old == new:\n        raise Refused(\"old_string is empty or equals new_string\")\n    try:\n        old, new = old.encode(\"utf-8\"), new.encode(\"utf-8\")\n    except UnicodeEncodeError:                           # a lone surrogate, for example\n        raise Refused(\"strings must be encodable as UTF-8\")\n    fd = os.open(role_hook.rp(path), os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK)\n",
+  "new": "    old, new = args.get(\"old_string\"), args.get(\"new_string\")\n    if not isinstance(old, str) or not isinstance(new, str):\n        raise Refused(\"old_string and new_string must be strings\")\n    if old == \"\" or old == new:\n        raise Refused(\"old_string is empty or equals new_string\")\n    try:\n        old, new = old.encode(\"utf-8\"), new.encode(\"utf-8\")\n    except UnicodeEncodeError:                           # a lone surrogate, for example\n        raise Refused(\"strings must be encodable as UTF-8\")\n    fd = os.open(role_hook.rp(path), os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK)\n    ok, reason = role_hook.check_path(role, path, True)\n    if not ok:\n        os.close(fd)\n        raise Refused(\"denied: \" + reason)\n",
+  "violates": "The permission check runs after input validation and after the file is opened; a denied missing file yields an ENOENT message and a denied path with empty or identical strings yields a different refusal.",
+  "observable": "Request a denied path with old_string equal to new_string: original 'denied: ...', mutant 'old_string is empty ...'; a denied nonexistent path gives 'cannot edit: No such file or directory'.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M14",
+  "name": "permission check after file-type check",
+  "statement": "general",
+  "old": "    ok, reason = role_hook.check_path(role, path, True)  # before anything looks at the file; write implies read\n    if not ok:\n        raise Refused(\"denied: \" + reason)\n    old, new = args.get(\"old_string\"), args.get(\"new_string\")\n    if not isinstance(old, str) or not isinstance(new, str):\n        raise Refused(\"old_string and new_string must be strings\")\n    if old == \"\" or old == new:\n        raise Refused(\"old_string is empty or equals new_string\")\n    try:\n        old, new = old.encode(\"utf-8\"), new.encode(\"utf-8\")\n    except UnicodeEncodeError:                           # a lone surrogate, for example\n        raise Refused(\"strings must be encodable as UTF-8\")\n    fd = os.open(role_hook.rp(path), os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK)\n    st = os.fstat(fd)                                    # before fdopen, which fails on a fifo with no useful message\n    if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:\n        os.close(fd)\n        raise Refused(\"not a plain file with a single link\")\n",
+  "new": "    old, new = args.get(\"old_string\"), args.get(\"new_string\")\n    if not isinstance(old, str) or not isinstance(new, str):\n        raise Refused(\"old_string and new_string must be strings\")\n    if old == \"\" or old == new:\n        raise Refused(\"old_string is empty or equals new_string\")\n    try:\n        old, new = old.encode(\"utf-8\"), new.encode(\"utf-8\")\n    except UnicodeEncodeError:                           # a lone surrogate, for example\n        raise Refused(\"strings must be encodable as UTF-8\")\n    fd = os.open(role_hook.rp(path), os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK)\n    st = os.fstat(fd)                                    # before fdopen, which fails on a fifo with no useful message\n    if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:\n        os.close(fd)\n        raise Refused(\"not a plain file with a single link\")\n    ok, reason = role_hook.check_path(role, path, True)\n    if not ok:\n        os.close(fd)\n        raise Refused(\"denied: \" + reason)\n",
+  "violates": "The permission check runs only after the file is opened and classified, so denied paths that are hard-linked, non-regular or missing get a different refusal than 'denied'.",
+  "observable": "Request a denied path that is a directory, a multi-link file or a missing file: original 'denied: ...' for all, mutant 'not a plain file...' or 'cannot edit: No such file or directory'.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M15",
+  "name": "denied message leaks existence",
+  "statement": "general",
+  "old": "raise Refused(\"denied: \" + reason)",
+  "new": "raise Refused(\"denied: \" + reason + (\"\" if os.path.exists(str(path)) else \" (no such file)\"))",
+  "violates": "The denial text differs for denied paths that exist and denied paths that do not.",
+  "observable": "Compare the tool-error text for the same denied path with an existing file and a missing file; identical in the original.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M16",
+  "name": "open raw path not resolved",
+  "statement": "general",
+  "old": "fd = os.open(role_hook.rp(path),",
+  "new": "fd = os.open(path,",
+  "violates": "The file opened is the raw path, not the resolved path that was permission-checked.",
+  "observable": "Edit through a symlink to an allowed file: original succeeds, mutant gets 'cannot edit: Too many levels of symbolic links'; a relative or '..' path also differs.",
+  "likely_equivalent": "maybe: depends on whether rp resolves symlinks; test a symlink and a '..' path"
+ },
+ {
+  "id": "M17",
+  "name": "role cached across calls",
+  "statement": "general",
+  "old": "role = role_hook.load()[\"roles\"][rolename]",
+  "new": "role = globals().setdefault(\"_ROLE\", {}).setdefault(rolename, role_hook.load()[\"roles\"][rolename])",
+  "violates": "The role definition is read once and reused instead of per call, so changes to the owner's modify list are ignored.",
+  "observable": "Change the roles file between two calls in one server process (grant or revoke a path) and repeat the edit; mutant uses the old rule.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M18",
+  "name": "case-insensitive same check",
+  "statement": "general",
+  "old": "or old == new:",
+  "new": "or old.lower() == new.lower():",
+  "violates": "A change that only alters letter case is refused as 'equals new_string'.",
+  "observable": "Edit 'abc' to 'ABC': original succeeds, mutant refuses.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M19",
+  "name": "new_string type not checked",
+  "statement": "general",
+  "old": "if not isinstance(old, str) or not isinstance(new, str):",
+  "new": "if not isinstance(old, str):",
+  "violates": "A non-string new_string (number, null, list) is no longer refused with the type message.",
+  "observable": "Send new_string as 5 or null: original 'old_string and new_string must be strings', mutant 'internal error: AttributeError'.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M20",
+  "name": "surrogate error not caught",
+  "statement": "K7",
+  "old": "    except UnicodeEncodeError:",
+  "new": "    except UnicodeDecodeError:",
+  "violates": "A lone-surrogate string is no longer refused with the UTF-8 message; it falls to the generic handler.",
+  "observable": "Send old_string or new_string as \"\\ud800\": original \"ckedit: strings must be encodable as UTF-8\", mutant \"ckedit: internal error: UnicodeEncodeError\".",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M21",
+  "name": "surrogates encoded anyway",
+  "statement": "K7",
+  "old": "old, new = old.encode(\"utf-8\"), new.encode(\"utf-8\")",
+  "new": "old, new = old.encode(\"utf-8\", \"surrogatepass\"), new.encode(\"utf-8\", \"surrogatepass\")",
+  "violates": "Lone surrogates are encoded into invalid UTF-8 bytes instead of being refused.",
+  "observable": "Send new_string \"\\ud800\" for an existing unique old_string: mutant edits the file (bytes ED A0 80 appear), original refuses and leaves it untouched.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M22",
+  "name": "notifications get a reply",
+  "statement": "K6",
+  "old": "    if mid is None:\n        return\n",
+  "new": "    if False:\n        return\n",
+  "violates": "Messages without an id (notifications) receive a reply with id null.",
+  "observable": "Send a notification (no id), then a ping: the first line read back is a reply with id null instead of the ping response.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M23",
+  "name": "params type not checked",
+  "statement": "K6",
+  "old": "    if not isinstance(params, dict):",
+  "new": "    if False:",
+  "violates": "A non-object params gets no -32602 error (the handler raises and the server stays silent).",
+  "observable": "Send {\"id\":7,\"method\":\"ping\",\"params\":[1]}: original error -32602 with id 7, mutant no reply for id 7.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M24",
+  "name": "protocolVersion echoes any truthy",
+  "statement": "K6",
+  "old": "pv if isinstance(pv, str) else \"2025-06-18\"",
+  "new": "pv if pv else \"2025-06-18\"",
+  "violates": "initialize echoes a non-string protocolVersion (number, list) instead of answering the default.",
+  "observable": "initialize with protocolVersion 5: original returns \"2025-06-18\", mutant returns 5.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M25",
+  "name": "invalid UTF-8 decoded leniently",
+  "statement": "K6",
+  "old": "raw.decode(\"utf-8\")",
+  "new": "raw.decode(\"utf-8\", \"replace\")",
+  "violates": "A line containing invalid UTF-8 is no longer skipped when the rest parses as JSON.",
+  "observable": "Send bytes of a ping request whose JSON string value contains \\xff (id 9): original no reply, mutant answers id 9.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M26",
+  "name": "bytecode writing left on",
+  "statement": "K5",
+  "old": "sys.dont_write_bytecode = True",
+  "new": "sys.dont_write_bytecode = False",
+  "violates": "Belt-and-braces setting dropped; role_hook is still compiled from source so no .pyc is written for it.",
+  "observable": "Look for __pycache__/role_hook*.pyc after an edit; none appears because load_hook uses exec(compile()), unless role_hook imports other local modules.",
+  "likely_equivalent": "true: role_hook never goes through the import system"
+ },
+ {
+  "id": "M27",
+  "name": "role_hook imported (reads cache)",
+  "statement": "K5",
+  "old": "    mod = type(sys)(\"role_hook\")\n    mod.__file__ = path\n    sys.modules[\"role_hook\"] = mod\n    exec(compile(src, path, \"exec\"), mod.__dict__)\n    return mod\n",
+  "new": "    sys.path.insert(0, HERE)\n    import importlib\n    return importlib.import_module(\"role_hook\")\n",
+  "violates": "role_hook is loaded through the import system, which trusts a cached __pycache__ .pyc whose recorded source mtime and size match.",
+  "observable": "Plant a role_hook .pyc (matching the source stat) that permits a denied path; original still denies, mutant permits. Writing stays off, so no new cache file appears.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M28",
+  "name": "role_hook imported and cache written",
+  "statement": "K5",
+  "old": "    mod = type(sys)(\"role_hook\")\n    mod.__file__ = path\n    sys.modules[\"role_hook\"] = mod\n    exec(compile(src, path, \"exec\"), mod.__dict__)\n    return mod\n",
+  "new": "    sys.dont_write_bytecode = False\n    sys.path.insert(0, HERE)\n    import importlib\n    return importlib.import_module(\"role_hook\")\n",
+  "violates": "role_hook is imported with bytecode writing on, so a role_hook .pyc is created in __pycache__ next to it.",
+  "observable": "After one edit call, list __pycache__ in a copy of the server folder: a role_hook*.pyc exists in the mutant, none in the original.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M29",
+  "name": "errors reported as success",
+  "statement": "general",
+  "old": "\"isError\": failed}",
+  "new": "\"isError\": False}",
+  "violates": "Refusals and failures come back with isError false.",
+  "observable": "Any refused edit (not found, denied): the response has isError false.",
+  "likely_equivalent": "false: observable"
+ },
+ {
+  "id": "M30",
+  "name": "error text uses str(e)",
+  "statement": "general",
+  "old": "text, failed = \"cannot edit: %s\" % e.strerror, True",
+  "new": "text, failed = \"cannot edit: %s\" % e, True",
+  "violates": "The OS error text includes errno and file name instead of just the message.",
+  "observable": "Trigger EFBIG with RLIMIT_FSIZE: original 'ckedit: cannot edit: File too large', mutant adds '[Errno 27] ... : path'.",
+  "likely_equivalent": "false: observable"
+ }
+]
