@@ -1,0 +1,60 @@
+==================== PlainFailTest () rc 1
+  PROBE registered gradle.taskGraph.afterTask
+  PROBE registered TaskExecutionListener
+  PlainFailTest > plain FAILED
+  PROBE afterSuite root: result=FAILURE tests=1 failed=1 skipped=0 started=1 finished=1 failures=[] exception=null
+  PROBE TaskExecutionListener.afterExecute :test: failure=org.gradle.api.tasks.TaskExecutionException
+  PROBE taskGraph.afterTask :test: failure=true chain=org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':test'. <- org.gradle.api.internal.exceptions.MarkedVerificationException: There were failing tests. See the report at: file:///tmp/claude-1000/s/121410995384/scratchpad/c-verify/proj/build/reports/tests/test/index.html <- 
+  > Task :test FAILED
+  * What went wrong:
+  BUILD FAILED in 24s
+  results dir: ['TEST-demo.PlainFailTest.xml', 'binary']
+  XML: <?xml version="1.0" encoding="UTF-8"?> | <testsuite name="demo.PlainFailTest" tests="1" skipped="0" failures="1" errors="0" timestamp="2026-12-20T20:44:30.681Z" hostname="Ubuntu" ti | <properties/> | <testcase name="plain" classname="demo.PlainFailTest" time="0.033">
+==================== ExitTest () rc 1
+  PROBE registered gradle.taskGraph.afterTask
+  PROBE registered TaskExecutionListener
+  PROBE afterSuite root: result=FAILURE tests=1 failed=0 skipped=1 started=1 finished=1 failures=[org.gradle.api.internal.tasks.testing.DefaultTestFailure|org.gradle.process.ProcessExecutionException|org.gradle.process.ProcessExecutionException|Process 'Gradle Test Executor 1' finished with non-zero exit value 3] exception=org.gradle.process.ProcessExecutionException: Process 'Gradle Test Executor 1
+  PROBE TaskExecutionListener.afterExecute :test: failure=org.gradle.api.tasks.TaskExecutionException
+  PROBE taskGraph.afterTask :test: failure=true chain=org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':test'. <- org.gradle.api.internal.tasks.testing.TestWorkerFailureException: Test process encountered an unexpected problem. <- org.gradle.process.ProcessExecutionException: Process 'Gradle Test Executor 1' finished with non-zero exit value 3 <- 
+  > Task :test FAILED
+  * What went wrong:
+     > Process 'Gradle Test Executor 1' finished with non-zero exit value 3
+  BUILD FAILED in 20s
+  results dir: ['TEST-demo.ExitTest.xml', 'binary']
+  XML: <?xml version="1.0" encoding="UTF-8"?> | <testsuite name="demo.ExitTest" tests="1" skipped="1" failures="0" errors="0" timestamp="2026-12-20T20:44:51.235Z" hostname="Ubuntu" time="0 | <properties/> | <testcase name="exits" classname="demo.ExitTest" time="0.358">
+==================== HaltTest () rc 1
+  PROBE registered gradle.taskGraph.afterTask
+  PROBE registered TaskExecutionListener
+  PROBE afterSuite root: result=FAILURE tests=1 failed=0 skipped=1 started=1 finished=1 failures=[org.gradle.api.internal.tasks.testing.DefaultTestFailure|org.gradle.process.ProcessExecutionException|org.gradle.process.ProcessExecutionException|Process 'Gradle Test Executor 1' finished with non-zero exit value 4] exception=org.gradle.process.ProcessExecutionException: Process 'Gradle Test Executor 1
+  PROBE TaskExecutionListener.afterExecute :test: failure=org.gradle.api.tasks.TaskExecutionException
+  PROBE taskGraph.afterTask :test: failure=true chain=org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':test'. <- org.gradle.api.internal.tasks.testing.TestWorkerFailureException: Test process encountered an unexpected problem. <- org.gradle.process.ProcessExecutionException: Process 'Gradle Test Executor 1' finished with non-zero exit value 4 <- 
+  > Task :test FAILED
+  * What went wrong:
+     > Process 'Gradle Test Executor 1' finished with non-zero exit value 4
+  BUILD FAILED in 19s
+  results dir: ['TEST-demo.HaltTest.xml', 'binary']
+  XML: <?xml version="1.0" encoding="UTF-8"?> | <testsuite name="demo.HaltTest" tests="1" skipped="1" failures="0" errors="0" timestamp="2026-12-20T20:45:10.526Z" hostname="Ubuntu" time="0 | <properties/> | <testcase name="halts" classname="demo.HaltTest" time="0.383">
+==================== KillTest () rc 1
+  PROBE registered gradle.taskGraph.afterTask
+  PROBE registered TaskExecutionListener
+  PROBE afterSuite root: result=FAILURE tests=1 failed=0 skipped=1 started=1 finished=1 failures=[org.gradle.api.internal.tasks.testing.DefaultTestFailure|org.gradle.process.ProcessExecutionException|org.gradle.process.ProcessExecutionException|Process 'Gradle Test Executor 1' finished with non-zero exit value 137 (this value may indicate that the process was ter] exception=org.gradle.process.Proces
+  PROBE TaskExecutionListener.afterExecute :test: failure=org.gradle.api.tasks.TaskExecutionException
+  PROBE taskGraph.afterTask :test: failure=true chain=org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':test'. <- org.gradle.api.internal.tasks.testing.TestWorkerFailureException: Test process encountered an unexpected problem. <- org.gradle.process.ProcessExecutionException: Process 'Gradle Test Executor 1' finished with non-zero exit value 137 (this value may indicate that t
+  > Task :test FAILED
+  * What went wrong:
+     > Process 'Gradle Test Executor 1' finished with non-zero exit value 137 (this value may indicate that the process was terminated with the SIGKILL signal, which is often caused by the system running out of memory)
+  BUILD FAILED in 19s
+  results dir: ['TEST-demo.KillTest.xml', 'binary']
+  XML: <?xml version="1.0" encoding="UTF-8"?> | <testsuite name="demo.KillTest" tests="1" skipped="1" failures="0" errors="0" timestamp="2026-12-20T20:45:30.297Z" hostname="Ubuntu" time="0 | <properties/> | <testcase name="killsSelf" classname="demo.KillTest" time="0.12">
+==================== SpinTest ('-Dck.t=25',) rc 1
+  PROBE registered gradle.taskGraph.afterTask
+  PROBE registered TaskExecutionListener
+  PROBE afterSuite root: result=FAILURE tests=1 failed=0 skipped=1 started=1 finished=1 failures=[org.gradle.api.internal.tasks.testing.DefaultTestFailure|org.gradle.internal.exceptions.DefaultMultiCauseException|org.gradle.internal.exceptions.DefaultMultiCauseException|Could not stop all services.] exception=org.gradle.internal.exceptions.DefaultMultiCauseException: Could not stop all services.
+  PROBE TaskExecutionListener.afterExecute :test: failure=org.gradle.api.tasks.TaskExecutionException
+  PROBE taskGraph.afterTask :test: failure=true chain=org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':test'. <- org.gradle.api.GradleException: Timeout has been exceeded <- 
+  > Task :test FAILED
+  * What went wrong:
+  > Timeout has been exceeded
+  BUILD FAILED in 41s
+  results dir: ['TEST-demo.SpinTest.xml', 'binary']
+  XML: <?xml version="1.0" encoding="UTF-8"?> | <testsuite name="demo.SpinTest" tests="1" skipped="1" failures="0" errors="0" timestamp="2026-12-20T20:45:49.225Z" hostname="Ubuntu" time="2 | <properties/> | <testcase name="spins" classname="demo.SpinTest" time="23.817">

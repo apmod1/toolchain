@@ -1,0 +1,42 @@
+// PROBE ONLY (C verification). Logs what Gradle exposes around a test task that did not finish. Not a deliverable.
+def emit = { String s -> System.out.println('PROBE ' + s); System.out.flush() }
+allprojects {
+    tasks.withType(org.gradle.api.tasks.testing.Test).configureEach { t ->
+        long to = Long.getLong('ck.t', 1200L)
+        t.timeout.convention(java.time.Duration.ofSeconds(to))
+        final int[] started = [0], finished = [0]
+        t.addTestListener(new org.gradle.api.tasks.testing.TestListener() {
+            void beforeSuite(org.gradle.api.tasks.testing.TestDescriptor d) { }
+            void beforeTest(org.gradle.api.tasks.testing.TestDescriptor d) { started[0]++ }
+            void afterTest(org.gradle.api.tasks.testing.TestDescriptor d, org.gradle.api.tasks.testing.TestResult r) { finished[0]++ }
+            void afterSuite(org.gradle.api.tasks.testing.TestDescriptor d, org.gradle.api.tasks.testing.TestResult r) {
+                if (d.parent != null) return
+                String fl = ''
+                try { fl = r.failures.collect { it.class.name + '|' + it.rawFailure?.class?.name + '|' + it.details?.className + '|' + (it.details?.message ?: '').take(120) }.join(' ;; ') } catch (Throwable e) { fl = 'ERR ' + e }
+                emit("afterSuite root: result=${r.resultType} tests=${r.testCount} failed=${r.failedTestCount} skipped=${r.skippedTestCount} started=${started[0]} finished=${finished[0]} failures=[${fl}] exception=${r.exception}")
+            }
+        })
+        t.doLast { emit('doLast ran (task passed)') }
+    }
+}
+// Task-failure hooks: which API exists in Gradle 9.3.1, and what does it see?
+try {
+    gradle.taskGraph.afterTask { task, state ->
+        if (task instanceof org.gradle.api.tasks.testing.Test) {
+            Throwable f = state.failure
+            String chain = ''
+            for (Throwable c = f; c != null && chain.length() < 600; c = c.cause) chain += c.class.name + ': ' + (c.message ?: '').take(160).replace('\n', ' ') + ' <- '
+            emit("taskGraph.afterTask ${task.path}: failure=${f != null} chain=${chain}")
+        }
+    }
+    emit('registered gradle.taskGraph.afterTask')
+} catch (Throwable e) { emit('taskGraph.afterTask NOT usable: ' + e.class.name + ': ' + e.message) }
+try {
+    gradle.addListener(new org.gradle.api.execution.TaskExecutionListener() {
+        void beforeExecute(org.gradle.api.Task t) { }
+        void afterExecute(org.gradle.api.Task t, org.gradle.api.tasks.TaskState s) {
+            if (t instanceof org.gradle.api.tasks.testing.Test) emit("TaskExecutionListener.afterExecute ${t.path}: failure=${s.failure?.class?.name}")
+        }
+    })
+    emit('registered TaskExecutionListener')
+} catch (Throwable e) { emit('TaskExecutionListener NOT usable: ' + e.class.name + ': ' + e.message) }
