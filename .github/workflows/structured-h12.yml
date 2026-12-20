@@ -161,3 +161,75 @@ jobs:
           for o in "$RUN_INIT_OUTCOME" "$RUN_PLAIN_OUTCOME" "$ACCEPT_OUTCOME" "$SUITES_OUTCOME"; do
             if [ "$o" != success ]; then exit 1; fi
           done
+
+  # H-2 (owner, 2026-12-20: "Run it on CI and read the result before the expectation changes"): the H10 real-Gradle acceptance
+  # (scripts/ci/h10real/accept_h10.py, copied from ci/mutation-h10c at 0ecffad, unchanged; run_project.sh got an optional CK_INIT_SCRIPT) on the SAME
+  # synthetic project, twice: WITHOUT the listener (the control: it must equal the result of ci/mutation-h10c) and WITH the listener (the record path).
+  # The renderer is the one of this branch (sep/runner/ck_run.py), NOT the merged one. No secret. Failing tests are expected. The job fails when a
+  # check of either run fails, but every result is uploaded either way. Never merge; no pull request.
+  h10real:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Download and verify Gradle 9.3.1
+        run: |
+          set -euo pipefail
+          gradle="$(bash scripts/ci/h10real/setup_gradle.sh "$RUNNER_TEMP/gradle-dist")"
+          echo "GRADLE_BIN=$gradle" >> "$GITHUB_ENV"
+          { echo "## Inputs"; echo; echo '```'; sha256sum sep/ckrunner/ck-structured-failures.init.gradle sep/runner/ck_run.py scripts/ci/h10real/accept_h10.py scripts/ci/h10real/run_project.sh; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run the project WITHOUT the listener (control; failing tests are expected)
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          bash scripts/ci/h10real/run_project.sh "$GRADLE_BIN" "$RUNNER_TEMP/h10real-plain" "$RUNNER_TEMP/work-plain"
+
+      - name: Run the project WITH the listener (failing tests are expected)
+        timeout-minutes: 25
+        env:
+          CK_INIT_SCRIPT: ${{ github.workspace }}/sep/ckrunner/ck-structured-failures.init.gradle
+        run: |
+          set -euo pipefail
+          bash scripts/ci/h10real/run_project.sh "$GRADLE_BIN" "$RUNNER_TEMP/h10real-init" "$RUNNER_TEMP/work-init"
+          ls "$RUNNER_TEMP/h10real-init/results" | sed 's/^/  /'
+          test -f "$RUNNER_TEMP/h10real-init/results/ck-failures.json" || { echo "no ck-failures.json: the listener did not write its file"; exit 1; }
+
+      - name: Run the H10 acceptance on both (the renderer of this branch)
+        id: accept
+        timeout-minutes: 15
+        run: |
+          set -uo pipefail
+          sha256sum sep/runner/ck_run.py scripts/ci/h10real/accept_h10.py
+          rc_all=0
+          for v in plain init; do
+            out="$RUNNER_TEMP/h10real-$v"
+            rc=0
+            python3 -I scripts/ci/h10real/accept_h10.py --project scripts/ci/h10real/project --renderer sep/runner/ck_run.py \
+              --out "$out/accept" "$out/results" > "$out/accept.stdout" 2>&1 || rc=$?
+            echo "accept_h10.py ($v) exit code: $rc" | tee "$out/accept.rc"
+            { echo "## accept_h10.py, run $v ($( [ "$v" = init ] && echo 'WITH the listener' || echo 'WITHOUT the listener, control' )), exit code $rc"; echo
+              if [ -f "$out/accept/accept_h10.md" ]; then head -c 400000 "$out/accept/accept_h10.md"; else echo '```'; head -c 20000 "$out/accept.stdout"; echo '```'; fi
+            } >> "$GITHUB_STEP_SUMMARY"
+            grep -E '^\| [A-Z]' "$out/accept.stdout" | head -n 40 || true
+            if [ "$rc" -ne 0 ]; then rc_all=1; fi
+          done
+          exit "$rc_all"
+
+      - name: Upload real XML, JSON, logs and summaries of both runs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: h10real-h12
+          path: |
+            ${{ runner.temp }}/h10real-plain/
+            ${{ runner.temp }}/h10real-init/
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 14
+          overwrite: true
