@@ -1,0 +1,10 @@
+rc 1
+  PROBE2 registered inside configureEach OK for :test
+  PROBE2 afterSuite root: result=FAILURE failedRecords=0 (this is where the file is written)
+  PROBE2 afterTask (registered inside configureEach) :test: suiteSeenBefore=true failedRecords=0 failure=true chain=org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':test'. <- org.gradle.api.internal.tasks.testing.TestWorkerFailureException: Test process encountered an unexpected problem. <- org.gradle.process.ProcessExecutionException: Process 'Gradle Test Executor 1' finished with non-zero exit value 3 <- 
+  > Task :test FAILED
+  * What went wrong:
+     > Process 'Gradle Test Executor 1' finished with non-zero exit value 3
+  BUILD FAILED in 19s
+XML: TEST-demo.AFailFirstTest.xml | tests/skipped/failures: <testsuite name="demo.AFailFirstTest" tests="1" skipped="1" failures="0" errors="0" timestamp="2026-12-20T21:59:23.381Z" hostname="Ubuntu" t
+  testcases: ['<testcase name="failsFirst" classname="demo.AFailFirstTest" time="0.39'] | failure elements: 0 | skipped elements: 1

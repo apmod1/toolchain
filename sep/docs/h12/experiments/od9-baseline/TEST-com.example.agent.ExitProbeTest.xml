@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.agent.ExitProbeTest" tests="1" skipped="1" failures="0" errors="0" timestamp="2026-12-20T22:17:15.695Z" hostname="Ubuntu" time="0.377">
+  <properties/>
+  <testcase name="exits" classname="com.example.agent.ExitProbeTest" time="0.362">
+    <skipped/>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -17,6 +17,16 @@ failure (exit code 137 means SIGKILL), a timeout (message `Timeout has been exce
 in every killed case (started=1 finished=1), so counting unfinished tests (design E) would show nothing. A SIGKILL of the TEST WORKER still
 gives an XML and a fired root `afterSuite`.
 
+## Probe 2 (2026-12-20, later): hook registered inside `configureEach`, and "failed tests, then the JVM died" (`probe2/`)
+
+`probe2.init.gradle` registers `gradle.taskGraph.afterTask` INSIDE `tasks.withType(Test).configureEach` (acting only when `task.is(testTask)`), as the real listener would, and counts failed `afterTest` events. Drivers `drive2.py` to `drive4.py`, tests in the same folder; raw outputs `out2.txt` to `out5.txt`.
+
+- **Registration inside `configureEach` works** (all four runs: "registered inside configureEach OK"); the hook saw the same cause chain as in probe 1 (`TestWorkerFailureException` -> `ProcessExecutionException ... non-zero exit value N`).
+- **ORDER (all runs, and all five of probe 1): the root `afterSuite` fires BEFORE `afterTask`** (`suiteSeenBefore=true`). The shipped listener writes `ck-failures.json` in `afterSuite`, so a value known only in `afterTask` is too late for that write: the file must be rewritten from memory in `afterTask` (see spec section 11).
+- **Failed tests before the JVM died (run 5, `out5.txt`): REACHABLE.** A class `FailClass` that fails, then (in the same JUnit suite) `ExitClass` that sleeps 5 s and calls `System.exit(6)`: `afterSuite` saw `failedRecords=1`, the XML shows the failure (`FailClass`: failures=1) and `ExitClass` as skipped=1, and `afterTask` saw the exit chain (value 6). With records present, `no_records_for_failed_task` is NOT set, so design A alone would print nothing here.
+- **BUT (runs 2 to 4, `out2.txt` to `out4.txt`): failures can be LOST when the JVM dies quickly.** With the exit immediately after the failing test (same class; or a failing class followed at once by an exiting one), `failedRecords=0` and the XML shows the failing test as SKIPPED (not failed): Gradle did not report the earlier result. Cause not established (inferred: result events not flushed when the worker dies); the 5 s gap in run 5 made the difference between the two outcomes. Consequence: the report can show `failed 0, skipped N` for a run in which a test really failed before the exit; the sentence for a JVM death is therefore needed whether or not records exist.
+- One run was invalid (run 3, `out3.txt`): `ExitTest` ran before `AFailFirstTest`, so the failing test never ran; it is kept as a record of that.
+
 NOT tested: the shipped listener; the configuration cache (the shipped listener does nothing under it); the O3 launcher; a kill of the Gradle
 build process itself; the early `return` at init.gradle:44-46 (it also skips the default timeout; not tested); classification stability across
 Gradle versions (the timeout class is identified by its message text, the process failure by an internal class name).

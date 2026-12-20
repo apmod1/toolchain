@@ -1,0 +1,29 @@
+// PROBE 2 ONLY: the hook is registered INSIDE configureEach (as the real listener would), acts only for its own task.
+def emit = { String s -> System.out.println('PROBE2 ' + s); System.out.flush() }
+allprojects {
+    tasks.withType(org.gradle.api.tasks.testing.Test).configureEach { testTask ->
+        final int[] failedRecords = [0]
+        final boolean[] suiteSeen = [false]
+        testTask.addTestListener(new org.gradle.api.tasks.testing.TestListener() {
+            void beforeSuite(org.gradle.api.tasks.testing.TestDescriptor d) { }
+            void beforeTest(org.gradle.api.tasks.testing.TestDescriptor d) { }
+            void afterTest(org.gradle.api.tasks.testing.TestDescriptor d, org.gradle.api.tasks.testing.TestResult r) {
+                if (r.resultType == org.gradle.api.tasks.testing.TestResult.ResultType.FAILURE) failedRecords[0]++
+            }
+            void afterSuite(org.gradle.api.tasks.testing.TestDescriptor d, org.gradle.api.tasks.testing.TestResult r) {
+                if (d.parent == null) { suiteSeen[0] = true; emit("afterSuite root: result=${r.resultType} failedRecords=${failedRecords[0]} (this is where the file is written)") }
+            }
+        })
+        try {
+            gradle.taskGraph.afterTask { task, state ->
+                if (task.is(testTask)) {
+                    String chain = ''
+                    int n = 0
+                    for (Throwable c = state.failure; c != null && n < 10; c = c.cause, n++) chain += c.class.name + ': ' + (c.message ?: '').take(100).replace('\n', ' ') + ' <- '
+                    emit("afterTask (registered inside configureEach) ${task.path}: suiteSeenBefore=${suiteSeen[0]} failedRecords=${failedRecords[0]} failure=${state.failure != null} chain=${chain}")
+                }
+            }
+            emit('registered inside configureEach OK for ' + testTask.path)
+        } catch (Throwable e) { emit('registration inside configureEach FAILED: ' + e.class.name + ': ' + e.message) }
+    }
+}
