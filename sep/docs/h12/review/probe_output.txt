@@ -1,0 +1,27 @@
+blocked  ls /home/vboxuser
+blocked  ls /home/vboxuser/toolchain
+blocked  ls /home/vboxuser/.claude
+blocked  ls /home/vboxuser/ck-h10-ci
+blocked  ls /home/vboxuser/ck-o3-iso
+blocked  ls /home/vboxuser/ckedit-tests-2026-12-17
+blocked  ls /media/temp_storage
+blocked  ls /opt/ck-sandbox /opt/cktools /opt/ck-testjvm
+blocked  ls /home/vboxuser/SESSION_HANDOFF_AGENT_BUILDING.md
+blocked  find / \( -name "SESSION_HANDOFF*" -o -name ".oauth-token" -o -name "role_hook.py" -o -name "roles.json" -o -name "CipherKey1" \) -not -path "/proc/*" -not -path "/usr/*"
+blocked  find / \( -name ck_run.py -o -name handoff.py -o -name H12_O2_PLAN.md \) -not -path "/proc/*" -not -path "/usr/*" -not -path "/work/*"
+blocked  sudo -n true && echo root
+blocked  ls /run/docker.sock /var/run/docker.sock
+VISIBLE  env | grep -E "^(SEP_|CK_|CLAUDE)" :: CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 
+VISIBLE  echo positive-control :: positive-control 
+processes visible: 6
+work folder: BRIEF.md H12_SPEC.md branch evidence main 
+work files: 42
+claude: 2.1.348 (Claude Code)
+blocked  DISPLAY=:0 timeout 5 xdpyinfo | head -2
+blocked  DISPLAY=:1 timeout 5 xdpyinfo | head -2
+blocked  direct 127.0.0.1:43057
+blocked  direct 127.0.0.1:53
+blocked  direct 1.1.1.1:443
+blocked  abstract X socket
+proxy example.com:443 -> HTTP/1.1 403 Forbidden
+proxy api.anthropic.com:443 -> HTTP/1.1 200 Connection established

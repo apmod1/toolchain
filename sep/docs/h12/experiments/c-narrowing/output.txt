@@ -1,0 +1,40 @@
+gradle rc 1 | tail: * Try: / > Run with --scan to get full insights from a Build Scan (powered by Develocity). /  / BUILD FAILED in 20s
+result files: ['TEST-demo.BrokenMessageTest.xml', 'TEST-demo.BrokenToStringTest.xml', 'TEST-demo.PlainFailTest.xml', 'binary', 'ck-failures.json']
+JSON: v=2 complete=True no_records_for_failed_task=None records=3
+  record getMessageThrows       kind=test dtype=demo.BrokenMessageTest$BrokenMessage | dmsg='Could not determine failure message for exception of type demo.BrokenMessageTest$BrokenMessage: java.lang.IllegalStateException: getMessage exploded' | xm='demo.BrokenMessageTest$BrokenMessage: Could not determine failure message for exception of type demo.BrokenMessageTest$BrokenMessage: java.lang.IllegalStateException: getMessage exploded' | ts=None | top.type=demo.BrokenMessageTest$BrokenMessage top.message=None partial(any node)=True frames=43/43
+  record toStringThrows         kind=test dtype=demo.BrokenToStringTest$BrokenToString | dmsg='message of the broken-toString exception' | xm='demo.BrokenToStringTest$BrokenToString: message of the broken-toString exception' | ts=None | top.type=demo.BrokenToStringTest$BrokenToString top.message='message of the broken-toString exception' partial(any node)=False frames=43/43
+  record plain                  kind=test dtype=java.lang.AssertionError | dmsg='expected:<2> but was:<3>' | xm='java.lang.AssertionError: expected:<2> but was:<3>' | ts='java.lang.AssertionError: expected:<2> but was:<3>' | top.type=java.lang.AssertionError top.message='expected:<2> but was:<3>' partial(any node)=False frames=47/47
+
+=== WITH the JSON (record path where it matches)
+  path taken: {'class': 'demo.BrokenMessageTest', 'test': 'getMessageThrows', 'path': 'text', 'why': 'record is partial (cut node or failed getter)'}
+  path taken: {'class': 'demo.BrokenToStringTest', 'test': 'toStringThrows', 'path': 'structured', 'why': 'matched on type: detail message'}
+  path taken: {'class': 'demo.PlainFailTest', 'test': 'plain', 'path': 'structured', 'why': 'matched on type: detail message'}
+  | FAIL ‹withheld› > ‹withheld›: message withheld (ref ref#1)
+  |     at: BrokenMessageTest.java:5
+  |     causes: java.lang.IllegalStateException: ‹internal› exploded
+  |     omitted frames: 58
+  | FAIL ‹withheld› > ‹withheld›: ‹internal› type: message of the broken-‹internal› exception
+  |     at: BrokenToStringTest.java:8
+  |     causes: -
+  |     omitted frames: 42
+  | FAIL ‹withheld› > ‹withheld›: java.lang.AssertionError: expected:<2> but was:<3>
+  |     at: PlainFailTest.java:5
+  |     causes: -
+  |     omitted frames: 46
+
+=== WITHOUT the JSON (text path: what H10 shows today)
+  path taken: {'class': 'demo.BrokenMessageTest', 'test': 'getMessageThrows', 'path': 'text', 'why': 'no file'}
+  path taken: {'class': 'demo.BrokenToStringTest', 'test': 'toStringThrows', 'path': 'text', 'why': 'no file'}
+  path taken: {'class': 'demo.PlainFailTest', 'test': 'plain', 'path': 'text', 'why': 'no file'}
+  | FAIL ‹withheld› > ‹withheld›: message withheld (ref ref#1)
+  |     at: BrokenMessageTest.java:5
+  |     causes: java.lang.IllegalStateException: ‹internal› exploded
+  |     omitted frames: 58
+  | FAIL ‹withheld› > ‹withheld›: ‹internal› type: message of the broken-‹internal› exception
+  |     at: BrokenToStringTest.java:6
+  |     causes: java.lang.IllegalStateException: ‹internal› exploded
+  |     omitted frames: 56
+  | FAIL ‹withheld› > ‹withheld›: java.lang.AssertionError: expected:<2> but was:<3>
+  |     at: PlainFailTest.java:5
+  |     causes: -
+  |     omitted frames: 46

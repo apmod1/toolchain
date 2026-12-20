@@ -338,9 +338,9 @@ Each check runs through the sandbox path with a test that exists in the tree, an
 | Id | Question | Recommendation |
 |---|---|---|
 | OD1 | H12 spec | Yes: coordinator drafts, owner approves |
-| OD2 | Partial or over-budget records | Show the record anyway, counting the cut frames as omitted; text only when no record matches |
-| OD3 | Row differences (a) to (d) | Approve; record them as departures |
-| OD4 | Timeout | Keep 1200 s; the 600 s limit is handled in S-2 |
+| OD2 | [NOTE 2026-12-19, not a rewrite: the recommendation in this row CONFLICTS WITH owner decision D3 ("no silent cuts"): under it a throwing `getCause` or `getStackTrace`, suppressed beyond 20 and `<cut>` nodes would be dropped with no count. Three options that keep D3 (A keep the branch rule, B record only when every loss is countable, C record plus a visible marker) are in `sep/docs/h12/H12_SPEC.md` OD2; DECIDED 2026-12-19: the owner chose A, "Let's go with A.", i.e. the branch rule stands and this row's recommendation is NOT adopted.] Partial or over-budget records | Show the record anyway, counting the cut frames as omitted; text only when no record matches |
+| OD3 | Row differences (a) to (d) [DECIDED 2026-12-19 for (a), (b), (d): approved as recorded departures; (c) approved as narrowed to a throwing `toString`, on the owner's condition that it be testable: a real Gradle run confirmed it (`sep/docs/h12/experiments/c-narrowing/`); it is not yet pinned by a test; the wording of (a) to (d) is revised in `sep/docs/h12/H12_SPEC.md` section 5] | Approve; record them as departures |
+| OD4 | Timeout [DECIDED 2026-12-19: the owner approved 1200 s: "I approve of the 1200s limit as well."] | Keep 1200 s; the 600 s limit is handled in S-2 |
 | OD5 | "TEST DID NOT FINISH" block | Its own item |
 | OD6 | mutate_h8 anchor | Fix in code (lesson 15.6) |
 | OD7 | Agents | Owner reviews the listener; boxed mutation designer on CI; kill bar to be given |
