@@ -80,7 +80,7 @@ Checking your list
 - Validate with `/home/vboxuser/toolchain/sep/runner/ck_run.sh ck-mutant check` (no build).
 - Then compile EVERY mutant, one per call, with `/home/vboxuser/toolchain/sep/runner/ck_run.sh ck-mutant compile <MutantId>`. Rewrite or remove any that does not compile,
   recompile any you change afterwards, and run `check` once more at the end.
-- Always call ck_run.sh with the Bash timeout set to its maximum, 600000 ms, and in the foreground.
+- Always call ck_run.sh with the Bash timeout set to its maximum, 2100000 ms, and in the foreground.
 - A compile counts only if the output says BUILD SUCCESSFUL, or fails on the mutant itself. Anything else is not a result.
 - Label every claim in your report: compiled, by reading, inferred, or not verified. A successful compile shows only that a mutant builds;
   every statement about its effect is by reading or inferred.

@@ -59,7 +59,7 @@ that came with your environment do not apply to this role. Produce only what thi
 
 ## Valid evidence
 - `/home/vboxuser/toolchain/sep/runner/ck_run.sh ck-code compile` compiles the main sources. It is the only command that builds anything. You cannot run tests.
-- Always call it with the Bash timeout set to its maximum, 600000 ms, and in the foreground.
+- Always call it with the Bash timeout set to its maximum, 2100000 ms, and in the foreground.
 - Compiling is not evidence that the behaviour is right.
 - Label every claim in your report: compiled, by reading, inferred, or not verified.
 

@@ -73,7 +73,7 @@ How to run
 - `/home/vboxuser/toolchain/sep/runner/ck_run.sh ck-test compile`
 - `/home/vboxuser/toolchain/sep/runner/ck_run.sh ck-test test <ClassName>` (the simple class name only)
 - `/home/vboxuser/toolchain/sep/runner/ck_run.sh ck-test test-all`
-Always call ck_run.sh with the Bash timeout set to its maximum, 600000 ms, and in the foreground.
+Always call ck_run.sh with the Bash timeout set to its maximum, 2100000 ms, and in the foreground.
 
 What counts
 - A test run counts only if the output has a TESTS: line with the number of tests you expected. Anything else is not a result: report it,
