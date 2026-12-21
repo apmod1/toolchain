@@ -1,9 +1,9 @@
-# H12 sheet 1: behavioural harness for the listener (DRAFT revision 1, 2026-12-21, NOT approved, no writer launched)
+# H12 sheet 1: behavioural harness for the listener (revision 1, APPROVED by the owner on 2026-12-21 ("Sheets are approved"); no writer launched yet)
 
 For a test writer who has NOT seen the listener source. Basis: `sep/docs/h12/H12_SPEC.md` revision 5 (approved as the basis for sheets), sections 3, 11 (OD5, E1 to E3, truth table), 12 (R10, R11, R15, R19, R22) and 13. This sheet is the first of four (OD7 item 1: the harness comes first).
 
 ## Status of this sheet (read first)
-- **Approved:** nothing. The owner approves each sheet before a blind writer starts (spec status block). A change to any sentence or ruling needs the owner.
+- **Approved:** the owner approved this sheet on 2026-12-21 ("Sheets are approved", after answering every question in the README). Any later change to a statement or a sentence needs the owner again. No blind writer has been launched; the boxed tooling needs the owner's token file, and a writer must never see the code or the other sheets' answers beyond this file.
 - **Written by the coordinator from the spec.** Statements are PROPERTIES, never counts from one machine (the numbers 42, 56, 58 of the spec belong to one JVM). Where the spec leaves a value open, the statement is marked **[Q#]** and the writer must NOT guess: the owner answers first (list at the end).
 - **Not covered here:** the renderer (sheet 2), the acceptance scripts (sheet 3), the compat suite and copy-over (sheet 4), the live checks L1 and L2 and OD9 (owner, after the install).
 

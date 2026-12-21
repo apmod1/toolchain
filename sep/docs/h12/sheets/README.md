@@ -1,6 +1,6 @@
-# H12 sheets: DRAFTS for the owner (2026-12-21)
+# H12 sheets: APPROVED by the owner on 2026-12-21 (no writer launched yet)
 
-Four sheets drafted from `../H12_SPEC.md` revision 5 (approved as the basis for sheets). **None is approved. No blind writer was launched. Nothing was built, merged or installed.** Written by the coordinator; each sheet needs the owner's approval before a writer starts (spec status block; lessons 15.1 and 16.1 of the handoff: settle the statements before any agent starts, a gap is a question, not a choice).
+Four sheets drafted from `../H12_SPEC.md` revision 5 (approved as the basis for sheets). **All four sheets were APPROVED by the owner on 2026-12-21 ("Sheets are approved"), every question below is answered. No blind writer was launched. Nothing was built, merged or installed.** Written by the coordinator; the owner's approval was the gate before a writer starts (given) (spec status block; lessons 15.1 and 16.1 of the handoff: settle the statements before any agent starts, a gap is a question, not a choice).
 
 | Sheet | Covers | Spec basis |
 |---|---|---|
@@ -28,11 +28,11 @@ Four sheets drafted from `../H12_SPEC.md` revision 5 (approved as the basis for 
 | Q5c | 4 | Name and source of the expected-task input | keyword `expected_task=None`; the runner's `main` passes `:app:testDebugUnitTest` | **ANSWERED 2026-12-21: proposal agreed** |
 | Q6 | 2 | How the "20 minutes" constant pin reads the listener | a text pin on the listener's one constant, as spec 11 says | **ANSWERED 2026-12-21: proposal agreed** |
 | Q6b | 4 | R2: the aligned size limit | 8,000,000 in both | **ANSWERED 2026-12-21: the owner wants 8 MiB (8,388,608) in both, NOT the proposal** |
-| Q7 | 4 | CONFIRMATION (not an open rule): R7 is already adopted in spec 12; do the pins of the old "used in order" rule get rewritten through sheet 4? | yes |  |
-| Q8 | 3 | Where the acceptance scripts live after the merge | `sep/`, as OD11 says (the exact folder) |  |
-| Q8b | 3 | Which INFO checks of `accept.py` are the "fail-open expectations" | owner names them |  |
-| Q9 | 3 | Missing listener file in a listener run | FAIL |  |
-| Q10 | 3 | A fake text shown on the structured path | FAIL |  |
+| Q7 | 4 | CONFIRMATION (not an open rule): R7 is already adopted in spec 12; do the pins of the old "used in order" rule get rewritten through sheet 4? | yes | **ANSWERED 2026-12-21: proposal accepted** |
+| Q8 | 3 | Where the acceptance scripts live after the merge | `sep/`, as OD11 says (the exact folder) | **ANSWERED 2026-12-21: proposal accepted** (the subfolder naming is the coordinator's, not a ruling) |
+| Q8b | 3 | Which INFO checks of `accept.py` are the "fail-open expectations" | owner names them | **ANSWERED 2026-12-21: "A only, plus the rule that a partial case taking the record path is FAIL"** (check A's OBSERVED-TEXT lines promoted; BG and J unchanged; reading of "A only" is the coordinator's) |
+| Q9 | 3 | Missing listener file in a listener run | FAIL | **ANSWERED 2026-12-21: proposal accepted** |
+| Q10 | 3 | A fake text shown on the structured path | FAIL | **ANSWERED 2026-12-21: proposal accepted** |
 
 ## Order of work after the owner answers
 1. The owner reads the sheets and answers the questions (any change to a sentence needs a new approval).

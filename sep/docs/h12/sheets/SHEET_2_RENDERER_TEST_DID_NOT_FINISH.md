@@ -1,9 +1,9 @@
-# H12 sheet 2: the "TEST DID NOT FINISH" line in the report (designs A and C, the fourth sentence, v2 compatibility) (DRAFT revision 1, 2026-12-21, NOT approved, no writer launched)
+# H12 sheet 2: the "TEST DID NOT FINISH" line in the report (designs A and C, the fourth sentence, v2 compatibility) (revision 1, APPROVED by the owner on 2026-12-21 ("Sheets are approved"); no writer launched yet)
 
 For a test writer who has NOT seen `ck_run.py`. Basis: `sep/docs/h12/H12_SPEC.md` revision 5, section 11 (OD5, the sentences, "When it prints", the truth table), section 12 (R13, R15, R16, R18) and section 13.
 
 ## Status of this sheet (read first)
-- **Approved:** nothing. The four sentences below ARE owner-approved wording (three on 2026-12-20, "A and C sentences are approved."; the fourth on 2026-12-21, "OD5-b yes"); any change to a sentence needs a new approval. The sheet as a whole needs the owner's approval before a writer starts.
+- **Approved:** the owner approved this sheet on 2026-12-21 ("Sheets are approved", after answering every question in the README). Any later change to a statement or a sentence needs the owner again. No blind writer has been launched; the boxed tooling needs the owner's token file, and a writer must never see the code or the other sheets' answers beyond this file.
 - **Properties, not counts.** Where the spec leaves a value open the statement is marked **[Q#]**; the writer does not guess.
 - **Part of the sheet 4 coverage** (not repeated here): the path invariants, the copy-over, duplicate keys, the task check.
 
