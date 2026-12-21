@@ -16,23 +16,23 @@ Four sheets drafted from `../H12_SPEC.md` revision 5 (approved as the basis for 
 - **Test mechanics** that are fragile (the `exec` split at `def main`, memory-pressure checks) are stated as deterministic invariants in the sheets; a suite fails loudly, never skips, when its guard does not match.
 
 ## Questions the owner must answer first (nothing is guessed in the sheets)
-| Id | Sheet | Question | Coordinator's proposal (a proposal, not a ruling) |
-|---|---|---|---|
-| Q1 | 1 | `complete` after a callback body or record is lost to a CAUGHT error | false (a lost record already counts as dropped) |
-| Q2 | 1 | Unit, scope and number of the total capture budget | bytes of the JSON as serialised, per task, B below 8,000,000 with margin (for example 6,000,000), checked as each record is added; on exhaustion the exhausting failure counts as a dropped record (like the 2000-record cap): `complete: false`, no `no_records_for_failed_task`, earlier records KEPT unchanged, later failures not captured, `task_stop` written as usual (agreed by spec R11, sheet 1 L14 and this row after an Opus agent check, 2026-12-21; "records emptied" was dropped because it saves nothing) |
-| Q3 | 1 | E3: verification exception subtype (`javap` unavailable) and multi-cause exceptions | keep class-name strings only, no `getCauses` |
-| Q3b | 1 | A statement for "a listener exception in the failure chain must not print a stop sentence" | yes, one case |
-| Q4 | 1 | Thread-safety statement L15 | keep (cheap), unless the owner accepts "Gradle serialises the callbacks" (inferred by an agent from class-file strings) |
-| Q5 | 2 | How the stop value reaches `filter_results` | keyword `stop=None`, a dict with `task_stop` |
-| Q5b | 2 | Key name in the coordinator-only `record.json` | `task_stop` |
-| Q5c | 4 | Name and source of the expected-task input | keyword `expected_task=None`; the runner's `main` passes `:app:testDebugUnitTest` |
-| Q6 | 2 | How the "20 minutes" constant pin reads the listener | a text pin on the listener's one constant, as spec 11 says |
-| Q6b | 4 | R2: the aligned size limit | 8,000,000 in both |
-| Q7 | 4 | CONFIRMATION (not an open rule): R7 is already adopted in spec 12; do the pins of the old "used in order" rule get rewritten through sheet 4? | yes |
-| Q8 | 3 | Where the acceptance scripts live after the merge | `sep/`, as OD11 says (the exact folder) |
-| Q8b | 3 | Which INFO checks of `accept.py` are the "fail-open expectations" | owner names them |
-| Q9 | 3 | Missing listener file in a listener run | FAIL |
-| Q10 | 3 | A fake text shown on the structured path | FAIL |
+| Id | Sheet | Question | Coordinator's proposal (a proposal, not a ruling) | Owner |
+|---|---|---|---|---|
+| Q1 | 1 | `complete` after a callback body or record is lost to a CAUGHT error | false (a lost record already counts as dropped) | **ANSWERED 2026-12-21: proposal approved by the owner** |
+| Q2 | 1 | Unit, scope and number of the total capture budget | bytes of the JSON as serialised, per task, B below 8,000,000 with margin (for example 6,000,000), checked as each record is added; on exhaustion the exhausting failure counts as a dropped record (like the 2000-record cap): `complete: false`, no `no_records_for_failed_task`, earlier records KEPT unchanged, later failures not captured, `task_stop` written as usual (agreed by spec R11, sheet 1 L14 and this row after an Opus agent check, 2026-12-21; "records emptied" was dropped because it saves nothing) | **ANSWERED 2026-12-21: proposal approved by the owner** |
+| Q3 | 1 | E3: verification exception subtype (`javap` unavailable) and multi-cause exceptions | keep class-name strings only, no `getCauses` | **ANSWERED 2026-12-21: proposal approved by the owner** |
+| Q3b | 1 | A statement for "a listener exception in the failure chain must not print a stop sentence" | yes, one case | **ANSWERED 2026-12-21: proposal approved by the owner** |
+| Q4 | 1 | Thread-safety statement L15 | keep (cheap), unless the owner accepts "Gradle serialises the callbacks" (inferred by an agent from class-file strings) | **ANSWERED 2026-12-21: the owner approved the Opus agent's REPLACEMENT (one lock over the record list, both counters, the frame budgets and the R11 counter, including the root `afterSuite` read; a single-threaded case over the cap; one latch case)** |
+| Q5 | 2 | How the stop value reaches `filter_results` | keyword `stop=None`, a dict with `task_stop` |  |
+| Q5b | 2 | Key name in the coordinator-only `record.json` | `task_stop` |  |
+| Q5c | 4 | Name and source of the expected-task input | keyword `expected_task=None`; the runner's `main` passes `:app:testDebugUnitTest` |  |
+| Q6 | 2 | How the "20 minutes" constant pin reads the listener | a text pin on the listener's one constant, as spec 11 says |  |
+| Q6b | 4 | R2: the aligned size limit | 8,000,000 in both |  |
+| Q7 | 4 | CONFIRMATION (not an open rule): R7 is already adopted in spec 12; do the pins of the old "used in order" rule get rewritten through sheet 4? | yes |  |
+| Q8 | 3 | Where the acceptance scripts live after the merge | `sep/`, as OD11 says (the exact folder) |  |
+| Q8b | 3 | Which INFO checks of `accept.py` are the "fail-open expectations" | owner names them |  |
+| Q9 | 3 | Missing listener file in a listener run | FAIL |  |
+| Q10 | 3 | A fake text shown on the structured path | FAIL |  |
 
 ## Order of work after the owner answers
 1. The owner reads the sheets and answers the questions (any change to a sentence needs a new approval).
