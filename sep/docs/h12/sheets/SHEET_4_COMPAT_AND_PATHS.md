@@ -1,9 +1,9 @@
-# H12 sheet 4: H10 compatibility on all three paths, path invariants, copy-over and the task check (`test_h12_h10_compat.py`) (revision 1, APPROVED by the owner on 2026-12-21 ("Sheets are approved"); no writer launched yet)
+# H12 sheet 4: H10 compatibility on all three paths, path invariants, copy-over and the task check (`test_h12_h10_compat.py`) (revision 1, APPROVED by the owner on 2026-12-21 ("Sheets are approved"); boxed writers ran and finished on 2026-12-21, see REVIEW_AND_STATUS.md; the suites have not yet been run against the code)
 
 For a test writer who has NOT seen the H12 code. Basis: `sep/docs/h12/H12_SPEC.md` revision 5: H-3 and invariant I-1 (section 8), sections 4 and 5, OD2 = A, OD3 (a) to (d), section 12 R1, R2, R3, R5, R7, R8, R9, R24, section 13 items 1 and 5. The H10 rules themselves are in `sep/docs/h10/` (read `README.md` there first: `SPEC.md` as amended by `AMENDMENTS_R3.md`, and `SHEET.md` for programs, environment, XML shape and fixture).
 
 ## Status of this sheet (read first)
-- **Approved:** the owner approved this sheet on 2026-12-21 ("Sheets are approved", after answering every question in the README). Any later change to a statement or a sentence needs the owner again. No blind writer has been launched; the boxed tooling needs the owner's token file, and a writer must never see the code or the other sheets' answers beyond this file.
+- **Approved:** the owner approved this sheet on 2026-12-21 ("Sheets are approved", after answering every question in the README). Any later change to a statement or a sentence needs the owner again. The boxed writers ran on 2026-12-21 (see REVIEW_AND_STATUS.md, last section); a writer never sees the code or the other sheets. Sheet 3's work was done by a non-blind agent in a scratch copy and has not been adopted.
 - **Scope:** the suite `sep/test_h12_h10_compat.py`. It has three paths per failure: TEXT (today's parsing, no JSON), RECORD (a valid `ck-failures.json` with a matching record) and MIXED (some failures of one run on each path). Covered elsewhere: the listener (sheet 1), the new report line (sheet 2), the acceptance scripts (sheet 3).
 
 ## How to run

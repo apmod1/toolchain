@@ -1,9 +1,9 @@
-# H12 sheet 3: expectations of the real-Gradle acceptance checks (`accept.py` and `accept_h10.py`) (revision 1, APPROVED by the owner on 2026-12-21 ("Sheets are approved"); no writer launched yet)
+# H12 sheet 3: expectations of the real-Gradle acceptance checks (`accept.py` and `accept_h10.py`) (revision 1, APPROVED by the owner on 2026-12-21 ("Sheets are approved"); boxed writers ran and finished on 2026-12-21, see REVIEW_AND_STATUS.md; the suites have not yet been run against the code)
 
 For the person or agent who changes the expectations. Basis: `sep/docs/h12/H12_SPEC.md` revision 5: OD7 item 2, H-2 (section 8 and section 11), section 12 R4, R19, R25, section 13. The two scripts: `scripts/ci/structured/accept.py` (the H12 acceptance, check ids A, A-min, BG, C, F, J, M, S, X, ...) and `scripts/ci/h10real/accept_h10.py` (H10's real-Gradle check, ids S, A, P, R, C, F, B-lines, B-rows, B-nested, H). Both exist on the branch `ci/structured-h12` (`78b9a1d`); where they live after the merge is UNDER `sep/` (Q8 answered; OD11: "under `sep/`, not `.github` or `scripts/ci`"); the exact subfolders are the coordinator's naming at the port, not a ruling (suggested: `sep/acceptance/structured/` and `sep/acceptance/h10real/` with the project below it), and the writer is told the final paths with the interface note.
 
 ## Status of this sheet (read first)
-- **Approved:** the owner approved this sheet on 2026-12-21 ("Sheets are approved", after answering every question in the README). Any later change to a statement or a sentence needs the owner again. No blind writer has been launched; the boxed tooling needs the owner's token file, and a writer must never see the code or the other sheets' answers beyond this file.
+- **Approved:** the owner approved this sheet on 2026-12-21 ("Sheets are approved", after answering every question in the README). Any later change to a statement or a sentence needs the owner again. The boxed writers ran on 2026-12-21 (see REVIEW_AND_STATUS.md, last section); a writer never sees the code or the other sheets. Sheet 3's work was done by a non-blind agent in a scratch copy and has not been adopted.
 - **No guessing:** open points are marked **[Q]**.
 - **Not covered:** the CI job files (workflow YAML), the Java project, the renderer and the listener themselves.
 

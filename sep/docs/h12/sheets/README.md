@@ -1,6 +1,6 @@
-# H12 sheets: APPROVED by the owner on 2026-12-21 (no writer launched yet)
+# H12 sheets: APPROVED by the owner on 2026-12-21 (boxed writers ran and finished on 2026-12-21, see REVIEW_AND_STATUS.md; the suites have not yet been run against the code)
 
-Four sheets drafted from `../H12_SPEC.md` revision 5 (approved as the basis for sheets). **All four sheets were APPROVED by the owner on 2026-12-21 ("Sheets are approved"), every question below is answered. No blind writer was launched. Nothing was built, merged or installed.** Written by the coordinator; the owner's approval was the gate before a writer starts (given) (spec status block; lessons 15.1 and 16.1 of the handoff: settle the statements before any agent starts, a gap is a question, not a choice).
+Four sheets drafted from `../H12_SPEC.md` revision 5 (approved as the basis for sheets). **All four sheets were APPROVED by the owner on 2026-12-21 ("Sheets are approved"), every question below is answered. The boxed writers (sheets 1, 2, 4) and a code agent ran and finished on 2026-12-21 (see REVIEW_AND_STATUS.md, last section); their outputs are NOT in the repository and have not yet been run against each other. Nothing was merged or installed.** Written by the coordinator; the owner's approval was the gate before a writer starts (given) (spec status block; lessons 15.1 and 16.1 of the handoff: settle the statements before any agent starts, a gap is a question, not a choice).
 
 | Sheet | Covers | Spec basis |
 |---|---|---|

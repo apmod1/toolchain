@@ -1,9 +1,9 @@
-# H12 sheet 2: the "TEST DID NOT FINISH" line in the report (designs A and C, the fourth sentence, v2 compatibility) (revision 1, APPROVED by the owner on 2026-12-21 ("Sheets are approved"); no writer launched yet)
+# H12 sheet 2: the "TEST DID NOT FINISH" line in the report (designs A and C, the fourth sentence, v2 compatibility) (revision 1, APPROVED by the owner on 2026-12-21 ("Sheets are approved"); boxed writers ran and finished on 2026-12-21, see REVIEW_AND_STATUS.md; the suites have not yet been run against the code)
 
 For a test writer who has NOT seen `ck_run.py`. Basis: `sep/docs/h12/H12_SPEC.md` revision 5, section 11 (OD5, the sentences, "When it prints", the truth table), section 12 (R13, R15, R16, R18) and section 13.
 
 ## Status of this sheet (read first)
-- **Approved:** the owner approved this sheet on 2026-12-21 ("Sheets are approved", after answering every question in the README). Any later change to a statement or a sentence needs the owner again. No blind writer has been launched; the boxed tooling needs the owner's token file, and a writer must never see the code or the other sheets' answers beyond this file.
+- **Approved:** the owner approved this sheet on 2026-12-21 ("Sheets are approved", after answering every question in the README). Any later change to a statement or a sentence needs the owner again. The boxed writers ran on 2026-12-21 (see REVIEW_AND_STATUS.md, last section); a writer never sees the code or the other sheets. Sheet 3's work was done by a non-blind agent in a scratch copy and has not been adopted.
 - **Properties, not counts.** Where the spec leaves a value open the statement is marked **[Q#]**; the writer does not guess.
 - **Part of the sheet 4 coverage** (not repeated here): the path invariants, the copy-over, duplicate keys, the task check.
 
