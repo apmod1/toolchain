@@ -233,7 +233,7 @@ Commands were checked to exist by reading their sources; only `lint_agents.py` a
 
 ### Build time limit
 
-A role's Bash call cannot exceed 600 s, while the runner allows 1800 s (6000 s with `CK_SANDBOX=1`) [E] `runner/ck_run.py:35`. Recorded real
+Until 2026-12-21 a role's Bash call could not exceed 600 s (the tool's default maximum; changed by the update below), while the runner allows 1800 s (6000 s with `CK_SANDBOX=1`) [E] `runner/ck_run.py:38` (an earlier text cited line 35, which is `RUNS`). Recorded real
 runs: 8m29s cold compile, 4m35s test compile, 7m13s full suite; the sandbox prototype took far longer than 600 s. The briefs say:
 foreground, report a cut-off once, start no further run [B].
 

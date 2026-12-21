@@ -1,0 +1,68 @@
+# H12 sheet 2: the "TEST DID NOT FINISH" line in the report (designs A and C, the fourth sentence, v2 compatibility) (DRAFT revision 1, 2026-12-21, NOT approved, no writer launched)
+
+For a test writer who has NOT seen `ck_run.py`. Basis: `sep/docs/h12/H12_SPEC.md` revision 5, section 11 (OD5, the sentences, "When it prints", the truth table), section 12 (R13, R15, R16, R18) and section 13.
+
+## Status of this sheet (read first)
+- **Approved:** nothing. The four sentences below ARE owner-approved wording (three on 2026-12-20, "A and C sentences are approved."; the fourth on 2026-12-21, "OD5-b yes"); any change to a sentence needs a new approval. The sheet as a whole needs the owner's approval before a writer starts.
+- **Properties, not counts.** Where the spec leaves a value open the statement is marked **[Q#]**; the writer does not guess.
+- **Part of the sheet 4 coverage** (not repeated here): the path invariants, the copy-over, duplicate keys, the task check.
+
+## How to run the program under test
+Load `ck_run.py` the way the existing suite does: `exec` its source up to the line `def main` (the production code, nothing replaced) and call `load_structured(resdir, min_mtime, flags)` and `filter_results(resdir, ws, guard, ref, prod_names, rule, paths=<list or None>, <the task-stop input of OD5>)`. The name and shape of the new input that carries the task stop value is spec section 11 ("Plumbing": `stop=dict`); until the code exists the writer reads it from the owner's interface note **[Q5]**. For the runner-owned sentence, run `python3 -I -B $SEP_UNDER_TEST/runner/ck_run.py ck-test test <Class>` with the stub build of the O1 sheet (`CK_RUN_STUB`, `CK_RUN_M`, `CK_RUN_RUNS`, `SB_LOCK_DIR`, `CK_RUN_TIMEOUT` set to a small number so the stub can exceed it); the environment of the O1 sheet applies. No Gradle, no network.
+Fixtures: JUnit XML like Gradle's (a failing `testcase` with `failure message=... type=...`, or a `skipped` one) and `ck-failures.json` version 2 files. A valid file is `{v:2, task, complete:true, records:[...]}` with nodes as in spec section 3; write nodes by hand from the contract. The fixture helpers of `test_ck_structured.py` may be copied.
+
+## The four sentences (exact text, one line each; the report prints a sentence only through these constants)
+- **timeout:** `TEST DID NOT FINISH: the tests were stopped at the time limit (20 minutes unless the project sets its own); later results are missing.`
+- **process_exit:** `TEST DID NOT FINISH: the process running the tests ended early (for example System.exit or Runtime.halt); later results are missing.`
+- **generic:** `TEST DID NOT FINISH: the test run stopped before it ended normally; later results are missing.`
+- **runner timeout:** `TEST DID NOT FINISH: the build was stopped at the runner's time limit; no test results were collected.`
+
+## Statements
+**When a sentence prints (spec 11, "When it prints" and the truth table; L = the build did not succeed AND a valid structured file was read)**
+- **R1.** Plain failing test, no `task_stop` key, no flag: nothing printed. (Row 1.)
+- **R2.** All tests passed (build ok): nothing printed, even with a `task_stop` in the file. (Row 2.)
+- **R3.** L, `task_stop == "process_exit"`, records present with failed tests: the process_exit sentence. (Row 3.) Same with no records and the flag. (Row 4.)
+- **R4.** L, `task_stop == "timeout"`: the timeout sentence, for any failed count. (Row 5.)
+- **R5.** L, no `task_stop` key, flag `no_records_for_failed_task`, failed count 0: the generic sentence. (Row 6.)
+- **R6.** L, `task_stop == "other"`, flag, failed 0: the generic sentence. (Row 7.) Same for an unknown value (R9) with the flag and failed 0. (Spec "When it prints" and R13; the table has no separate row for unknown.)
+- **R7.** L, `task_stop == "other"` or unknown, failed > 0: nothing. (Row 8.) A run with failed 0 and NO flag and `other`: nothing ("no tests discovered" is not an unfinished run).
+- **R8.** No file, a stale file, a refused file (wrong version, `complete` false, bad shape, too big, a link), or unreadable XML: nothing (rows 9 and 10), and `task_stop` of a refused file is NEVER used.
+
+**`task_stop` validation (spec 11, Renderer)**
+- **R9.** The value is accepted only when it is a string equal to `timeout`, `process_exit` or `other`. A different string, a number, a list, `null`, an empty string: treated as unknown; the file is NOT refused for it (a bad `task_stop` alone never turns structured rendering into text rendering, and never changes which path a failure takes). The raw value is never echoed anywhere in the agent-visible report.
+- **R10.** The value also goes into the coordinator-only `record.json` of the run (spec 11, "the value also goes into the coordinator-only record"): record what the exact key name is **[Q5b]**.
+
+**Exactly-one-line properties**
+- **R11.** At most ONE `TEST DID NOT FINISH` line is printed in a report. When both a specific sentence (`timeout`, `process_exit`) and the generic one would apply (rows 4 and 5 with the flag), the specific one wins. The line is byte-identical to one of the four constants (no variable part: no counts, names, numbers).
+- **R12.** The line sits next to the status line (the `BUILD ...` and `TESTS:` lines) in the protected tail: with a diagnostic output far over the 160-line cap, and with failure blocks that fill the room, the line is still printed and still only once, and the status line is still printed. A failure block is never cut in half by it.
+- **R13.** No sentence contains the words `killed`, `hung`, `listener`, `recorded` or `no_records`; the report of a run that prints no sentence contains none of them either (the existing pin).
+- **R13b.** The line is plain text: it passes the same one-line cleaning as other report lines and contains no raw text from Gradle, the XML or the JSON.
+
+**The fourth sentence (runner-owned, OD5-b)**
+- **R14.** When the build subprocess hits the runner's time limit (`rc == 124`), for role `ck-test` and a TEST run (`test <Class>` or `test-all`), the report contains the runner-timeout sentence exactly once, next to the status line, together with the existing `BUILD FAILED (exit 124)` and `TESTS: run 0, failed 0, skipped 0` lines. No result files were collected (so no file or flag exists) and no other sentence appears (row 11 takes precedence over row 10).
+- **R15.** The sentence is NOT printed for `ck-test compile`, `ck-code`, `ck-mutant`, nor when `rc` is any other non-zero value.
+- **R16.** When processes survive the reap after the build (the runner refuses with exit 3 and a `RUNNER REFUSED` line), no `TEST DID NOT FINISH` line appears (documented in spec R16).
+- **R17.** It needs no valid file: it is also printed when a stale or planted `ck-failures.json` exists in the folder the build wrote (nothing is read from it after a timeout).
+
+**Timeout figure (OD4)**
+- **R18 [Q6].** The "20 minutes" in the timeout sentence and the 1200 s default come from ONE constant in the listener and one in the renderer, and a test pins that they agree (spec 11, Sentences). How the test reads them is decided with the interface note: until then no case is written for the pin.
+
+**Version compatibility (R18 of the spec; v2 is kept)**
+- **R19.** An OLD listener file (v2, no `task_stop`, with or without the flag) read by the new renderer: rows 1, 5, 7 and 8 above, never an error.
+- **R20.** A NEW listener file (v2 with `task_stop`) read by the renderer of before OD5 (which knows only the keys it names): a file with the extra key is not refused for it. Test with the new renderer that: a valid file with the key loads (`load_structured` returns the records) and the key changes nothing else (the records, the matching and the rows are identical with and without it).
+- **R21.** A file with `v == 3` (or any version other than 2) is refused as before: whole run on the text path, no sentence from it.
+- **R22.** A run whose failed tests were reported before the JVM died (records present, no flag, `task_stop == "process_exit"`) prints the process_exit sentence; the same run WITHOUT the key (an old listener) prints nothing (accepted rolling-upgrade limitation, spec 11).
+
+**Negative controls (R15 of the spec)**
+- **R23.** A plain failing test whose message, type, cause or trace contains the text `Timeout has been exceeded`, `non-zero exit value`, `TEST DID NOT FINISH` or `System.exit`: no sentence, and the text itself is shown or withheld exactly as for any other failure text (the H10 rules).
+
+**Unchanged behaviour**
+- **R24.** Every case of the existing `test_ck_structured.py` that does not mention the new line passes unchanged on the new code; the pin at `test_ck_structured.py:492` (the report contains none of `killed`, `hung`, `listener`, `recorded`, `no_records`) passes unchanged, because its fixture has failed tests with the flag and no key. Run that suite as a regression gate; do not rewrite it.
+
+## Not required here
+The number of lines of a full report; the position of the line relative to other protected lines beyond "next to the status line"; how `task_stop` is computed (sheet 1); the live runs OD9.
+
+## Questions for the owner before this sheet is approved
+- **Q5.** The interface by which the stop value reaches `filter_results` (spec: "`stop=dict` through OD6's `functools.partial`"). Does the writer get the signature from an interface note written with the code, or does the owner fix the name now (proposal: a keyword `stop=None`, a dict with the key `task_stop`)?
+- **Q5b.** The key name of the value in the coordinator-only `record.json`.
+- **Q6.** How the constant-agreement pin reads the listener's number (a text pin on the listener source, as the spec says "like test:578"; the sheet must say that is allowed here although sheet 1 forbids string-search kills for mutation counting).

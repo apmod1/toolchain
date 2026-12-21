@@ -1,0 +1,54 @@
+# H12 sheet 4: H10 compatibility on all three paths, path invariants, copy-over and the task check (`test_h12_h10_compat.py`) (DRAFT revision 1, 2026-12-21, NOT approved, no writer launched)
+
+For a test writer who has NOT seen the H12 code. Basis: `sep/docs/h12/H12_SPEC.md` revision 5: H-3 and invariant I-1 (section 8), sections 4 and 5, OD2 = A, OD3 (a) to (d), section 12 R1, R2, R3, R5, R7, R8, R9, R24, section 13 items 1 and 5. The H10 rules themselves are in `sep/docs/h10/` (read `README.md` there first: `SPEC.md` as amended by `AMENDMENTS_R3.md`, and `SHEET.md` for programs, environment, XML shape and fixture).
+
+## Status of this sheet (read first)
+- **Approved:** nothing; the owner approves it before a writer starts. **Open values are marked [Q#].** No count of lines, frames or tests from one run appears here; the writer states properties.
+- **Scope:** the suite `sep/test_h12_h10_compat.py`. It has three paths per failure: TEXT (today's parsing, no JSON), RECORD (a valid `ck-failures.json` with a matching record) and MIXED (some failures of one run on each path). Covered elsewhere: the listener (sheet 1), the new report line (sheet 2), the acceptance scripts (sheet 3).
+
+## How to run
+Same programs, environment and fixture as `sep/docs/h10/SHEET.md`. Load `ck_run.py` by `exec` of its source up to `def main`, as the existing suites do; call `filter_results(resdir, ws, guard, ref, prod_names, rule, paths=<list>)` (when `paths` is a list, one dict per failed test is appended: `class`, `test`, `path` = `structured` or `text`, `why`) and `load_structured(resdir, min_mtime, flags)`. For the copy-over call `handoff.copy_results(root, rel, dst, newer_than=, json_newer_than=)` (returns `(number copied, rejected names)`). `SEP_BASELINE` may point at the pre-H10 revision as the deep suite does. Invented class names only; no Gradle, no network.
+
+## Statements
+**Invariant I-1 (FAIL and TESTS lines)**
+- **C1.** For the same XML, the lines `FAIL <class> > <test>: <message>`, the `TESTS:` line, the `BUILD` line and the report's total number of failure blocks are IDENTICAL with a valid matching JSON, with no JSON, and with a rejected JSON. (The FAIL line message comes from the XML in both cases, D5.)
+
+**Path invariants (R1)**
+- **C2.** Every failed XML test case takes exactly ONE path, reported in `paths` as `structured` or `text`, with a coordinator-only reason for every `text` (including "no record for this test").
+- **C3.** Whole-file refusals send EVERY failure of the run to the text path: no file, a link, a folder or FIFO instead of a file, larger than the limit, older than the run start, not JSON, bad UTF-8, a top level that is not an object, `v != 2`, `complete` not true, `records` not a list, any record or node with a wrong shape (a wrong type of one field anywhere makes the whole file unusable). In each case the report equals the report produced with no JSON at all, and `paths` carries the reason.
+- **C4.** A mixed run: one failure without a record, or whose matching record is `partial`, takes the text path; the others in the same run still take the record path and their rows are byte-identical to the rows they would have with no JSON elsewhere in the folder (one unmatched failure does not reduce the protection of the others). (OD2 = A.)
+- **C5.** A failure that Gradle reports only as a `suite`-kind record is never taken from the JSON: it takes the text path. (R9.)
+- **C6.** A bad `task_stop` alone (sheet 2) never changes which path a failure takes.
+
+**The H10 rules on each path**
+- **C7.** Every rule of `sep/docs/h10/` (the three rows `at:`, `causes:`, `omitted frames:` after each FAIL line, with the frame, cause and name rules, the caps of 30 failures and 10 frames, the cap that never splits a block, the rules for nested copies of the top message, line ends CR, CRLF and LF alike) is proved by cases on the TEXT path (as today), on the RECORD path and in MIXED runs. The expected rows on the RECORD path equal the TEXT-path expectation EXCEPT for the four recorded departures below; a case compares rows with the departure applied.
+- **C8 (recorded departures, OD3).** (a) A cause whose `toString` does not start with its type name is DROPPED on the text path; on the record path it shows as its type plus the first line of `getMessage`. (b) A cause with an empty message, or an empty first line, shows as its type on the record path and is not shown on the text path. (c) For an exception whose `toString()` THROWS: the record is not `partial`, so the record path is taken, and `at:` is the real throw site, `causes:` has no extra rendering-side-effect cause, and the omitted count differs from the text path's (property: the record-path `at:` names the throw site and the text-path `at:` names the `toString` line; never assert numbers); for a throwing `getMessage()` the record is `partial`, the TEXT path is taken, and the rows equal exactly the text-path rows (same run with and without the JSON). (d) A frame with line number 0 or below is shown on the text path and dropped on the record path. A case for each, with the property stated in words; other differences are failures of the suite.
+- **C9 (forged text, the point of H12).** A nested exception message that is not a verbatim copy of the top message and that contains forged `at ...` and `Caused by: ...` lines (LF, CR and CRLF line ends): on the RECORD path no row contains forged text and the omitted count is not changed by it; on the TEXT path the forged text is shown (control: the accepted H10 limit, so the case proves the closed vs open path).
+- **C10.** A record path row never contains text that is not a frame from a file the role can see or a first message line passed through the H10 cleaning and redaction (names and messages go through the same `allow`, `deny` and leak check as on the text path): put a denied token in a record's message, type, class name, method name and file name; it never appears in the report.
+- **C11.** A frame of a file the role cannot see, in a record, counts toward `omitted frames` and is not shown, exactly as on the text path.
+- **C12.** D3: when a record's frames were cut (`frames_total` larger than the kept frames) the cut frames are counted in `omitted frames`; no frame is dropped without being counted. (The `partial` record with cut frames takes the text path under OD2 = A: assert both the path and the count equality with the text-path report.)
+
+**Duplicate keys (R7), matching and order**
+- **C13.** One record and one failed XML case for a `(class, test)` key: the record is used. Any other number of records or of failed XML cases for that key (two of each with equal type and message and DIFFERENT throw sites; two records and one XML case; one record and two XML cases; parameterised names that repeat): every failure of that key takes the text path, and `paths` says why. A key unique in the XML and unique in the JSON next to such a duplicate key is unaffected. **[Q7]** (this REPLACES today's "used in order, once each"; the existing pins that describe the old rule change with this sheet).
+- **C14.** The match of a record to an XML failure by type and message works for: a long message (stored by length and hash), CR/CRLF in the message, a message of null (the bare type), a class-level failure named `classMethod`, a multi-line message. A record whose type or message matches nothing in the XML takes the text path ("message mismatch" or "type mismatch").
+
+**Task check (R5) [Q5c]**
+- **C15.** The renderer is given the EXPECTED task path as a parameter (not a fixed string in the renderer). A valid file whose `task` differs from the expected one sends the whole run to the text path with a reason; a missing, null or non-string `task` does the same. When no expected task is given the check is skipped (the acceptance projects have several tasks). Two Test tasks writing into ONE folder (the last file wins) are caught by this check.
+- **C16.** A results folder holding more than one `ck-failures.json` candidate cannot occur at copy time (one folder is copied); the writer does not test it there.
+
+**Copy-over (R2, R3, R8)**
+- **C17.** `copy_results` copies `ck-failures.json` only when it is a plain file (no link, FIFO or folder), not larger than the size limit, not older than `json_newer_than` (default: `newer_than`), and counts it in the total but not in the file count; its modification time is kept; a missing file is no error and not listed; a refused present file is listed among the rejected names; nothing is ever followed through a link planted by the build user (the existing `test_handoff.py` tests the folder walk).
+- **C18 [Q6b].** The limits of the copy and of the renderer are ALIGNED: a file the copy accepts is never refused by the renderer for size alone, and a file the renderer refuses for size is never copied. The number is the owner's (spec R2 says "align"; today 8,388,608 against 8,000,000).
+- **C19 (R3).** The reason for a missing, unsafe, oversize, stale or refused JSON reaches the coordinator-only `record.json` of the run (`failure_paths` or a sibling key), NOT the agent-visible report. Property: the report is identical with and without the reason; `record.json` names the reason in words; the call text of `copy_results` in the runner stays the one the mutation script `mutate_handoff.py` anchors on (the writer does not test that).
+- **C20 (R8).** A `ck-failures.json` left from an EARLIER run in the results folder is refused: older than the run start by at least one whole second (the renderer compares with the integer second of the start; a file from the same second passes: state this limit in a case that documents it).
+
+**Existing regression net**
+- **C21.** The H10 suites `test_h10_round3.py`, `test_h10_round3_gaps.py`, `test_h10_blind.py`, `test_h10_deep.py` (with the pre-H10 revision as `SEP_BASELINE`), `test_ck_names.py` and `test_ck_run.py` pass unchanged on the merged tree except where this sheet or the owner's approved expectation changes say so (list each changed case in the writer's report).
+
+## Not required here
+The H10 mutants (re-run on the merged tree by the boxed designer); the listener; the live checks.
+
+## Questions for the owner before this sheet is approved
+- **Q5c.** The name of the expected-task input (spec section 13 item 1: a parameter, not a hard-coded string) and who passes it in production (the runner's `main`, for `:app:testDebugUnitTest`).
+- **Q6b.** Which limit wins in R2: both 8,000,000, both 8 MiB, or another number (proposal: 8,000,000 in both, since the JSON is built to stay below it).
+- **Q7.** Confirm that R7's rule (one record and one failed XML case per key, otherwise text for that key) REPLACES the branch's "used in order, once each" rule, and that the pins of the old rule change with this sheet (the spec says so in R7; the owner has not confirmed it as a ruling).

@@ -1,6 +1,6 @@
 # Boxed review of the H12 spec (2026-12-19)
 
-**Status.** A record. UNCOMMITTED until the owner approves the H12 spec. The review is the output of a model agent that read only the 42 files below; it is evidence about the DRAFT spec revision 1, not an owner decision, and not all of its claims were re-checked by the coordinator (those that were are marked "review-verified" in `../H12_SPEC.md` revision 2).
+**Status.** A record, committed with `8ea73a0` (2026-12-20; this line said "UNCOMMITTED" and "revision 2" until 2026-12-21: the spec is now revision 5, approved by the owner on 2026-12-21). The review is the output of a model agent that read only the 42 files below; it is evidence about the DRAFT spec revision 1, not an owner decision, and not all of its claims were re-checked by the coordinator (those that were are marked "review-verified" in `../H12_SPEC.md` revision 2).
 
 ## What is here
 | File | What it is |
