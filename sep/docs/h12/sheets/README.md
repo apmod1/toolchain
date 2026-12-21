@@ -9,11 +9,17 @@ Four sheets drafted from `../H12_SPEC.md` revision 5 (approved as the basis for 
 | `SHEET_3_ACCEPTANCE_EXPECTATIONS.md` | `accept_h10.py` (B-nested, the one R departure, path assertion) and `accept.py` (fail-open expectations) | 8 H-2, 11 OD7.2, 12 R4 R25 |
 | `SHEET_4_COMPAT_AND_PATHS.md` | `test_h12_h10_compat.py`: I-1, the H10 rules on text, record and mixed paths, path invariants, duplicates, task check, copy-over | 8 H-3, 4, 5, 12 R1 R2 R3 R5 R7 R8 R9, 13 |
 
+## Rules for reading these sheets
+- **Post-approval additions are not locked by themselves.** Sections 11 and 12 of the spec were corrected, and section 13 written, AFTER the owner's approval of the spec; the corrected text of 11 and 12 was not fact-checked again. A constraint from spec sections 12 or 13 binds a writer only once it is reflected in a sheet the owner approved. Where a sheet restates one, the sheet is the authority for the writer.
+- **Install blockers stay gated.** Uncaught `afterTest` exceptions, the double read of `d.message`, uncapped type strings, non-atomic counters, the missing total capture budget and the Gradle 10 deprecation notice (spec section 13) must be settled before any root install; a sheet statement does not close them, a passing harness and the owner's gate do.
+- **Exact H10 strings** come from `sep/docs/h10/SHEET.md` as amended by `AMENDMENTS_R3.md` and the `ck_run.py` constants, read as UTF-8 (sheet 4, "How to run"), not from glyphs typed from memory.
+- **Test mechanics** that are fragile (the `exec` split at `def main`, memory-pressure checks) are stated as deterministic invariants in the sheets; a suite fails loudly, never skips, when its guard does not match.
+
 ## Questions the owner must answer first (nothing is guessed in the sheets)
 | Id | Sheet | Question | Coordinator's proposal (a proposal, not a ruling) |
 |---|---|---|---|
 | Q1 | 1 | `complete` after a callback body or record is lost to a CAUGHT error | false (a lost record already counts as dropped) |
-| Q2 | 1 | Unit, scope and number of the total capture budget | UTF-8 bytes of the document, per task, below 8,000,000 with margin (for example 6,000,000), checked while building; on exhaustion `complete: false` and records emptied |
+| Q2 | 1 | Unit, scope and number of the total capture budget | bytes of the JSON as serialised, per task, B below 8,000,000 with margin (for example 6,000,000), checked as each record is added; on exhaustion the exhausting failure counts as a dropped record (like the 2000-record cap): `complete: false`, no `no_records_for_failed_task`, earlier records KEPT unchanged, later failures not captured, `task_stop` written as usual (agreed by spec R11, sheet 1 L14 and this row after an Opus agent check, 2026-12-21; "records emptied" was dropped because it saves nothing) |
 | Q3 | 1 | E3: verification exception subtype (`javap` unavailable) and multi-cause exceptions | keep class-name strings only, no `getCauses` |
 | Q3b | 1 | A statement for "a listener exception in the failure chain must not print a stop sentence" | yes, one case |
 | Q4 | 1 | Thread-safety statement L15 | keep (cheap), unless the owner accepts "Gradle serialises the callbacks" (inferred by an agent from class-file strings) |
@@ -22,11 +28,11 @@ Four sheets drafted from `../H12_SPEC.md` revision 5 (approved as the basis for 
 | Q5c | 4 | Name and source of the expected-task input | keyword `expected_task=None`; the runner's `main` passes `:app:testDebugUnitTest` |
 | Q6 | 2 | How the "20 minutes" constant pin reads the listener | a text pin on the listener's one constant, as spec 11 says |
 | Q6b | 4 | R2: the aligned size limit | 8,000,000 in both |
-| Q7 | 4 | R7's rule REPLACES the "used in order" rule | yes |
-| Q9 | 3 | Where the acceptance scripts live after the merge | `sep/`, as OD11 says (the exact folder) |
-| Q9b | 3 | Which INFO checks of `accept.py` are the "fail-open expectations" | owner names them |
-| Q10 | 3 | Missing listener file in a listener run | FAIL |
-| Q11 | 3 | A fake text shown on the structured path | FAIL |
+| Q7 | 4 | CONFIRMATION (not an open rule): R7 is already adopted in spec 12; do the pins of the old "used in order" rule get rewritten through sheet 4? | yes |
+| Q8 | 3 | Where the acceptance scripts live after the merge | `sep/`, as OD11 says (the exact folder) |
+| Q8b | 3 | Which INFO checks of `accept.py` are the "fail-open expectations" | owner names them |
+| Q9 | 3 | Missing listener file in a listener run | FAIL |
+| Q10 | 3 | A fake text shown on the structured path | FAIL |
 
 ## Order of work after the owner answers
 1. The owner reads the sheets and answers the questions (any change to a sentence needs a new approval).
