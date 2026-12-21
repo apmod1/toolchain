@@ -1,0 +1,52 @@
+PASS  only the plain, small TEST-*.xml is copied
+PASS  a symlinked result file is rejected
+PASS  a FIFO is rejected without hanging
+PASS  an oversized file is rejected
+PASS  the file count is capped
+PASS  the total size is capped
+PASS  a symlinked middle folder (out/app) is not followed
+PASS  a symlinked last folder is not followed
+PASS  a symlinked destination is replaced, its target untouched
+PASS  a result older than the run is rejected
+PASS  ck-failures.json: copied next to the XML, the XML count and the rejected list are unchanged; the temp name is not copied
+PASS  ck-failures.json: the copy keeps the file's modification time (the reader checks freshness again)
+PASS  ck-failures.json: the copy is not group or world writable
+PASS  ck-failures.json: absent is no error and nothing is listed as rejected
+PASS  ck-failures.json: a symlink is rejected and not followed
+PASS  ck-failures.json: a FIFO is rejected without hanging
+PASS  ck-failures.json: a folder of that name is rejected
+PASS  ck-failures.json: over the size cap is rejected (the XML cap does not apply to it)
+PASS  ck-failures.json: the XML size cap is not the cap of the JSON
+PASS  ck-failures.json: older than the run (newer_than, like the XML files) is rejected, the fresh XML is copied
+PASS  ck-failures.json: json_newer_than sets its own bound
+PASS  ck-failures.json: the bounds are independent (a fresh JSON next to an old XML is copied)
+PASS  ck-failures.json: it counts in the total size cap
+PASS  ck-failures.json: not counted in the file count (a full XML count does not drop it)
+PASS  ck-failures.json: the command line used by sb_build.sh copies it too
+PASS  ck-failures.json: a missing results folder is still no failure
+PASS  ck-failures.json: when its time cannot be set the copy is removed and the name is listed as rejected
+PASS  a plain log is copied
+PASS  a symlinked log is not copied
+PASS  runner_pids finds only that user's processes
+PASS  runner_pids of an unknown user is empty
+PASS  sb_build.sh: a planted log symlink is not written through
+PASS  sb_build.sh: the log is still produced as a plain file
+PASS  sb_compile.sh: a planted log symlink is not written through
+PASS  sb_compile.sh: the log is still produced as a plain file
+PASS  sb_compile_tests.sh: a planted log symlink is not written through
+PASS  sb_compile_tests.sh: the log is still produced as a plain file
+PASS  sb_build.sh copies only plain TEST-*.xml results
+PASS  sb_build.sh refuses a symlinked out/app and deletes nothing behind it
+PASS  lock: with the parent's descriptor the script runs
+PASS  lock: without it the script waits
+PASS  lock: a descriptor of another file is not trusted
+PASS  sb_build.sh itself deletes nothing under out/app (the wrapper does, as ckrunner)
+PASS  wrapper: old results are removed before a test run only
+PASS  wrapper: a real scratch folder runs, with group-writable umask
+PASS  wrapper: turns the configuration cache off (its folder is mode 700, so the scratch tree could not be deleted)
+PASS  wrapper: refuses '..' escape
+PASS  wrapper: refuses symlink
+PASS  wrapper: refuses nested folder
+PASS  wrapper: refuses the ck-run folder itself
+PASS  wrapper (text only): --reap checks the user is ckrunner BEFORE kill -KILL -1
+TOTAL passed 51 / 51

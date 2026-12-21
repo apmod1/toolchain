@@ -1,0 +1,1 @@
+gradle -I /home/runner/work/toolchain/toolchain/sep/ckrunner/ck-structured-failures.init.gradle --no-daemon --console=plain --continue --no-build-cache --no-configuration-cache --project-dir /home/runner/work/_temp/work-init/project test

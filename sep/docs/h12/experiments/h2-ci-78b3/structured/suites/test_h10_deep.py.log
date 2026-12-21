@@ -1,0 +1,452 @@
+PASS control: S4/S6 words: Probe > works
+PASS control: S4/S6 words: source witness ZqLineComment
+PASS S4/S6 words: word only in a line comment
+PASS S4/S6 words: word only in a block comment
+PASS S4/S6 words: word only in KDoc
+PASS S4/S6 words: word only in a string
+PASS S4/S6 words: word only in a raw string
+PASS S4/S6 words: template $name gives the name
+PASS S4/S6 words: template $name does not allow the class part '$name'
+PASS S4/S6 words: whole word ZfooBarBaz
+PASS S4/S6 words: prefix of a word
+PASS S4/S6 words: tail of a word
+PASS S4/S6 words: prefix of a word as class
+PASS S4/S6 words: amendment 4: digit-led word, letters part
+PASS S4/S6 words: amendment 4: digit-led word, whole
+PASS S4/S6 words: amendment 4: digit-led word, letters part as class
+PASS S4/S6 words: amendment 4: digits then underscore
+PASS S4/S6 words: amendment 4: digits then underscore, tail
+PASS S4/S6 words: amendment 4: digit-led word with $
+PASS S4/S6 words: amendment 4: digit-led word, part after $
+PASS S4/S6 words: match stops before a non-ASCII letter
+PASS S4/S6 words: non-ASCII letters are not part of a word
+PASS S4/S6 words: match starts after a non-ASCII letter
+PASS S4/S6 words: leading underscore
+PASS S4/S6 words: leading underscore is not dropped
+PASS S4/S6 words: double underscores
+PASS S4/S6 words: exact case
+PASS S4/S6 words: lower-cased name
+PASS S4/S6 words: upper-cased name
+PASS S4/S6 words: left of a dot
+PASS S4/S6 words: right of a dot
+PASS S4/S6 words: dotted pair is not one name
+PASS S4/S6 words: hyphenated pair is not one name
+PASS S4/S6 words: word inside brackets and parentheses
+PASS S4/S6 words: word with $ is one name (test part)
+PASS S4/S6 words: word with $ is allowed whole as class part
+PASS S4/S6 words: piece before $ is not a word
+PASS S4/S6 words: piece after $ is not a word
+PASS S4/S6 words: class made of pieces that are not words
+PASS S4/S6 words: nested class, both pieces allowed
+PASS S4/S6 words: nested class, three pieces
+PASS S4/S6 words: nested class, pieces in any order
+PASS S4/S6 words: test part gets no $ splitting
+PASS S4/S6 words: empty piece: leading $
+PASS S4/S6 words: empty piece: trailing $
+PASS S4/S6 words: empty piece: double $
+PASS S4/S6 words: class '$' alone
+PASS S4/S6 words: one unknown piece
+PASS S4/S6 words: one unknown piece first
+PASS S4/S6 words: word ending in $ is allowed whole
+PASS S4/S6 words: word ending in $ as test part
+PASS S4/S6 words: trailing $ is not dropped
+PASS control: Terms backticks: Probe > works
+PASS control: Terms backticks: source witness Zafter
+PASS Terms backticks: backtick name with spaces
+PASS Terms backticks: backtick class name
+PASS Terms backticks: part of a backtick text
+PASS Terms backticks: single word inside backtick text still counts by (a)
+PASS Terms backticks: surrounding spaces are kept
+PASS Terms backticks: surrounding spaces are not stripped
+PASS Terms backticks: stray backtick does not shift the next line
+PASS Terms backticks: text after a stray backtick
+PASS Terms backticks: word on the stray line
+PASS Terms backticks: text opened on one line, closed on the next
+PASS Terms backticks: same, joined by a space
+PASS Terms backticks: after a closing backtick, no second one on that line
+PASS Terms backticks: empty backticks do not break words
+PASS Terms backticks: empty name
+PASS Terms backticks: backtick text with ' > ' and ': '
+PASS Terms backticks: backtick text with $
+PASS Terms backticks: backtick text with $ as class: allowed as a whole
+PASS Terms backticks: first pair on a line
+PASS Terms backticks: second pair on a line
+PASS Terms backticks: backticks inside a string
+PASS Terms backticks: backtick text with '[': head and suffix split at '['
+PASS Terms backticks: class part is not split at '['
+PASS Terms backticks: backtick text with a dot as test part
+PASS Terms backticks: backtick text with non-ASCII letter
+PASS Terms backticks: backtick text with parentheses
+PASS Terms backticks: backtick at line start
+PASS Terms backticks: last line without newline
+PASS Terms backticks: CRLF file, first line
+PASS Terms backticks: CRLF file, later line
+PASS Terms backticks: CRLF file, plain word
+PASS Terms backticks: CR-only line ends do not join backticks
+PASS Terms backticks: word after a BOM
+PASS Terms backticks: backtick text after a BOM
+PASS control: S6 shapes: Probe > works
+PASS control: S6 shapes: source witness ZqSuf
+PASS S6 shapes: suffix index 0, allowed head
+PASS S6 shapes: suffix index 0, unknown head
+PASS S6 shapes: suffix ten digits, allowed head
+PASS S6 shapes: suffix eleven digits, allowed head
+PASS S6 shapes: suffix eleven digits, unknown head
+PASS S6 shapes: suffix empty brackets, allowed head
+PASS S6 shapes: suffix two suffixes, allowed head
+PASS S6 shapes: suffix two suffixes, unknown head
+PASS S6 shapes: suffix negative, allowed head
+PASS S6 shapes: suffix space inside, allowed head
+PASS S6 shapes: suffix full-width digit, allowed head
+PASS S6 shapes: suffix Arabic-Indic digit, allowed head
+PASS S6 shapes: suffix text after, allowed head
+PASS S6 shapes: suffix space after, allowed head
+PASS S6 shapes: suffix line feed after, allowed head
+PASS S6 shapes: suffix line feed after, unknown head
+PASS S6 shapes: suffix unclosed, allowed head
+PASS S6 shapes: suffix bare bracket, allowed head
+PASS S6 shapes: suffix typed word inside, allowed head
+PASS S6 shapes: '[1]' only: empty head
+PASS S6 shapes: '[' only
+PASS S6 shapes: empty name
+PASS S6 shapes: closing bracket without opening
+PASS S6 shapes: trailing space
+PASS S6 shapes: leading space
+PASS S6 shapes: trailing parentheses
+PASS S6 shapes: trailing line feed (end-anchor slip)
+PASS S6 shapes: trailing carriage return
+PASS S6 shapes: trailing tab
+PASS S6 shapes: different case of the control name
+PASS S6 shapes: class with trailing line feed
+PASS S6 shapes: class with trailing space
+PASS S6 shapes: class with trailing parentheses
+PASS S6 shapes: classname without a dot
+PASS S6 shapes: classname without a dot, unknown
+PASS S6 shapes: classname ending in a dot: empty class part
+PASS S6 shapes: empty classname
+PASS S6 shapes: only the text after the last dot is judged
+PASS S6 shapes: allowed package does not allow the class
+PASS S6 shapes: class part with '[1]' gets no suffix rule
+PASS S6 shapes: fixed name initializationError
+PASS S6 shapes: fixed name classMethod
+PASS S6 shapes: fixed name initializationError as class
+PASS S6 shapes: fixed name classMethod as class
+PASS S6 shapes: fixed name with an index
+PASS S6 shapes: fixed name as a nested piece
+PASS S6 shapes: fixed name in another case
+PASS S6 shapes: fixed name in lower case
+PASS S6 shapes: fixed name plus text
+PASS control: S4/S6 length: Probe > works
+PASS control: S4/S6 length: source witness Zpcccccccccccccccccccccccccccccccccccccc
+PASS S4/S6 length: 200-character word [test part]
+PASS S4/S6 length: 200-character word [class part]
+PASS S4/S6 length: 201-character word [test part]
+PASS S4/S6 length: 201-character word [class part]
+PASS S4/S6 length: 200-character backtick text [test part]
+PASS S4/S6 length: 200-character backtick text [class part]
+PASS S4/S6 length: 201-character backtick text [test part]
+PASS S4/S6 length: 201-character backtick text [class part]
+PASS S4/S6 length: 200 characters, more than 200 bytes [test part]
+PASS S4/S6 length: 200 characters, more than 200 bytes [class part]
+PASS S4/S6 length: 201 non-ASCII characters [test part]
+PASS S4/S6 length: 201 non-ASCII characters [class part]
+PASS S4/S6 length: nested class of exactly 200
+PASS S4/S6 length: nested class of 201, each piece allowed
+PASS S4/S6 length: 200-character head keeps its index
+PASS S4/S6 length: 201-character head, index judged separately
+PASS control: S6/S14 control characters in names: Probe > works
+PASS control: S6/S14 control characters in names: source witness ZqOuter
+PASS S6/S14 control characters in names: amendment 3: backtick text containing tab [test part]
+PASS S6/S14 control characters in names: amendment 3: backtick text containing tab [class part]
+PASS S6/S14 control characters in names: amendment 3: backtick text containing U+007F [test part]
+PASS S6/S14 control characters in names: amendment 3: backtick text containing U+007F [class part]
+PASS S6/S14 control characters in names: amendment 3: backtick text containing U+0085 [test part]
+PASS S6/S14 control characters in names: amendment 3: backtick text containing U+0085 [class part]
+PASS S6/S14 control characters in names: amendment 3: backtick text containing U+009F [test part]
+PASS S6/S14 control characters in names: amendment 3: backtick text containing U+009F [class part]
+PASS S6/S14 control characters in names: amendment 3: backtick text containing U+2028 [test part]
+PASS S6/S14 control characters in names: amendment 3: backtick text containing U+2028 [class part]
+PASS S6/S14 control characters in names: amendment 3: backtick text containing U+2029 [test part]
+PASS S6/S14 control characters in names: amendment 3: backtick text containing U+2029 [class part]
+PASS S6/S14 control characters in names: not flattened to an allowed name before judging: tab [test part]
+PASS S6/S14 control characters in names: not flattened to an allowed name before judging: tab [class part]
+PASS S6/S14 control characters in names: not flattened to an allowed name before judging: line feed [test part]
+PASS S6/S14 control characters in names: not flattened to an allowed name before judging: line feed [class part]
+PASS S6/S14 control characters in names: not flattened to an allowed name before judging: carriage return [test part]
+PASS S6/S14 control characters in names: not flattened to an allowed name before judging: carriage return [class part]
+PASS S6/S14 control characters in names: not flattened to an allowed name before judging: U+0085 [test part]
+PASS S6/S14 control characters in names: not flattened to an allowed name before judging: U+0085 [class part]
+PASS S6/S14 control characters in names: not flattened to an allowed name before judging: U+2028 [test part]
+PASS S6/S14 control characters in names: not flattened to an allowed name before judging: U+2028 [class part]
+PASS S6/S14 control characters in names: not flattened to an allowed name before judging: U+0080 [test part]
+PASS S6/S14 control characters in names: not flattened to an allowed name before judging: U+0080 [class part]
+PASS S6/S14 control characters in names: nested class piece followed by a line feed
+PASS control: S6/S14 control characters in names: the flat form is allowed
+PASS S14 control characters in names reach no report line
+PASS control: Terms/S12 files that count (test): Probe > works
+PASS control: Terms/S12 files that count (test): source witness ZqExtLowJava
+PASS control: Terms/S12 files that count (test): source witness ZqAddedByAgent
+PASS Terms/S12 files that count (test): listed .KT
+PASS Terms/S12 files that count (test): listed .Kt
+PASS Terms/S12 files that count (test): listed .Kts
+PASS Terms/S12 files that count (test): listed .kts
+PASS Terms/S12 files that count (test): listed .JAVA
+PASS Terms/S12 files that count (test): listed .java
+PASS Terms/S12 files that count (test): listed .kt under resources
+PASS Terms/S12 files that count (test): listed .kt under src/test/kotlin
+PASS Terms/S12 files that count (test): listed file as edited in the workspace
+PASS Terms/S12 files that count (test): word the agent removed from a listed file
+PASS Terms/S12 files that count (test): listed resources .txt
+PASS Terms/S12 files that count (test): backtick text in a .txt
+PASS Terms/S12 files that count (test): listed resources .json
+PASS Terms/S12 files that count (test): listed .md
+PASS Terms/S12 files that count (test): listed .kt.bak
+PASS Terms/S12 files that count (test): listed .ktx
+PASS Terms/S12 files that count (test): listed name ending 'kt' without a dot
+PASS Terms/S12 files that count (test): listed .kt.txt
+PASS Terms/S12 files that count (test): listed .gradle
+PASS Terms/S12 files that count (test): unlisted file whose path extends a listed path
+PASS Terms/S12 files that count (test): hidden test method
+PASS Terms/S12 files that count (test): hidden test class
+PASS Terms/S12 files that count (test): hidden backtick name
+PASS Terms/S12 files that count (test): nested: listed outer, hidden inner
+PASS Terms/S12 files that count (test): folder whose name starts with 'agent'
+PASS Terms/S12 files that count (test): file whose name starts with 'agent'
+PASS Terms/S12 files that count (test): production source
+PASS Terms/S12 files that count (test): production class name
+PASS Terms/S12 files that count (test): production function never typed
+PASS Terms/S12 files that count (test): private function never typed
+PASS Terms/S12 files that count (test): root build.gradle.kts
+PASS Terms/S12 files that count (test): settings.gradle.kts
+PASS Terms/S12 files that count (test): app/build.gradle.kts
+PASS control: S12 the hidden names were in the results (test)
+PASS control: Terms/S12 files that count (test-all): Probe > works
+PASS control: Terms/S12 files that count (test-all): source witness ZqExtLowJava
+PASS control: Terms/S12 files that count (test-all): source witness ZqAddedByAgent
+PASS Terms/S12 files that count (test-all): listed .KT
+PASS Terms/S12 files that count (test-all): listed .Kt
+PASS Terms/S12 files that count (test-all): listed .Kts
+PASS Terms/S12 files that count (test-all): listed .kts
+PASS Terms/S12 files that count (test-all): listed .JAVA
+PASS Terms/S12 files that count (test-all): listed .java
+PASS Terms/S12 files that count (test-all): listed .kt under resources
+PASS Terms/S12 files that count (test-all): listed .kt under src/test/kotlin
+PASS Terms/S12 files that count (test-all): listed file as edited in the workspace
+PASS Terms/S12 files that count (test-all): word the agent removed from a listed file
+PASS Terms/S12 files that count (test-all): listed resources .txt
+PASS Terms/S12 files that count (test-all): backtick text in a .txt
+PASS Terms/S12 files that count (test-all): listed resources .json
+PASS Terms/S12 files that count (test-all): listed .md
+PASS Terms/S12 files that count (test-all): listed .kt.bak
+PASS Terms/S12 files that count (test-all): listed .ktx
+PASS Terms/S12 files that count (test-all): listed name ending 'kt' without a dot
+PASS Terms/S12 files that count (test-all): listed .kt.txt
+PASS Terms/S12 files that count (test-all): listed .gradle
+PASS Terms/S12 files that count (test-all): unlisted file whose path extends a listed path
+PASS Terms/S12 files that count (test-all): hidden test method
+PASS Terms/S12 files that count (test-all): hidden test class
+PASS Terms/S12 files that count (test-all): hidden backtick name
+PASS Terms/S12 files that count (test-all): nested: listed outer, hidden inner
+PASS Terms/S12 files that count (test-all): folder whose name starts with 'agent'
+PASS Terms/S12 files that count (test-all): file whose name starts with 'agent'
+PASS Terms/S12 files that count (test-all): production source
+PASS Terms/S12 files that count (test-all): production class name
+PASS Terms/S12 files that count (test-all): production function never typed
+PASS Terms/S12 files that count (test-all): private function never typed
+PASS Terms/S12 files that count (test-all): root build.gradle.kts
+PASS Terms/S12 files that count (test-all): settings.gradle.kts
+PASS Terms/S12 files that count (test-all): app/build.gradle.kts
+PASS control: S12 the hidden names were in the results (test-all)
+PASS control: Terms agent folder, source extensions: Probe > works
+PASS Terms agent folder, source extensions: agent .KT
+PASS Terms agent folder, source extensions: agent .Kts
+PASS Terms agent folder, source extensions: agent .JAVA
+PASS Terms agent folder, source extensions: agent .java
+PASS Terms agent folder, source extensions: agent .kts
+PASS Terms agent folder, source extensions: agent sub-folder
+PASS control: Terms agent folder, not source: Probe > works
+PASS control: Terms agent folder, not source: source witness ZqAgContent
+PASS control: Terms agent folder, not source: a source file in the same folder
+PASS Terms agent folder, not source: agent .txt
+PASS Terms agent folder, not source: agent .md
+PASS Terms agent folder, not source: agent .kt.bak
+PASS Terms agent folder, not source: agent .ktx
+PASS Terms agent folder, not source: agent name ending 'kt' without a dot
+PASS Terms agent folder, not source: agent .xml
+PASS Terms agent folder, not source: a file name is not file text
+PASS Terms agent folder, not source: a file name is not file text (class)
+PASS Terms agent folder, not source: file inside a folder named like a source
+PASS control: Terms source with a non-UTF-8 byte does not break the run: Probe > works
+PASS control: Terms source with a non-UTF-8 byte does not break the run: word in another file
+PASS control: Terms deny path, listed file: Probe > works
+PASS control: Terms deny path, listed file: source witness ZqListedPre
+PASS control: Terms deny path, listed file: listed file outside the deny path
+PASS Terms deny path, listed file: listed file under a deny path
+PASS control: Terms deny path inside the agent folder: Probe > works
+PASS control: Terms deny path inside the agent folder: source witness ZqAllowedBeside
+PASS control: Terms deny path inside the agent folder: agent file outside the deny path
+PASS Terms deny path inside the agent folder: agent file under a deny path
+PASS control: S10/S11 large fixture: Probe > works
+PASS control: S10/S11 large fixture: source witness publicOp03
+PASS S10/S11 large fixture: typed private name is shown
+PASS S10/S11 large fixture: typed public name is shown
+PASS S10/S11 large fixture: typed production class is shown
+PASS S10/S11 large fixture: untyped private name
+PASS S10/S11 large fixture: untyped public name
+PASS control: S10/S11 small fixture: Probe > works
+PASS control: S10/S11 small fixture: source witness publicOp03
+PASS S10/S11 small fixture: typed private name is shown
+PASS S10/S11 small fixture: typed public name is shown
+PASS S10/S11 small fixture: typed production class is shown
+PASS S10/S11 small fixture: untyped private name
+PASS S10/S11 small fixture: untyped public name
+PASS control: S10 the two fixtures differ in redaction-list availability
+PASS control: S14 message, attribute and body, each character [part 1]: harmless run
+PASS S14 S14 message, attribute and body, each character [part 1]: no control character or tab in any line
+PASS S15 S14 message, attribute and body, each character [part 1]: same line count and indentation
+PASS S14 S14 message, attribute and body, each character [part 1]: report equals the one with spaces
+PASS control: S14 message, attribute and body, each character [part 2]: harmless run
+PASS S14 S14 message, attribute and body, each character [part 2]: no control character or tab in any line
+PASS S15 S14 message, attribute and body, each character [part 2]: same line count and indentation
+PASS S14 S14 message, attribute and body, each character [part 2]: report equals the one with spaces
+PASS control: message attribute only [part 1]: harmless run
+PASS S14 message attribute only [part 1]: no control character or tab in any line
+PASS S15 message attribute only [part 1]: same line count and indentation
+PASS S14 message attribute only [part 1]: report equals the one with spaces
+PASS control: message attribute only [part 2]: harmless run
+PASS S14 message attribute only [part 2]: no control character or tab in any line
+PASS S15 message attribute only [part 2]: same line count and indentation
+PASS S14 message attribute only [part 2]: report equals the one with spaces
+PASS control: message from the body only [part 1]: harmless run
+PASS S14 message from the body only [part 1]: no control character or tab in any line
+PASS S15 message from the body only [part 1]: same line count and indentation
+PASS S14 message from the body only [part 1]: report equals the one with spaces
+PASS control: message from the body only [part 2]: harmless run
+PASS S14 message from the body only [part 2]: no control character or tab in any line
+PASS S15 message from the body only [part 2]: same line count and indentation
+PASS S14 message from the body only [part 2]: report equals the one with spaces
+PASS control: <error> element [part 1]: harmless run
+PASS S14 <error> element [part 1]: no control character or tab in any line
+PASS S15 <error> element [part 1]: same line count and indentation
+PASS S14 <error> element [part 1]: report equals the one with spaces
+PASS control: <error> element [part 2]: harmless run
+PASS S14 <error> element [part 2]: no control character or tab in any line
+PASS S15 <error> element [part 2]: same line count and indentation
+PASS S14 <error> element [part 2]: report equals the one with spaces
+PASS control: message edges and the 400 cap: harmless run
+PASS S14 message edges and the 400 cap: no control character or tab in any line
+PASS S15 message edges and the 400 cap: same line count and indentation
+PASS S14 message edges and the 400 cap: report equals the one with spaces
+PASS control: message judged after replacement, large fixture: harmless run
+PASS S14 message judged after replacement, large fixture: no control character or tab in any line
+PASS S15 message judged after replacement, large fixture: same line count and indentation
+PASS S14 message judged after replacement, large fixture: report equals the one with spaces
+PASS S14 message judged after replacement, large fixture: the denied name is not printed
+PASS control: message judged after replacement, small fixture: harmless run
+PASS S14 message judged after replacement, small fixture: no control character or tab in any line
+PASS S15 message judged after replacement, small fixture: same line count and indentation
+PASS S14 message judged after replacement, small fixture: report equals the one with spaces
+PASS control: forged report lines in a message attribute [part 1]: harmless run
+PASS S14 forged report lines in a message attribute [part 1]: no control character or tab in any line
+PASS S15 forged report lines in a message attribute [part 1]: same line count and indentation
+PASS S14 forged report lines in a message attribute [part 1]: report equals the one with spaces
+PASS control: forged report lines in a message attribute [part 2]: harmless run
+PASS S14 forged report lines in a message attribute [part 2]: no control character or tab in any line
+PASS S15 forged report lines in a message attribute [part 2]: same line count and indentation
+PASS S14 forged report lines in a message attribute [part 2]: report equals the one with spaces
+PASS control: look-alike text after a mid-line character in a trace, group 1: harmless run
+PASS S14 look-alike text after a mid-line character in a trace, group 1: no control character or tab in any line
+PASS S15 look-alike text after a mid-line character in a trace, group 1: same line count and indentation
+PASS S14 look-alike text after a mid-line character in a trace, group 1: report equals the one with spaces
+PASS control: look-alike text after a mid-line character in a trace, group 2: harmless run
+PASS S14 look-alike text after a mid-line character in a trace, group 2: no control character or tab in any line
+PASS S15 look-alike text after a mid-line character in a trace, group 2: same line count and indentation
+PASS S14 look-alike text after a mid-line character in a trace, group 2: report equals the one with spaces
+PASS control: cause and frame text, group 1: harmless run
+PASS S14 cause and frame text, group 1: no control character or tab in any line
+PASS S15 cause and frame text, group 1: same line count and indentation
+PASS S14 cause and frame text, group 1: report equals the one with spaces
+PASS control: cause and frame text, group 2: harmless run
+PASS S14 cause and frame text, group 2: no control character or tab in any line
+PASS S15 cause and frame text, group 2: same line count and indentation
+PASS S14 cause and frame text, group 2: report equals the one with spaces
+PASS control: odd frame positions, long and redacted causes: harmless run
+PASS S14 odd frame positions, long and redacted causes: no control character or tab in any line
+PASS S15 odd frame positions, long and redacted causes: same line count and indentation
+PASS S14 odd frame positions, long and redacted causes: report equals the one with spaces
+PASS S14 odd frame positions, long and redacted causes: the denied name in a cause is not printed
+PASS control: characters in class and test parts, from 0 [part 1]: harmless run
+PASS S14 characters in class and test parts, from 0 [part 1]: no control character or tab in any line
+PASS S15 characters in class and test parts, from 0 [part 1]: same line count and indentation
+PASS S14 characters in class and test parts, from 0 [part 1]: report equals the one with spaces
+PASS control: characters in class and test parts, from 0 [part 2]: harmless run
+PASS S14 characters in class and test parts, from 0 [part 2]: no control character or tab in any line
+PASS S15 characters in class and test parts, from 0 [part 2]: same line count and indentation
+PASS S14 characters in class and test parts, from 0 [part 2]: report equals the one with spaces
+PASS control: characters in class and test parts, from 57 [part 1]: harmless run
+PASS S14 characters in class and test parts, from 57 [part 1]: no control character or tab in any line
+PASS S15 characters in class and test parts, from 57 [part 1]: same line count and indentation
+PASS S14 characters in class and test parts, from 57 [part 1]: report equals the one with spaces
+PASS control: characters in class and test parts, from 57 [part 2]: harmless run
+PASS S14 characters in class and test parts, from 57 [part 2]: no control character or tab in any line
+PASS S15 characters in class and test parts, from 57 [part 2]: same line count and indentation
+PASS S14 characters in class and test parts, from 57 [part 2]: report equals the one with spaces
+PASS S15 suite name, system-out, skip message, ignored file name add nothing (test)
+PASS S15 suite name, system-out, skip message, ignored file name add nothing (test-all)
+PASS control: diagnostic characters (test): harmless run reports them
+PASS S14 diagnostic characters (test): no control character or tab
+PASS S15 diagnostic characters (test): same line count
+PASS S14 diagnostic characters (test): equals the spaces version
+PASS control: forged lines in diagnostics (test): harmless run reports them
+PASS S14 forged lines in diagnostics (test): no control character or tab
+PASS S15 forged lines in diagnostics (test): same line count
+PASS S14 forged lines in diagnostics (test): equals the spaces version
+PASS control: diagnostic characters (test-all): harmless run reports them
+PASS S14 diagnostic characters (test-all): no control character or tab
+PASS S15 diagnostic characters (test-all): same line count
+PASS S14 diagnostic characters (test-all): equals the spaces version
+PASS control: forged lines in diagnostics (test-all): harmless run reports them
+PASS S14 forged lines in diagnostics (test-all): no control character or tab
+PASS S15 forged lines in diagnostics (test-all): same line count
+PASS S14 forged lines in diagnostics (test-all): equals the spaces version
+PASS S14 characters in a diagnostic path
+PASS control: S14 rejected files are listed
+PASS S14 file names: no control character or tab
+PASS S15 file names: same line count
+PASS S14 file names: each character becomes one space
+PASS S14 a file name that is not UTF-8 does not break the report
+PASS amendment 1: only the valid cause
+PASS amendment 1: indented under Suppressed
+PASS amendment 1: one leading space
+PASS amendment 1: leading tab
+PASS amendment 1: class without a package
+PASS amendment 1: no space after the colon
+PASS amendment 1: text after the class without a colon
+PASS amendment 1: continuation line is not joined
+PASS amendment 1: control: two valid causes
+PASS amendment 1: class then end of line is a cause
+PASS amendment 2: lines that are not frames are ignored and not counted
+PASS amendment 2: (Other.kt:12) is a frame (shown or counted once)
+PASS amendment 2: (Other.kt) is a frame (shown or counted once)
+PASS amendment 2: (Other.java) is a frame (shown or counted once)
+PASS amendment 2: (Native Method) is a frame (shown or counted once)
+PASS amendment 2: (Unknown Source) is a frame (shown or counted once)
+PASS amendment 2: (<generated>) is a frame (shown or counted once)
+PASS control: S2 ck-test compile failure, large fixture: the baseline run shows the material
+PASS S2 ck-test compile failure, large fixture equals the baseline
+PASS control: S2 ck-test compile failure, small fixture: the baseline run shows the material
+PASS S2 ck-test compile failure, small fixture equals the baseline
+PASS control: S2 ck-test compile with line-separator characters in diagnostics: the baseline run shows the material
+PASS S2 ck-test compile with line-separator characters in diagnostics equals the baseline
+PASS control: S2 ck-test compile success: the baseline run shows the material
+PASS S2 ck-test compile success equals the baseline
+PASS control: S2 ck-test compile with rejected files whose names hold characters: the baseline run shows the material
+PASS S2 ck-test compile with rejected files whose names hold characters equals the baseline
+PASS control: S2 ck-code compile: the baseline run shows the material
+PASS S2 ck-code compile equals the baseline
+PASS control: S2 ck-mutant compile M1: the baseline run shows the material
+PASS S2 ck-mutant compile M1 equals the baseline
+PASS control: S2 ck-mutant check: the baseline run shows the material
+PASS S2 ck-mutant check equals the baseline
+PASS control: ck-test test differs between baseline and program under test
+TOTAL passed 451 / 451

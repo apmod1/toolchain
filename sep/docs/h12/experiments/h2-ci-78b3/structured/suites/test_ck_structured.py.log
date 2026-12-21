@@ -1,0 +1,209 @@
+PASS  contract: listener ts_len/ts_sha equal Python digest of the CR/CRLF/LF-normalised toString
+PASS  contract: a long message is stored as prefix + length + hash (prefix 8000 chars, length of the whole text)
+PASS  contract: listener-output.json loads; test records keyed by (class, test); the suite record is not in the table
+PASS  structured: the rows of a plain failure come from the record
+PASS  structured: the path is recorded as structured, matched on 'type: detail message' (the form the real XML has)
+PASS  interface: without paths it returns the same 4 values, and run/failed/skipped are counted
+PASS  interface: paths=None and paths=[] both work; a passed list is appended to, not replaced
+PASS  interface: the XML FAIL line keeps the XML message (D5), also on the structured path
+PASS  forged nested (forgedLF): no fake frame or cause text in the rows when data is present
+PASS  forged nested (forgedLF): the structured rows are the plain rows, only the first line of the nested message is shown
+PASS  forged nested (forgedLF): CONTROL, the text path (no data) does show the forged line, so the case bites
+PASS  forged nested (forgedCR): no fake frame or cause text in the rows when data is present
+PASS  forged nested (forgedCR): the structured rows are the plain rows, only the first line of the nested message is shown
+PASS  forged nested (forgedCR): CONTROL, the text path (no data) does show the forged line, so the case bites
+PASS  forged nested (forgedCRLF): no fake frame or cause text in the rows when data is present
+PASS  forged nested (forgedCRLF): the structured rows are the plain rows, only the first line of the nested message is shown
+PASS  forged nested (forgedCRLF): CONTROL, the text path (no data) does show the forged line, so the case bites
+PASS  match: the XML message attribute with LF line ends equals the stored type + detail message (named, not a fallback)
+PASS  match: the XML message attribute with CR line ends equals the stored type + detail message (named, not a fallback)
+PASS  match: the XML message attribute with CRLF line ends equals the stored type + detail message (named, not a fallback)
+PASS  match (real listener output): a type + detail message with LF line ends matches by the listener's length and hash
+PASS  match (real listener output): a type + detail message with CR line ends matches by the listener's length and hash
+PASS  match (real listener output): a type + detail message with CRLF line ends matches by the listener's length and hash
+PASS  match fallback: 'toString' form is accepted and named
+PASS  match fallback: 'detail message' form is accepted and named
+PASS  match fallback: 'message' form is accepted and named
+PASS  match fallback: 'type: message' form is accepted and named
+PASS  match fallback: 'folded' form is accepted and named
+PASS  mismatch: a different XML message uses the text path and says why
+PASS  mismatch: a different XML type uses the text path and says why
+PASS  several failures in one record: the one that matches is used
+PASS  long message: the stored prefix is cut at 8000 characters and carries length and hash
+PASS  long message: a 9000-character XML message still matches by length and hash (no fallback)
+PASS  long message: same length and same prefix but a different last character does NOT match
+PASS  long message (real listener output): matches by length and hash, rows come from the record
+PASS  frames_total (real listener output, cap now 1024): 320 frames are all kept; at: shows 10 + 310 more; nothing is cut, omitted 0
+PASS  deep trace (real listener output, 1024 frames = the JVM cap): structured, rows equal the text rows (no silent cut)
+PASS  frames_total: a node of 400 frames keeps 300 and says 400
+PASS  frames_total: 400 frames in files the agent cannot see: omitted = 300 kept + 100 cut = 400, the same number as the text path
+PASS  sf_frames: own frames of the node, then suppressed, then the cause; frames shared with the enclosing trace are not repeated
+PASS  sf_frames: a node with fewer kept frames than own frames reports the difference as cut
+PASS  sf_frames: in_common larger than frames kept cuts nothing
+PASS  parity (plain): the structured rows equal the text rows of the same exception
+PASS  parity (chain): the structured rows equal the text rows of the same exception
+PASS  causes: the cause chain only (suppressed exceptions are not causes), two levels shown
+PASS  causes: at most 3 entries
+PASS  causes: a type without a package is ignored and the chain continues
+PASS  causes: a nested exception with an empty message is shown as its type
+PASS  causes: an entry is cut to 300 characters after the cleaner
+PASS  causes: control characters of the first line are made spaces (one_line)
+PASS  causes: the cleaner is applied (a withheld message replaces the entry)
+PASS  fallback: no file: text path, why = 'no file', rows equal today's text rows
+PASS  fallback: bad JSON: text path, why = 'bad json', rows equal today's text rows
+PASS  fallback: bad UTF-8: text path, why = 'bad json', rows equal today's text rows
+PASS  fallback: JSON that is not an object: text path, why = 'bad shape', rows equal today's text rows
+PASS  fallback: wrong version (1): text path, why = 'wrong version', rows equal today's text rows
+PASS  fallback: wrong version (missing): text path, why = 'wrong version', rows equal today's text rows
+PASS  fallback: incomplete: text path, why = 'incomplete', rows equal today's text rows
+PASS  fallback: complete not boolean true: text path, why = 'incomplete', rows equal today's text rows
+PASS  fallback: a node without frames_total: text path, why = 'bad shape', rows equal today's text rows
+PASS  fallback: frames_total smaller than the frames kept: text path, why = 'bad shape', rows equal today's text rows
+PASS  fallback: a nested node with a bad field: text path, why = 'bad shape', rows equal today's text rows
+PASS  fallback: an unknown record kind: text path, why = 'bad shape', rows equal today's text rows
+PASS  fallback: a record for another test: text path, why = 'no record for this test', rows equal today's text rows
+PASS  fallback: a suite-kind record for the same names is never used (class-level failures): text path, why = 'no record for this test', rows equal today's text rows
+PASS  fallback: two records, one XML case (stale or mixed file): text path, why = 'record count differs from the XML', rows equal today's text rows
+PASS  fallback: a partial node (a getter threw, or a cap was hit): text path, why = 'record is partial (cut node or failed getter)', rows equal today's text rows
+PASS  fallback: a partial top node: text path, why = 'record is partial (cut node or failed getter)', rows equal today's text rows
+PASS  fallback: the XML message does not match: text path, why = 'message mismatch', rows equal today's text rows
+PASS  fallback: a symbolic link: text path, why = 'link', rows equal today's text rows
+PASS  fallback: a FIFO (never opened): text path, why = 'not a plain file', rows equal today's text rows
+PASS  fallback: a folder: text path, why = 'not a plain file', rows equal today's text rows
+PASS  fallback: a file over the size cap: text path, why = 'too big', rows equal today's text rows
+PASS  fallback: a file older than the run is stale: text path, why = 'stale', rows equal today's text rows
+PASS  a file newer than the run start is used
+PASS  freshness is off when the run start is not set (SF_MIN_MTIME 0: unit-test default)
+PASS  real listener output: a node whose getMessage threw is partial: text path
+PASS  class-level failures (XML testcase classMethod / initializationError, JSON only has a suite record): text path, no record
+PASS  the real suite record (class-level, kind suite) in the file does not disturb the matching of ordinary tests
+PASS  a class-level failure that Gradle reports as a test named classMethod is matched like any test
+PASS  several tests: each gets the record of its own (class, test) key; the one without a record uses the text; 4 rows per test
+PASS  same test name twice (parameterised): records are used in order, once each
+PASS  same test name twice in a different order: a record that does not fit gives the text path, never a wrong row
+PASS  passed and skipped cases add no path entry; counts stay right
+PASS  unreadable XML with a JSON present: UnreadableResults and no path entry
+PASS  visible rows: no word about the path taken, the reason, the data file or the JSON
+PASS  visible rows: identical on the structured path and the text path (nothing marks the path)
+PASS  sf_norm: CRLF, CR and LF all become LF
+PASS  sf_digest: UTF-8 byte length and SHA-256 of the text
+PASS  sf_fold: white space runs become one space, ends trimmed
+PASS  sf_full: the whole text when the prefix is complete, None when the stored text is a prefix
+PASS  sf_same: by length and hash when both are stored; plain equality otherwise; None never matches
+PASS  sf_same: a stored prefix that the XML text does not start with is refused even if length and hash fit
+PASS  sf_str_ok: text and its length/hash fields are checked
+PASS  sf_node_ok: a deep chain over the depth limit is refused (no recursion error)
+PASS  sf_node_ok: a boolean line number is refused, an int one accepted
+PASS  sf_partial: found in the top node, a suppressed node and a deep cause
+PASS  sf_pick: no failure in the record gives a reason, not an exception
+PASS  sf_rows: frames in files the agent cannot see, native frames and unknown lines count as omitted
+PASS  load_structured: a directory without the file gives (None, 'no file')
+PASS  handoff: ck-failures.json is copied next to the XML; the XML count is unchanged
+PASS  handoff: a file older than the run is not copied and is listed as rejected
+PASS  chain: the copy keeps the file's own time, so the reader still sees it as stale
+PASS  main: record.json (coordinator only) holds failure_paths, one entry per failed test
+PASS  main: the text entry says why (no record for this test)
+PASS  main: the printed report shows the failures but says nothing of the path, the reason or the file
+PASS  main: the printed report has the status line and the four rows of each failure
+PASS  main: the run folder's raw results keep ck-failures.json (coordinator only), and nothing of the path is in the agent's report
+PASS  main: a ck-failures.json from before the run is not copied: every failure takes the text path ('no file')
+PASS  main: failure_paths is an empty list when no test failed
+PASS  main: a failed text-path run still prints the same report rows (nothing lost when the data is stale)
+PASS  real run (XML and JSON as Gradle wrote them): every failure is structured, except the one whose getMessage threw and the one longer than the cap
+PASS  real run: the reasons are the real forms: type + detail message, also for no message (bare type) and an empty message
+PASS  real run: a custom toString() does not matter (the XML is type + detail message)
+PASS  real run: with the JSON moved away every failure takes the text path
+PASS  real run: for well-formed failures the 3 rows equal the text rows (the 1024-frame trace too, as the JVM caps it)
+PASS  real run (forgedLF): no fake frame or cause in the rows, the real cause is there
+PASS  real run (forgedCR): no fake frame or cause in the rows, the real cause is there
+PASS  real run (forgedCRLF): no fake frame or cause in the rows, the real cause is there
+PASS  real run: CONTROL, the text path does show the forged LF line
+PASS  real run: the class-level failure (a test named classMethod) is matched
+PASS  fallback guard: a stored prefix (length larger than the prefix) is not folded-compared; same prefix with other white space: text, message mismatch
+PASS  fallback: in_common larger than frames_total: text path, why = 'bad shape', rows equal today's text rows
+PASS  fallback: a negative in_common: text path, why = 'bad shape', rows equal today's text rows
+PASS  fallback: a 4000-digit frames_total: text path, why = 'bad shape', rows equal today's text rows
+PASS  fallback: v = 2.0 (a float) is refused: text path, why = 'wrong version', rows equal today's text rows
+PASS  fallback: v = true is refused: text path, why = 'wrong version', rows equal today's text rows
+PASS  type check: dtype missing but the XML type equals the top node's type: structured
+PASS  type check: dtype differs from the top node's type, the XML type equals the top node's: structured (message via the older forms)
+PASS  retries: a passing testcase with the same (class, name) does not change the count of failed ones: structured
+PASS  size cap: SF_MAX_BYTES is 8,000,000
+PASS  size cap: a file of 8,000,001 bytes is 'too big'; one of 8,000,000 is read (and is bad JSON)
+PASS  xm: the record of a failure without a message has the bare type as xm (what the real XML shows)
+PASS  xm: contract with the real listener: xm_len/xm_sha equal the Python digest
+PASS  no message: XML message is the bare type: matched as 'type: detail message'
+PASS  a record without xm: type + detail message is built from dtype and dmsg
+PASS  no records: a failed task that recorded nothing gives its own reason for the failed test; the rows are the text rows
+PASS  no records: the reason differs from the ordinary 'no record for this test'
+PASS  no records: without the flag the same empty file gives the ordinary reason
+PASS  no records: a flag that is not boolean true ('yes') is ignored
+PASS  no records: a flag that is not boolean true (1) is ignored
+PASS  no records: a flag that is not boolean true (False) is ignored
+PASS  no records: a flag that is not boolean true (None) is ignored
+PASS  no records: the flag also names the reason for a test with no record next to records of other tests
+PASS  no records: a test that does have a matching record still takes the structured path
+PASS  no records: a file that is refused (wrong version) keeps its own reason, the flag is not read
+PASS  no records: a file that is refused (incomplete) keeps its own reason, the flag is not read
+PASS  load_structured: flags['no_records'] is set only for a valid file that says so
+PASS  no records: only the tests without a record get the reason
+PASS  main: the 'no records' reason is in record.json failure_paths for the failed tests
+PASS  main: the printed report says nothing of it (no 'killed', 'hung', 'listener', 'recorded')
+PASS  1024 cap (real listener output): 1100 frames -> 1024 kept, frames_total 1100, node partial
+PASS  1024 cap (real run through the renderer): the over-cap failure takes the text path because the record is partial
+PASS  1024 cap: a 1024-frame trace of the same shape (deepFrames) is not partial
+PASS  fallback: a frame line number of 10**30: text path, why = 'bad shape', rows equal today's text rows
+PASS  fallback: a frame line number just over the limit: text path, why = 'bad shape', rows equal today's text rows
+PASS  fallback: a frame line number just under the negative limit: text path, why = 'bad shape', rows equal today's text rows
+PASS  a frame line number of 10000000 is accepted
+PASS  a frame line number of -2 is accepted
+PASS  a frame line number of -1 is accepted
+PASS  a frame line number of 0 is accepted
+PASS  line limit: SF_MAX_LINE is 10,000,000; a huge line number never reaches the report
+PASS  fallback: frames_total of 100001: text path, why = 'bad shape', rows equal today's text rows
+PASS  frames_total of exactly 100000 is accepted (and the frames the listener did not keep count as omitted)
+PASS  the bound is the constant 100000
+PASS  fallback: xm of the wrong type (5): text path, why = 'bad shape', rows equal today's text rows
+PASS  fallback: xm of the wrong type (['a']): text path, why = 'bad shape', rows equal today's text rows
+PASS  fallback: xm of the wrong type (True): text path, why = 'bad shape', rows equal today's text rows
+PASS  fallback: xm_len of the wrong type: text path, why = 'bad shape', rows equal today's text rows
+PASS  folded fallback through xm alone: white space of xm differs from the XML message
+PASS  xm that differs wins over a matching dtype + detail message: text path, message mismatch (an inconsistent record is not trusted)
+PASS  the same record WITHOUT xm: the built dtype + detail message form matches
+PASS  budget (real run): a chain of 26 nodes x 930 frames is over the per-failure budget: exactly 20000 frames kept, the cut node is partial
+PASS  budget (real run): the 4-node chain (3720 frames) is whole and not partial
+PASS  budget (real run): the renderer sends the over-budget failure to the text path and says why
+PASS  budget (real run): the 4-node chain is structured and its rows equal the text rows
+PASS  budget (real run): the over-budget failure's rows are the text rows (no silent cut)
+PASS  budget (real run, per task): six failures of 13950 frames: the kept frames of the task are exactly 60000
+PASS  budget (real run, per task): the first failures are whole, then every later one is partial (never a whole one after a partial one)
+PASS  budget (real run, per task): the renderer takes the structured path exactly for the whole records and the text path for the partial ones
+PASS  budget (real run, per task): the structured failures' rows equal the text rows
+PASS  budget: the fixture is small enough for the reader (the JSON stays under the size cap)
+PASS  listener: no import line (so that it can be pasted into another init script)
+PASS  listener: exactly one top-level allprojects block
+PASS  listener: one addTestListener call
+PASS  listener: the record list is synchronized
+PASS  listener: a guarded toString() of the top exception is recorded (ts)
+PASS  listener: frames_total, in_common, a cap on frames and a partial flag are written
+PASS  listener: long text is stored as prefix + length + SHA-256
+PASS  listener: line ends are normalised before length and hash
+PASS  listener: the JSON is written to a temp name and renamed; failure to write never fails the build
+PASS  listener: the class-level failure handling is described in a comment and suite failures get kind 'suite'
+PASS  listener: only Gradle APIs that javap showed, or marked UNVERIFIED in the header
+PASS  listener: version 2 is written, and ck_run.py requires version 2
+PASS  listener: does nothing when the configuration cache is requested (javap-checked StartParameter.isConfigurationCacheRequested)
+PASS  listener: the per-node frame cap is 1024 and the per-failure and per-task frame budgets exist; a cut marks the node partial
+PASS  listener: no_records_for_failed_task is written when the root suite failed with no record
+PASS  listener: xm (type + detail message) is recorded and the temp file is made rw-r--r--
+PASS  listener: no wording says that the XML message is toString()
+PASS  listener: the budgets and caps are exactly these constants (R05-R08)
+PASS  listener: the budget logic: failure budget is min(per-failure, left in the task), a short budget keeps what is left and marks the node partial, the task budget goes down by what the failure used
+PASS  listener: fails CLOSED on the configuration-cache flag: the default is true (skip) and only a successful read of false lets it run
+PASS  listener: the unique temp file is deleted in a finally, also when the move fails
+PASS  listener: no_records_for_failed_task is set only for a FAILED root suite with an empty snapshot and nothing dropped
+PASS  listener: xm is built as class name + ': ' + message, or the bare class name when the message is null
+PASS  listener: file name matches the reader and the hand-off
+PASS  listener: a default test timeout is set as a CONVENTION (a timeout the project sets wins), 1200 s unless -Dck.testTimeoutSeconds says otherwise
+PASS  listener: the timeout is not assigned with = (that would override the project's own value) and a bad or zero value sets no default
+TOTAL passed 208 / 208

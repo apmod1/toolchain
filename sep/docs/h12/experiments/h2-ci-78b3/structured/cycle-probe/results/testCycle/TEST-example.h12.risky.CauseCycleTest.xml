@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="example.h12.risky.CauseCycleTest" tests="1" skipped="1" failures="0" errors="0" timestamp="2026-12-20T23:54:43.731Z" hostname="runnervmee2he" time="29.502">
+  <properties/>
+  <testcase name="twoExceptionsAreEachOthersCause" classname="example.h12.risky.CauseCycleTest" time="29.498">
+    <skipped/>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

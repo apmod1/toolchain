@@ -1,0 +1,46 @@
+worker pid: 3801 (found after 5 s)
+gradle exit code: 1, wall time 35 s, limit 30 s
+log says timeout exceeded: 1
+default timeout applied by the init script (the project set none): 1 line(s) 'exceeded its configured timeout'
+stack-13s.txt: mapper frame present: 1, 'Test worker' thread present: 1
+    "Test worker" #1 [3803] prio=5 os_prio=0 cpu=8106.13ms elapsed=8.36s tid=0x00007f538802b720 nid=3803 runnable  [0x00007f538e3fc000]
+       java.lang.Thread.State: RUNNABLE
+    	at org.gradle.api.internal.tasks.testing.failure.TestFailureMapper.supports(TestFailureMapper.java:46)
+    	at org.gradle.api.internal.tasks.testing.failure.TestFailureMapper.supports(TestFailureMapper.java:54)
+    	at org.gradle.api.internal.tasks.testing.failure.TestFailureMapper.supports(TestFailureMapper.java:54)
+    	at org.gradle.api.internal.tasks.testing.failure.DefaultThrowableToTestFailureMapper.createFailure(DefaultThrowableToTestFailureMapper.java:44)
+    	at org.gradle.api.internal.tasks.testing.junit.JUnitTestEventAdapter.reportFailure(JUnitTestEventAdapter.java:338)
+    	at org.gradle.api.internal.tasks.testing.junit.JUnitTestEventAdapter$$Lambda/0x00007f53140f8230.accept(Unknown Source)
+    	at org.gradle.api.internal.tasks.testing.junit.JUnitTestEventAdapter.addFailure(JUnitTestEventAdapter.java:359)
+    	at org.gradle.api.internal.tasks.testing.junit.JUnitTestEventAdapter.testFailure(JUnitTestEventAdapter.java:334)
+    	at org.junit.runner.notification.SynchronizedRunListener.testFailure(SynchronizedRunListener.java:94)
+    	- locked <0x00000000e02b5da0> (a org.junit.runner.notification.RunNotifier)
+    	at org.junit.runner.notification.RunNotifier$6.notifyListener(RunNotifier.java:177)
+stack-17s.txt: mapper frame present: 1, 'Test worker' thread present: 1
+    "Test worker" #1 [3803] prio=5 os_prio=0 cpu=12155.51ms elapsed=12.51s tid=0x00007f538802b720 nid=3803 runnable  [0x00007f538e3fc000]
+       java.lang.Thread.State: RUNNABLE
+    	at org.gradle.api.internal.tasks.testing.failure.TestFailureMapper.supports(TestFailureMapper.java:46)
+    	at org.gradle.api.internal.tasks.testing.failure.DefaultThrowableToTestFailureMapper.createFailure(DefaultThrowableToTestFailureMapper.java:44)
+    	at org.gradle.api.internal.tasks.testing.junit.JUnitTestEventAdapter.reportFailure(JUnitTestEventAdapter.java:338)
+    	at org.gradle.api.internal.tasks.testing.junit.JUnitTestEventAdapter$$Lambda/0x00007f53140f8230.accept(Unknown Source)
+    	at org.gradle.api.internal.tasks.testing.junit.JUnitTestEventAdapter.addFailure(JUnitTestEventAdapter.java:359)
+    	at org.gradle.api.internal.tasks.testing.junit.JUnitTestEventAdapter.testFailure(JUnitTestEventAdapter.java:334)
+    	at org.junit.runner.notification.SynchronizedRunListener.testFailure(SynchronizedRunListener.java:94)
+    	- locked <0x00000000e02b5da0> (a org.junit.runner.notification.RunNotifier)
+    	at org.junit.runner.notification.RunNotifier$6.notifyListener(RunNotifier.java:177)
+    	at org.junit.runner.notification.RunNotifier$SafeNotifier.run(RunNotifier.java:72)
+    	at org.junit.runner.notification.RunNotifier.fireTestFailures(RunNotifier.java:173)
+stack-21s.txt: mapper frame present: 1, 'Test worker' thread present: 1
+    "Test worker" #1 [3803] prio=5 os_prio=0 cpu=16205.85ms elapsed=16.66s tid=0x00007f538802b720 nid=3803 waiting on condition  [0x00007f538e3fd000]
+       java.lang.Thread.State: RUNNABLE
+    	at java.util.Arrays$ArrayList.iterator(java.base@21.0.13.1/Arrays.java:4325)
+    	at org.gradle.api.internal.tasks.testing.failure.DefaultThrowableToTestFailureMapper.createFailure(DefaultThrowableToTestFailureMapper.java:43)
+    	at org.gradle.api.internal.tasks.testing.junit.JUnitTestEventAdapter.reportFailure(JUnitTestEventAdapter.java:338)
+    	at org.gradle.api.internal.tasks.testing.junit.JUnitTestEventAdapter$$Lambda/0x00007f53140f8230.accept(Unknown Source)
+    	at org.gradle.api.internal.tasks.testing.junit.JUnitTestEventAdapter.addFailure(JUnitTestEventAdapter.java:359)
+    	at org.gradle.api.internal.tasks.testing.junit.JUnitTestEventAdapter.testFailure(JUnitTestEventAdapter.java:334)
+    	at org.junit.runner.notification.SynchronizedRunListener.testFailure(SynchronizedRunListener.java:94)
+    	- locked <0x00000000e02b5da0> (a org.junit.runner.notification.RunNotifier)
+    	at org.junit.runner.notification.RunNotifier$6.notifyListener(RunNotifier.java:177)
+    	at org.junit.runner.notification.RunNotifier$SafeNotifier.run(RunNotifier.java:72)
+    	at org.junit.runner.notification.RunNotifier.fireTestFailures(RunNotifier.java:173)

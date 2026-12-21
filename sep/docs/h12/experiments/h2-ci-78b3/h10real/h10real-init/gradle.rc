@@ -1,0 +1,1 @@
+gradle exit code: 1 (non-zero is expected: tests fail on purpose; 124 would be the 20 minute limit)

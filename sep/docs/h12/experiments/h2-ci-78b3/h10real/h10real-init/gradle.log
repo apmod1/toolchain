@@ -1,0 +1,158 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.3.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :compileJava
+> Task :processResources NO-SOURCE
+> Task :classes
+> Task :compileTestJava
+> Task :processTestResources NO-SOURCE
+> Task :testClasses
+
+> Task :test FAILED
+
+BasicTest > nullMessage FAILED
+    java.lang.AssertionError at BasicTest.java:33
+
+BasicTest > comparisonFails FAILED
+    org.junit.ComparisonFailure at BasicTest.java:23
+
+BasicTest > failsInsideProduction FAILED
+    java.lang.IllegalStateException at BasicTest.java:44
+
+BasicTest > suppressedAndCause FAILED
+    java.lang.RuntimeException at BasicTest.java:49
+        Caused by: java.lang.IllegalArgumentException at BasicTest.java:49
+
+BasicTest > nullPointer FAILED
+    java.lang.NullPointerException at BasicTest.java:39
+
+BasicTest > assertTrueFails FAILED
+    java.lang.AssertionError at BasicTest.java:28
+
+CapsTest > mixedVisibleAndProductionFrames FAILED
+    java.lang.IllegalStateException at CapsTest.java:8
+
+CapsTest > fiveCauses FAILED
+    java.lang.AssertionError at CapsTest.java:35
+        Caused by: java.lang.IllegalArgumentException at CapsTest.java:34
+            Caused by: java.lang.IllegalStateException at CapsTest.java:33
+                Caused by: java.lang.UnsupportedOperationException at CapsTest.java:32
+                    Caused by: java.lang.IllegalArgumentException at CapsTest.java:31
+                        Caused by: java.lang.IllegalStateException at CapsTest.java:30
+
+CapsTest > longCauseMessage FAILED
+    java.lang.AssertionError at CapsTest.java:40
+        Caused by: java.lang.IllegalStateException at CapsTest.java:40
+
+CapsTest > longTopMessage FAILED
+    java.lang.AssertionError at CapsTest.java:45
+
+CapsTest > manyVisibleFrames FAILED
+    java.lang.IllegalStateException at CapsTest.java:8
+
+ClassLevelTest > classMethod FAILED
+    java.lang.IllegalStateException at ClassLevelTest.java:10
+
+LifecycleTest > bodyFailsFirst FAILED
+    java.lang.AssertionError at LifecycleTest.java:15
+    java.lang.IllegalStateException at LifecycleTest.java:10
+
+MsgShapeTest > twinTopCrlf FAILED
+    java.lang.AssertionError at MsgShapeTest.java:27
+
+MsgShapeTest > twinNestedCrlf FAILED
+    java.lang.AssertionError at MsgShapeTest.java:29
+        Caused by: java.lang.IllegalStateException at MsgShapeTest.java:29
+
+MsgShapeTest > forgedTopCr FAILED
+    java.lang.AssertionError at MsgShapeTest.java:27
+
+MsgShapeTest > forgedTopLf FAILED
+    java.lang.AssertionError at MsgShapeTest.java:27
+
+MsgShapeTest > forgedNestedCrlf FAILED
+    java.lang.AssertionError at MsgShapeTest.java:29
+        Caused by: java.lang.IllegalStateException at MsgShapeTest.java:29
+
+MsgShapeTest > twinNestedCr FAILED
+    java.lang.AssertionError at MsgShapeTest.java:29
+        Caused by: java.lang.IllegalStateException at MsgShapeTest.java:29
+
+MsgShapeTest > twinNestedLf FAILED
+    java.lang.AssertionError at MsgShapeTest.java:29
+        Caused by: java.lang.IllegalStateException at MsgShapeTest.java:29
+
+MsgShapeTest > twinTopCr FAILED
+    java.lang.AssertionError at MsgShapeTest.java:27
+
+MsgShapeTest > twinTopLf FAILED
+    java.lang.AssertionError at MsgShapeTest.java:27
+
+MsgShapeTest > forgedCopyCrlf FAILED
+    java.lang.RuntimeException at MsgShapeTest.java:28
+        Caused by: java.lang.IllegalStateException at MsgShapeTest.java:28
+
+MsgShapeTest > forgedTopCrlf FAILED
+    java.lang.AssertionError at MsgShapeTest.java:27
+
+MsgShapeTest > forgedCopyCr FAILED
+    java.lang.RuntimeException at MsgShapeTest.java:28
+        Caused by: java.lang.IllegalStateException at MsgShapeTest.java:28
+
+MsgShapeTest > forgedCopyLf FAILED
+    java.lang.RuntimeException at MsgShapeTest.java:28
+        Caused by: java.lang.IllegalStateException at MsgShapeTest.java:28
+
+MsgShapeTest > forgedNestedCr FAILED
+    java.lang.AssertionError at MsgShapeTest.java:29
+        Caused by: java.lang.IllegalStateException at MsgShapeTest.java:29
+
+MsgShapeTest > forgedNestedLf FAILED
+    java.lang.AssertionError at MsgShapeTest.java:29
+        Caused by: java.lang.IllegalStateException at MsgShapeTest.java:29
+
+MsgShapeTest > twinCopyCr FAILED
+    java.lang.RuntimeException at MsgShapeTest.java:28
+        Caused by: java.lang.IllegalStateException at MsgShapeTest.java:28
+
+MsgShapeTest > twinCopyLf FAILED
+    java.lang.RuntimeException at MsgShapeTest.java:28
+        Caused by: java.lang.IllegalStateException at MsgShapeTest.java:28
+
+MsgShapeTest > twinCopyCrlf FAILED
+    java.lang.RuntimeException at MsgShapeTest.java:28
+        Caused by: java.lang.IllegalStateException at MsgShapeTest.java:28
+
+TraceShapeTest > emptyTrace FAILED
+    java.lang.IllegalStateException
+
+TraceShapeTest > causeTypeWithoutPackage FAILED
+    java.lang.AssertionError at TraceShapeTest.java:27
+        Caused by: example.h10real.TraceShapeTest$1 at TraceShapeTest.java:23
+
+TraceShapeTest > oneVisibleFrameNothingOmitted FAILED
+    java.lang.IllegalStateException at TraceShapeTest.java:7
+
+ZqHiddenNamesTest > zqHiddenMethod FAILED
+    java.lang.IllegalStateException at ZqHiddenNamesTest.java:9
+
+37 tests completed, 35 failed, 1 skipped
+
+[Incubating] Problems report is available at: file:///home/runner/work/_temp/work-init/project/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':test'.
+> There were failing tests. See the results at: file:///home/runner/work/_temp/work-init/project/build/test-results/test/
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.3.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 7s
+3 actionable tasks: 3 executed

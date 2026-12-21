@@ -1,0 +1,167 @@
+PASS  build ck-test succeeds                                                     expect=0 got=0
+PASS  build ck-code succeeds                                                     expect=0 got=0
+PASS  build ck-spec succeeds                                                     expect=0 got=0
+PASS  test ws has the test sources                                               expect=yes got=yes
+PASS  test ws has NO production, docs, README, HANDOFF, spec, .git               expect=none got=none
+PASS  code ws has production and build files                                     expect=yes got=yes
+PASS  code ws has NO tests, docs, README, spec, .git                             expect=none got=none
+PASS  spec ws has production and the tracked spec                                expect=yes got=yes
+PASS  spec ws has NO tests, other docs, HANDOFF, .git                            expect=none got=none
+PASS  spec ws has README and the security review documents (citable)             expect=yes got=yes
+PASS  manifest records the full revision and every file                          expect=yes got=yes
+PASS  manifest lies outside every workspace                                      expect=yes got=yes
+PASS  manifest hash of a file is its sha256                                      expect=yes got=yes
+PASS  rebuild into a non-empty dest is refused                                   expect=2 got=2
+PASS  --force refuses to delete an unknown file                                  expect=2 got=2
+PASS  the unknown file is kept after the refusal                                 expect=kept got=kept
+PASS  --force --discard-uncollected empties and rebuilds                         expect=0 got=0
+PASS  after --discard-uncollected the junk file is gone                          expect=gone got=gone
+PASS  dest outside ~/agent-ws is refused                                         expect=2 got=2
+PASS  dest inside the main checkout is refused                                   expect=2 got=2
+PASS  unknown revision is refused                                                expect=2 got=2
+PASS  unknown role is refused                                                    expect=2 got=2
+PASS  a symlink in the archive makes the build fail                              expect=2 got=2
+PASS  rebuild at the clean revision                                              expect=0 got=0
+PASS  --inject copies the file and records it                                    expect=yes got=yes
+PASS  --inject with '..' is refused                                              expect=2 got=2
+PASS  no changes: exit 0, nothing accepted                                       expect=0 got=0
+PASS  no changes: empty patch                                                    expect=0 got=0
+PASS  allowed edit and allowed new file are accepted                             expect=2 got=2
+PASS  ... and nothing is rejected (exit 0)                                       expect=0 got=0
+PASS  the patch passes git apply --check on the base worktree                    expect=yes got=yes
+PASS  the patch really applies and gives the agent's files                       expect=yes got=yes
+PASS  exit 1 when anything is rejected                                           expect=1 got=1
+PASS  rejected: app/build.gradle.kts (outside)                                   expect=yes got=yes
+PASS  rejected: app/src/main/Evil.kt (outside)                                   expect=yes got=yes
+PASS  rejected: docs/x.md (outside)                                              expect=yes got=yes
+PASS  rejected: app/src/test/java/com/example/CipherKeyImeServiceTest.kt (denied) expect=yes got=yes
+PASS  rejected: app/src/test/java/com/example/RobolectricSecurityTestSupport.kt (denied) expect=yes got=yes
+PASS  rejected: SIGNATURES.md (outside)                                          expect=yes got=yes
+PASS  rejected: app/src/test/bin.dat (binary)                                    expect=yes got=yes
+PASS  rejected: app/src/test/big.txt (1 MiB)                                     expect=yes got=yes
+PASS  rejected: app/src/test/bad.txt (UTF-8)                                     expect=yes got=yes
+PASS  rejected: app/src/test/lnk (symlink)                                       expect=yes got=yes
+PASS  none of the rejected files is in the patch                                 expect=none got=none
+PASS  accepted files are still in the patch                                      expect=yes got=yes
+PASS  a deletion is listed                                                       expect=yes got=yes
+PASS  a deletion is never in the patch                                           expect=yes got=yes
+PASS  --check-against the main checkout is refused                               expect=2 got=2
+PASS  code role: new main file accepted, test file rejected                      expect=yes got=yes
+PASS  spec role: only the one spec file accepted                                 expect=yes got=yes
+PASS  collect without a manifest is refused                                      expect=2 got=2
+PASS  G: real roles.json: ck-test archive holds no spec/ or public/ path (inject is the only route) expect=yes got=yes
+PASS  G3: clean inject succeeds                                                  expect=0 got=0
+PASS  G3: the injected file is in the workspace and its manifest hash is the sha256 of those bytes expect=yes got=yes
+PASS  G1: leaky inject is refused (non-zero exit)                                expect=yes got=yes
+PASS  G1: the refusal names the leak gate                                        expect=yes got=yes
+PASS  G2: refusal touches nothing: workspace tree unchanged                      expect=same got=same
+PASS  G2: refusal touches nothing: manifest unchanged                            expect=same got=same
+PASS  G2: the leaky bytes are not in the workspace                               expect=absent got=absent
+PASS  G4: private name in a backtick span is refused                             expect=refused got=refused
+PASS  G4: private name in a fenced block is refused                              expect=refused got=refused
+PASS  G4: private name in a qualified name is refused                            expect=refused got=refused
+PASS  G4: private name in a call form is refused                                 expect=refused got=refused
+PASS  G4: private name in a plain prose is refused                               expect=refused got=refused
+PASS  G9: a non-UTF-8 file injected into ck-test is refused                      expect=refused got=refused
+PASS  G6: one clean plus one leaky inject: the whole build is refused            expect=yes got=yes
+PASS  G6: neither file was written, tree and manifest unchanged                  expect=same got=same
+PASS  G5: forbidden list below the size gate: even a CLEAN file is refused       expect=refused got=refused
+PASS  G5: no production source at the revision (generators give nothing): CLEAN file refused expect=refused got=refused
+PASS  G5: list generation raises: CLEAN file refused, workspace untouched        expect=refused got=refused
+PASS  G5: leakcheck reports a hit: refused, workspace untouched                  expect=refused got=refused
+PASS  G5: leakcheck cannot run: refused (not counted as 0 hits), workspace untouched expect=refused got=refused
+PASS  G7: a name private at A and gone at B is refused at A                      expect=refused got=refused
+PASS  G7: ... and accepted at B (B's own list is used)                           expect=accepted got=accepted
+PASS  G7: a name private only at B is refused at B                               expect=refused got=refused
+PASS  G7: ... and accepted at A                                                  expect=accepted got=accepted
+PASS  G7: a branch name is resolved to the full SHA once; the list is that revision's, not HEAD's expect=yes got=yes
+PASS  G8: scope pin: the same leaky file injected into ck-code is NOT gated      expect=accepted got=accepted
+PASS  G8: scope pin: ... and into ck-spec                                        expect=accepted got=accepted
+PASS  G10: collect ck-spec: a spec file with a private name is REJECTED with a leak reason, exit 1 expect=yes got=yes
+PASS  G10: the private name is not in the collected patch                        expect=absent got=absent
+PASS  G10: a clean spec file is still accepted                                   expect=yes got=yes
+PASS  G10: scope pin: a ck-code change that names private things is still accepted expect=yes got=yes
+PASS  G11: the leak-list work folder is removed after a successful gated build   expect=none got=none
+PASS  G11: ... and after a refused (leaky) build                                 expect=none got=none
+PASS  G11: ... and when leakcheck crashes                                        expect=none got=none
+PASS  G12: a symlink as the inject source is refused                             expect=refused got=refused
+PASS  G13: collect ck-spec when the lists cannot be built: the CLEAN spec file is rejected (fail closed), exit 1 expect=yes got=yes
+PASS  G13: collect ck-spec when leakcheck cannot run: the CLEAN spec file is rejected (fail closed), exit 1 expect=yes got=yes
+PASS  G13: the collect work folder is removed too                                expect=none got=none
+PASS  G14: the source is swapped for a leaky file right after the check: the workspace still gets the CHECKED bytes expect=yes got=yes
+PASS  S1: a valid structured spec is accepted at collect                         expect=yes got=yes
+PASS  S2: a review packet is written next to the report                          expect=yes got=yes
+PASS  S2: the packet lists the OBSERVED rules and the rule count                 expect=yes got=yes
+PASS  S2: the reviewed file is copied into the collected folder, byte for byte   expect=yes got=yes
+PASS  S2: collect prints the review requirement and the hash                     expect=yes got=yes
+PASS  S3: collect rejects free prose instead of the fixed structure, exit 1, nothing in the patch expect=yes got=yes
+PASS  S3: collect rejects a citation to an id the security spec does not have, exit 1, nothing in the patch expect=yes got=yes
+PASS  S3: collect rejects a name outside the vocabulary, exit 1, nothing in the patch expect=yes got=yes
+PASS  S3: collect rejects a private-style name, exit 1, nothing in the patch     expect=yes got=yes
+PASS  S3: collect rejects a rule with no citation, exit 1, nothing in the patch  expect=yes got=yes
+PASS  S3: a rejected spec writes no review packet                                expect=yes got=yes
+PASS  S4: injecting the spec file without --spec-approved is refused             expect=refused got=refused
+PASS  S4: a REFUSAL does not hand out the hash (collect prints it with the command; the real control is the owner reading the file) expect=yes got=yes
+PASS  S4: ... and touches nothing                                                expect=same got=same
+PASS  S4: a wrong approval hash is refused, nothing touched                      expect=refused got=refused
+PASS  S5: the right hash and a valid spec: accepted, and the bytes are the approved bytes expect=yes got=yes
+PASS  S5: a file changed after the owner read it (hash mismatch) is refused, nothing touched expect=refused got=refused
+PASS  S5: an approved hash does not bypass the structure gate                    expect=refused got=refused
+PASS  S5: an approved hash does not bypass the leak gate                         expect=refused got=refused
+PASS  S6: other injected files (the signature sheet) need no approval hash and no spec structure expect=accepted got=accepted
+PASS  S6: scope pin: the same path injected into ck-code needs no approval       expect=accepted got=accepted
+PASS  S7: security spec renamed but ck-spec's archive_paths still name the old path: the build REFUSES expect=refused got=refused
+PASS  S7: ... and the refusal built nothing                                      expect=none got=none
+PASS  S7: with archive_paths updated, the renamed document IS in the spec agent's workspace expect=yes got=yes
+PASS  S7: after a rename of the security spec the single glob match still resolves (collect) expect=yes got=yes
+PASS  S7: ... and at inject                                                      expect=accepted got=accepted
+PASS  S8: no security spec document at the revision: the ck-spec BUILD refuses, pointing at the policy expect=refused got=refused
+PASS  S8: collect when the document cannot be resolved: the valid spec is REJECTED (fail closed), no review packet expect=yes got=yes
+PASS  S8: ... and inject refuses                                                 expect=refused got=refused
+PASS  S8: two candidate security spec documents: the ck-spec build refuses (ambiguous) expect=refused got=refused
+PASS  production invocation (python3 -I): a gated inject works                   expect=yes got=yes
+PASS  production invocation (python3 -I): the spec file goes through the structure gate and the approval expect=yes got=yes
+PASS  production invocation (python3 -I): collect ck-spec runs                   expect=yes got=yes
+PASS  SIG: the signature sheet can be injected into ck-spec and is recorded in its manifest expect=yes got=yes
+PASS  SIG: an untouched injected sheet is not counted as a change by collect     expect=none got=none
+PASS  SIG: an edit of the injected sheet is REJECTED (the spec agent cannot change it) expect=yes got=yes
+PASS  C1: rules citing REVIEW, README and HISTORY are accepted at collect        expect=yes got=yes
+PASS  C2: citing README S1 is rejected (ids are scoped to their own document)    expect=yes got=yes
+PASS  C2: citing REVIEW 99 is rejected (ids are scoped to their own document)    expect=yes got=yes
+PASS  C2: citing HISTORY B1 is rejected (ids are scoped to their own document)   expect=yes got=yes
+PASS  C3: the review renamed but roles.json still names the old path: the ck-spec build REFUSES, naming roles.json expect=refused got=refused
+PASS  C3: ... and with roles.json updated the renamed review IS in the workspace expect=yes got=yes
+PASS  C4: a configured document that is missing at the revision refuses the ck-spec build (fail closed) expect=refused got=refused
+PASS  D1: --force with a different inject REFUSES instead of silently dropping the injected sheet expect=refused got=refused
+PASS  D1: ... and touches nothing                                                expect=same got=same
+PASS  D2: one build carrying both injects keeps both, each with its manifest hash expect=yes got=yes
+PASS  D3: --drop-injected makes the drop explicit: the sheet is gone, the notes are there expect=yes got=yes
+PASS  D3: --drop-injected naming a file that was never injected is refused (typo guard), nothing touched expect=refused got=refused
+PASS  D4: a build into a DIFFERENT, empty workspace is not affected by the old manifest's injects expect=accepted got=accepted
+PASS  D5: injected-args lists every injected file from the manifest's own copy, and the approved spec hash expect=yes got=yes
+PASS  D5: --except leaves out the file that is being replaced                    expect=yes got=yes
+PASS  D5: a new sheet plus the carried-forward approved spec: both present, the spec bytes unchanged expect=yes got=yes
+PASS  D7: a carried copy that no longer matches the manifest hash is refused, not passed on expect=refused got=refused
+PASS  D6: nothing to carry forward prints NOTHING (a lone newline would become an empty argument in the shell script) expect=yes got=yes
+PASS  W1: review.txt lists the rules whose only citations are REVIEW / HISTORY / README (R04, R05), next to the OBSERVED rules expect=yes got=yes
+PASS  W1: a spec with SPEC or SIG citations lists no such rules                  expect=yes got=yes
+PASS  K: the manifest names the revision's commit time 'rev_committed_at' and has no misleading 'built_at' expect=yes got=yes
+PASS  K: collect: a file swapped after the checks is NOT what goes into the patch (the checked bytes are) expect=yes got=yes
+PASS  K: collect ck-spec: the file that was CHECKED is the one reviewed and patched, even if it is swapped for a leaky one afterwards expect=yes got=yes
+PASS  H7: the fixture workspace was rebuilt                                      expect=yes got=yes
+PASS  H7: an overwritten hidden test is rejected                                 expect=yes got=yes
+PASS  H7: the agent's new test file is still accepted                            expect=yes got=yes
+PASS  H7: a test the owner listed for modification is accepted                   expect=yes got=yes
+PASS  special: build                                                             expect=0 got=0
+PASS  special: status finishes                                                   expect=0 got=0
+PASS  special: a FIFO in the agent folder is rejected                            expect=not a regular file got=not a regular file
+PASS  special: a FIFO replacing a listed file is rejected                        expect=not a regular file got=not a regular file
+PASS  special: a socket is rejected                                              expect=not a regular file got=not a regular file
+PASS  special: a FIFO at a hidden path reads like any hidden path                expect=not available to this role got=not available to this role
+PASS  special: ... the same words as for a plain file there                      expect=not available to this role got=not available to this role
+PASS  special: outside the write roots the path answers first                    expect=outside the role's write roots got=outside the role's write roots
+PASS  special: the plain file beside them is accepted                            expect=yes got=yes
+PASS  special: collect finishes and reports the rejections                       expect=1 got=1
+PASS  special: --force refuses unknown special files without blocking            expect=2 got=2
+PASS  special: --force --discard-uncollected rebuilds                            expect=0 got=0
+TOTAL passed 166 / 166

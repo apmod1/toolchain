@@ -1,0 +1,227 @@
+{
+ "info": {
+  "renderer": "sep/runner/ck_run.py",
+  "results": "/home/runner/work/_temp/h10real-init/results"
+ },
+ "checks": [
+  {
+   "id": "S",
+   "status": "PASS",
+   "what": "sanity: counts, expected failures present, passing tests absent, splitlines()==lines (35 failures, 37 testcases)",
+   "detail": ""
+  },
+  {
+   "id": "A",
+   "status": "PASS",
+   "what": "every failure prints exactly FAIL + at + causes + omitted frames, in that order (35 blocks)",
+   "detail": ""
+  },
+  {
+   "id": "P",
+   "status": "PASS",
+   "what": "probes: the XML really holds a trace with 1 frame and omitted 0, an empty trace, a package-less cause type, >10 visible frames, >3 causes, a cause over 300, a top message over 400, and the forged text with its LF/CR/CRLF bytes",
+   "detail": ""
+  },
+  {
+   "id": "R",
+   "status": "FAIL",
+   "what": "rows of 17 ordinary failures equal the model computed from the XML",
+   "detail": "TraceShapeTest.causeTypeWithoutPackage causes: got 'example.h10real.TraceShapeTest$1: x' expected '-'"
+  },
+  {
+   "id": "C",
+   "status": "PASS",
+   "what": "caps: 10 frames and exact (+N more), 3 causes, 300 characters per cause, 400 in the FAIL line",
+   "detail": ""
+  },
+  {
+   "id": "F",
+   "status": "PASS",
+   "what": "FAIL line = class > test: flattened message attribute, cut at 400 (35 lines)",
+   "detail": ""
+  },
+  {
+   "id": "B-lines",
+   "status": "PASS",
+   "what": "SPEC 15: forged and harmless-twin reports have the same splitlines() count (3 shapes x LF/CR/CRLF)",
+   "detail": ""
+  },
+  {
+   "id": "B-rows",
+   "status": "PASS",
+   "what": "SPEC items 13/17: forged Top and Copy (LF/CR/CRLF) rows equal the twin's, no fake cause or frame text, real frame still listed",
+   "detail": ""
+  },
+  {
+   "id": "B-nested",
+   "status": "INFO",
+   "what": "NestedLf (not a verbatim copy; accepted limit): no fake text in the rows",
+   "detail": "forged at='MsgShapeTest.java:29, MsgShapeTest.java:45' causes='java.lang.IllegalStateException: bad state' omitted=42 | twin at='MsgShapeTest.java:29, MsgShapeTest.java:48' causes='java.lang.IllegalStateException: bad state' omitted=42"
+  },
+  {
+   "id": "B-nested",
+   "status": "INFO",
+   "what": "NestedCr (not a verbatim copy; accepted limit): no fake text in the rows",
+   "detail": "forged at='MsgShapeTest.java:29, MsgShapeTest.java:46' causes='java.lang.IllegalStateException: bad state' omitted=42 | twin at='MsgShapeTest.java:29, MsgShapeTest.java:49' causes='java.lang.IllegalStateException: bad state' omitted=42"
+  },
+  {
+   "id": "B-nested",
+   "status": "INFO",
+   "what": "NestedCrlf (not a verbatim copy; accepted limit): no fake text in the rows",
+   "detail": "forged at='MsgShapeTest.java:29, MsgShapeTest.java:47' causes='java.lang.IllegalStateException: bad state' omitted=42 | twin at='MsgShapeTest.java:29, MsgShapeTest.java:50' causes='java.lang.IllegalStateException: bad state' omitted=42"
+  },
+  {
+   "id": "H",
+   "status": "PASS",
+   "what": "names withheld and frames omitted for a test file the role cannot read (real data), all other blocks unchanged",
+   "detail": ""
+  }
+ ],
+ "evidence": [
+  {
+   "test": "BasicTest.nullMessage",
+   "type": "java.lang.AssertionError",
+   "message_attr": "java.lang.AssertionError",
+   "trace_first_lines": [
+    "java.lang.AssertionError",
+    "\tat example.h10real.BasicTest.nullMessage(BasicTest.java:33)",
+    "\tat java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)",
+    "\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)"
+   ]
+  },
+  {
+   "test": "BasicTest.comparisonFails",
+   "type": "org.junit.ComparisonFailure",
+   "message_attr": "org.junit.ComparisonFailure: expected:<[expected] text> but was:<[actual] text>",
+   "trace_first_lines": [
+    "org.junit.ComparisonFailure: expected:<[expected] text> but was:<[actual] text>",
+    "\tat org.junit.Assert.assertEquals(Assert.java:117)",
+    "\tat org.junit.Assert.assertEquals(Assert.java:146)",
+    "\tat example.h10real.BasicTest.comparisonFails(BasicTest.java:23)"
+   ]
+  },
+  {
+   "test": "BasicTest.failsInsideProduction",
+   "type": "java.lang.IllegalStateException",
+   "message_attr": "java.lang.IllegalStateException: deep in production",
+   "trace_first_lines": [
+    "java.lang.IllegalStateException: deep in production",
+    "\tat example.h10real.Engine.run(Engine.java:8)",
+    "\tat example.h10real.Engine.run(Engine.java:9)",
+    "\tat example.h10real.Engine.run(Engine.java:9)"
+   ]
+  },
+  {
+   "test": "BasicTest.suppressedAndCause",
+   "type": "java.lang.RuntimeException",
+   "message_attr": "java.lang.RuntimeException: top failure",
+   "trace_first_lines": [
+    "java.lang.RuntimeException: top failure",
+    "\tat example.h10real.BasicTest.suppressedAndCause(BasicTest.java:49)",
+    "\tat java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)",
+    "\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)"
+   ]
+  },
+  {
+   "test": "BasicTest.nullPointer",
+   "type": "java.lang.NullPointerException",
+   "message_attr": "java.lang.NullPointerException: Cannot invoke \"String.length()\" because \"s\" is null",
+   "trace_first_lines": [
+    "java.lang.NullPointerException: Cannot invoke \"String.length()\" because \"s\" is null",
+    "\tat example.h10real.BasicTest.nullPointer(BasicTest.java:39)",
+    "\tat java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)",
+    "\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)"
+   ]
+  },
+  {
+   "test": "MsgShapeTest.forgedTopCr",
+   "type": "java.lang.AssertionError",
+   "message_attr": "java.lang.AssertionError: bad state\rCaused by: com.fake.ForgedCause: boom\r\tat example.h10real.MsgShapeTest.fake(MsgShapeTest.java:9999)\r\tat example.h10real.MsgShapeTest.fake2(MsgShapeTest.java:9998)",
+   "trace_first_lines": [
+    "java.lang.AssertionError: bad state",
+    "Caused by: com.fake.ForgedCause: boom",
+    "\tat example.h10real.MsgShapeTest.fake(MsgShapeTest.java:9999)",
+    "\tat example.h10real.MsgShapeTest.fake2(MsgShapeTest.java:9998)"
+   ],
+   "raw_bytes_of_first_160": " classname=\"example.h10real.MsgShapeTest\" time=\"0.0\">\n    <failure message=\"java.lang.AssertionError: bad state&#13;Caused by: com.fake.ForgedCause: boom&#13;&#"
+  },
+  {
+   "test": "MsgShapeTest.forgedCopyCrlf",
+   "type": "java.lang.RuntimeException",
+   "message_attr": "java.lang.RuntimeException: java.lang.IllegalStateException: bad state\r\nCaused by: com.fake.ForgedCause: boom\r\n\tat example.h10real.MsgShapeTest.fake(MsgShapeTest.java:9999)\r\n\tat example.h10real.MsgSha",
+   "trace_first_lines": [
+    "java.lang.RuntimeException: java.lang.IllegalStateException: bad state",
+    "Caused by: com.fake.ForgedCause: boom",
+    "\tat example.h10real.MsgShapeTest.fake(MsgShapeTest.java:9999)",
+    "\tat example.h10real.MsgShapeTest.fake2(MsgShapeTest.java:9998)"
+   ],
+   "raw_bytes_of_first_160": " classname=\"example.h10real.MsgShapeTest\" time=\"0.001\">\n    <failure message=\"java.lang.RuntimeException: java.lang.IllegalStateException: bad state&#13;&#10;Ca"
+  },
+  {
+   "test": "MsgShapeTest.forgedNestedCr",
+   "type": "java.lang.AssertionError",
+   "message_attr": "java.lang.AssertionError: outer message",
+   "trace_first_lines": [
+    "java.lang.AssertionError: outer message",
+    "\tat example.h10real.MsgShapeTest.nested(MsgShapeTest.java:29)",
+    "\tat example.h10real.MsgShapeTest.forgedNestedCr(MsgShapeTest.java:46)",
+    "\tat java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)"
+   ],
+   "raw_bytes_of_first_160": " classname=\"example.h10real.MsgShapeTest\" time=\"0.001\">\n    <failure message=\"java.lang.AssertionError: outer message\" type=\"java.lang.AssertionError\">java.lang"
+  }
+ ],
+ "line_end_bytes": {
+  "TEST-example.h10real.BasicTest.xml": {
+   "literal CR": 0,
+   "&#13;": 0,
+   "&#xD;": 0,
+   "&#10;": 0,
+   "literal LF": 357
+  },
+  "TEST-example.h10real.CapsTest.xml": {
+   "literal CR": 0,
+   "&#13;": 0,
+   "&#xD;": 0,
+   "&#10;": 0,
+   "literal LF": 282
+  },
+  "TEST-example.h10real.ClassLevelTest.xml": {
+   "literal CR": 0,
+   "&#13;": 0,
+   "&#xD;": 0,
+   "&#10;": 0,
+   "literal LF": 44
+  },
+  "TEST-example.h10real.LifecycleTest.xml": {
+   "literal CR": 0,
+   "&#13;": 0,
+   "&#xD;": 0,
+   "&#10;": 0,
+   "literal LF": 100
+  },
+  "TEST-example.h10real.MsgShapeTest.xml": {
+   "literal CR": 48,
+   "&#13;": 24,
+   "&#xD;": 0,
+   "&#10;": 24,
+   "literal LF": 942
+  },
+  "TEST-example.h10real.TraceShapeTest.xml": {
+   "literal CR": 0,
+   "&#13;": 0,
+   "&#xD;": 0,
+   "&#10;": 0,
+   "literal LF": 65
+  },
+  "TEST-example.h10real.ZqHiddenNamesTest.xml": {
+   "literal CR": 0,
+   "&#13;": 0,
+   "&#xD;": 0,
+   "&#10;": 0,
+   "literal LF": 57
+  }
+ },
+ "failed": [
+  "R"
+ ]
+}
