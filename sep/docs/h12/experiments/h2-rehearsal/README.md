@@ -1,0 +1,7 @@
+# H-2 local rehearsal (2026-12-20), BEFORE the CI run
+
+Same job as `.github/workflows/structured-h12.yml` job `h10real` (branch `ci/structured-h12`, commit `78b9a1d`), run locally and offline: real Gradle 9.3.1, the synthetic project of `scripts/ci/h10real` (copied from `ci/mutation-h10c` `0ecffad`, unchanged except that its dependency line points at local JUnit jars), `accept_h10.py` unchanged, the renderer of the H12 BRANCH (not the merged one). Two runs: `plain` (no listener, the control) and `init` (the listener passed with `-I`; `ck-failures.json` is in `init/`).
+
+- `plain`: exit 0; S, A, P, R, C, F, B-lines, B-rows, H PASS; B-nested INFO x3 "fake text SHOWS in a row" (the same as the `ci/mutation-h10c` result).
+- `init` (with the listener): exit 1. S, A, P, C, F, B-lines, B-rows, H PASS; **R FAIL**: `TraceShapeTest.causeTypeWithoutPackage causes: got 'example.h10real.TraceShapeTest$1: x' expected '-'` (1 of 17 ordinary failures; the model of `accept_h10.py` expects the text-path behaviour); B-nested INFO x3 now "no fake text in the rows".
+- Reading (the coordinator's, not verified further): the R mismatch looks like OD3 difference (a), approved on 2026-12-19 as a recorded departure (a cause whose type has no usable form is dropped on the text path and shown as type plus message on the record path). If that is right, H-2 needs an allow-list entry for this case in `accept_h10.py` in addition to the B-nested change. The CI run must confirm it. This rehearsal is NOT the CI result the owner asked for.
