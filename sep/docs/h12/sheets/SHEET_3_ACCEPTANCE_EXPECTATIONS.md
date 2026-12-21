@@ -24,6 +24,15 @@ Both scripts read a results folder (JUnit XML, plus `ck-failures.json` for runs 
 - **E9 (still true).** On the archived `structured` results of the same CI run: 322 PASS, 25 INFO, 0 FAIL becomes the new totals only by the promotions of E7 and the paths of E8 and is listed per check; the sheet states no new count, the writer reports the real ones.
 - **E10 (no silent fallback).** With `ck-failures.json` removed from the archived listener results, the structured acceptance does not exit 0.
 
+## Rulings of 2026-12-21 (later), after the correction round of sheet 3 (owner)
+- E4: zero departures on the listener run is FAIL (exactly one allowed departure).
+- E10 is kept and extended: a missing or UNUSABLE `ck-failures.json` (unusable = what the renderer refuses, for example `complete: false`, a wrong version or shape) counts as missing, in both scripts; verified on a copy of the real CI data.
+- D3: with `--expect-listener`, a task with zero failures and no usable file also FAILS (the risk is speculative, the fix is cheap).
+- D2: the new check id `L-file` (the Q9 FAIL) is kept.
+- A listener run is declared only by the flag `--expect-listener` (the workflow passes it for the `init` runs; the plain control run has no flag). The workflow edit and the two corrected scripts were applied to the working tree of branch `ci/structured-h12` (checkout `~/ck-h10-ci/c4`, NOT committed, NOT pushed).
+- Three readings the fix-round report did not list; the owner asked for an explanation on 2026-12-21 and has NOT yet ruled on them (they are in the scripts as written; PENDING): E3 reads "the nested cases" as the forged case AND the twin case, both on the structured path; E8: B1, B3 and the new check "C vacuous" are FAIL (not INFO) when the renderer fell back to text for a case that must take the record path; `accept.py` FAILs an unusable file (not only a missing one) for a task with failures even without the flag.
+- Future item (after H12 is closed, owner 2026-12-21): the lone-CR line end (H10 LIMITATIONS item 16) stays unasserted in sheet 4 C7 and C9 until then.
+
 ## Not required here
 That the CI job passes on GitHub; the merged-tree run (spec section 7 step 3 is later); Android.
 
