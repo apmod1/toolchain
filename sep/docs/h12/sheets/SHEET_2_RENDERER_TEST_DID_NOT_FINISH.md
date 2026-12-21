@@ -8,7 +8,7 @@ For a test writer who has NOT seen `ck_run.py`. Basis: `sep/docs/h12/H12_SPEC.md
 - **Part of the sheet 4 coverage** (not repeated here): the path invariants, the copy-over, duplicate keys, the task check.
 
 ## How to run the program under test
-Load `ck_run.py` the way the existing suite does: `exec` its source up to the first line that starts with `def main` (the production code, nothing replaced; if there is no such line the suite FAILS with a clear message, it never skips) and call `load_structured(resdir, min_mtime, flags)` and `filter_results(resdir, ws, guard, ref, prod_names, rule, paths=<list or None>, <the task-stop input of OD5>)`. The name and shape of the new input that carries the task stop value is spec section 11 ("Plumbing": `stop=dict`); until the code exists the writer reads it from the owner's interface note **[Q5]**. For the runner-owned sentence, run `python3 -I -B $SEP_UNDER_TEST/runner/ck_run.py ck-test test <Class>` with the stub build of the O1 sheet (`CK_RUN_STUB`, `CK_RUN_M`, `CK_RUN_RUNS`, `SB_LOCK_DIR`, `CK_RUN_TIMEOUT` set to a small number so the stub can exceed it); the environment of the O1 sheet applies. No Gradle, no network.
+Load `ck_run.py` the way the existing suite does: `exec` its source up to the first line that starts with `def main` (the production code, nothing replaced; if there is no such line the suite FAILS with a clear message, it never skips) and call `load_structured(resdir, min_mtime, flags)` and `filter_results(resdir, ws, guard, ref, prod_names, rule, paths=<list or None>, <the task-stop input of OD5>)`. The new input that carries the task stop value is the keyword `stop=None` (a dict that holds the key `task_stop` when the file has a valid value; None or an empty dict means none) (spec section 11, "Plumbing"; Q5 answered). For the runner-owned sentence, run `python3 -I -B $SEP_UNDER_TEST/runner/ck_run.py ck-test test <Class>` with the stub build of the O1 sheet (`CK_RUN_STUB`, `CK_RUN_M`, `CK_RUN_RUNS`, `SB_LOCK_DIR`, `CK_RUN_TIMEOUT` set to a small number so the stub can exceed it); the environment of the O1 sheet applies. No Gradle, no network.
 Fixtures: JUnit XML like Gradle's (a failing `testcase` with `failure message=... type=...`, or a `skipped` one) and `ck-failures.json` version 2 files. A valid file is `{v:2, task, complete:true, records:[...]}` with nodes as in spec section 3; write nodes by hand from the contract. The fixture helpers of `test_ck_structured.py` may be copied.
 
 ## The four sentences (exact text, one line each; the report prints a sentence only through these constants)
@@ -30,7 +30,7 @@ Fixtures: JUnit XML like Gradle's (a failing `testcase` with `failure message=..
 
 **`task_stop` validation (spec 11, Renderer)**
 - **R9.** The value is accepted only when it is a string equal to `timeout`, `process_exit` or `other`. A different string, a number, a list, `null`, an empty string: treated as unknown; the file is NOT refused for it (a bad `task_stop` alone never turns structured rendering into text rendering, and never changes which path a failure takes). The raw value is never echoed anywhere in the agent-visible report.
-- **R10.** The value also goes into the coordinator-only `record.json` of the run (spec 11, "the value also goes into the coordinator-only record"): record what the exact key name is **[Q5b]**.
+- **R10.** The value also goes into the coordinator-only `record.json` of the run (spec 11, "the value also goes into the coordinator-only record"): the key is named `task_stop` (Q5b answered).
 
 **Exactly-one-line properties**
 - **R11.** At most ONE `TEST DID NOT FINISH` line is printed in a report. When both a specific sentence (`timeout`, `process_exit`) and the generic one would apply (rows 4 and 5 with the flag), the specific one wins. The line is byte-identical to one of the four constants (no variable part: no counts, names, numbers).
@@ -45,7 +45,7 @@ Fixtures: JUnit XML like Gradle's (a failing `testcase` with `failure message=..
 - **R17.** It needs no valid file: it is also printed when a stale or planted `ck-failures.json` exists in the folder the build wrote (nothing is read from it after a timeout).
 
 **Timeout figure (OD4)**
-- **R18 [Q6].** The "20 minutes" in the timeout sentence and the 1200 s default come from ONE constant in the listener and one in the renderer, and a test pins that they agree (spec 11, Sentences). How the test reads them is decided with the interface note: until then no case is written for the pin.
+- **R18 (Q6 answered).** The "20 minutes" in the timeout sentence and the 1200 s default come from ONE constant in the listener and one in the renderer, and a test pins that they agree (spec 11, Sentences). The pin reads the listener's constant as text (a string pin on the listener source, as the spec says "like test:578"; allowed here although sheet 1 does not count string-search kills for mutation) and asserts it equals the renderer's constant.
 
 **Version compatibility (R18 of the spec; v2 is kept)**
 - **R19.** An OLD listener file (v2, no `task_stop`, with or without the flag) read by the new renderer: rows 1, 5, 7 and 8 above, never an error.
@@ -63,6 +63,6 @@ Fixtures: JUnit XML like Gradle's (a failing `testcase` with `failure message=..
 The number of lines of a full report; the position of the line relative to other protected lines beyond "next to the status line"; how `task_stop` is computed (sheet 1); the live runs OD9.
 
 ## Questions for the owner before this sheet is approved
-- **Q5.** The interface by which the stop value reaches `filter_results` (spec: "`stop=dict` through OD6's `functools.partial`"). Does the writer get the signature from an interface note written with the code, or does the owner fix the name now (proposal: a keyword `stop=None`, a dict with the key `task_stop`)?
-- **Q5b.** The key name of the value in the coordinator-only `record.json`.
-- **Q6.** How the constant-agreement pin reads the listener's number (a text pin on the listener source, as the spec says "like test:578"; the sheet must say that is allowed here although sheet 1 forbids string-search kills for mutation counting).
+- **Q5.** ANSWERED 2026-12-21 (owner: "I agree with your proposals for all of Q5, 5b, 5c, Q6"): keyword `stop=None`, a dict with the key `task_stop`. Original question: The interface by which the stop value reaches `filter_results` (spec: "`stop=dict` through OD6's `functools.partial`"). Does the writer get the signature from an interface note written with the code, or does the owner fix the name now (proposal: a keyword `stop=None`, a dict with the key `task_stop`)?
+- **Q5b.** ANSWERED (same words): `task_stop`. Original question: The key name of the value in the coordinator-only `record.json`.
+- **Q6.** ANSWERED (same words): a text pin on the listener's one constant, with the renderer's constant compared. Original question: How the constant-agreement pin reads the listener's number (a text pin on the listener source, as the spec says "like test:578"; the sheet must say that is allowed here although sheet 1 forbids string-search kills for mutation counting).
