@@ -30,7 +30,7 @@ Both scripts read a results folder (JUnit XML, plus `ck-failures.json` for runs 
 - D3: with `--expect-listener`, a task with zero failures and no usable file also FAILS (the risk is speculative, the fix is cheap).
 - D2: the new check id `L-file` (the Q9 FAIL) is kept.
 - A listener run is declared only by the flag `--expect-listener` (the workflow passes it for the `init` runs; the plain control run has no flag). The workflow edit and the two corrected scripts were applied to the working tree of branch `ci/structured-h12` (checkout `~/ck-h10-ci/c4`, NOT committed, NOT pushed).
-- Three readings the fix-round report did not list; the owner asked for an explanation on 2026-12-21 and has NOT yet ruled on them (they are in the scripts as written; PENDING): E3 reads "the nested cases" as the forged case AND the twin case, both on the structured path; E8: B1, B3 and the new check "C vacuous" are FAIL (not INFO) when the renderer fell back to text for a case that must take the record path; `accept.py` FAILs an unusable file (not only a missing one) for a task with failures even without the flag.
+- Three readings the fix-round report did not list; the owner asked for an explanation on 2026-12-21 and then ACCEPTED all three ("I accept all three"): E3 reads "the nested cases" as the forged case AND the twin case, both on the structured path; E8: B1, B3 and the new check "C vacuous" are FAIL (not INFO) when the renderer fell back to text for a case that must take the record path; `accept.py` FAILs an unusable file (not only a missing one) for a task with failures even without the flag.
 - Future item (after H12 is closed, owner 2026-12-21): the lone-CR line end (H10 LIMITATIONS item 16) stays unasserted in sheet 4 C7 and C9 until then.
 
 ## Not required here
