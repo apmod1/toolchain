@@ -16,12 +16,14 @@ rc_all=0
 {
   echo "| suite | result |"; echo "|---|---|"
 } > "$out/suites/summary.md"
-for s in test_ck_structured.py test_handoff.py test_ck_run.py test_ck_names.py test_sb_ws.py test_ck_diag.py test_h10_round3.py test_h10_blind.py test_h10_deep.py; do
+# the Groovy/Gradle jars for the listener harness come from the downloaded Gradle (GRADLE_BIN is set by the workflow); Java is the runner's
+if [ -n "${GRADLE_BIN:-}" ]; then export GROOVY_JARS="$(dirname "$(dirname "$GRADLE_BIN")")/lib"; fi
+for s in test_ck_structured.py test_handoff.py test_ck_run.py test_ck_names.py test_sb_ws.py test_ck_diag.py test_h10_round3.py test_h10_round3_gaps.py test_h10_blind.py test_h10_deep.py test_h12_listener_harness.py test_h12_report_line.py test_h12_h10_compat.py test_redact.py test_h7_ab.py test_h8_blind.py test_o1_blind.py test_o1_followup.py; do
   if [ ! -f "$repo/sep/$s" ]; then
     echo "| $s | ABSENT (not in this checkout; not counted as a failure) |" >> "$out/suites/summary.md"; continue
   fi
   base=""
-  if [ "$s" = test_h10_deep.py ]; then
+  if [ "$s" = test_h10_deep.py ] || [ "$s" = test_h12_h10_compat.py ]; then   # both compare with the code as it was before H10 (the compat suite passes it on to the six old suites it runs)
     if [ -z "$pre" ] || [ ! -d "$pre" ]; then echo "| $s | NOT RUN: no pre-H10 baseline folder was given |" >> "$out/suites/summary.md"; continue; fi
     base="$pre"
   fi

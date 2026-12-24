@@ -12,10 +12,10 @@ init="$repo/sep/ckrunner/ck-structured-failures.init.gradle"
 test -f "$init" || { echo "missing $init" >&2; exit 1; }
 pd="$out/cycle-probe"; proj="$work/project-cycle"
 rm -rf "$pd" "$proj"; mkdir -p "$pd" "$work"
-cp -r "$repo/scripts/ci/structured/project" "$proj"
+cp -r "$repo/sep/acceptance/structured/project" "$proj"
 export GRADLE_USER_HOME="$work/gradle-home"
 # shellcheck source=/dev/null
-. "$repo/scripts/ci/structured/select_java.sh" || exit 1
+. "$repo/sep/acceptance/structured/select_java.sh" || exit 1
 args=(--no-daemon --console=plain --continue --no-build-cache --no-configuration-cache --project-dir "$proj" -I "$init" "-Dck.testTimeoutSeconds=$limit" -PckNoTimeouts testCycle)
 echo "gradle ${args[*]}" > "$pd/gradle.cmd"
 start=$(date +%s)

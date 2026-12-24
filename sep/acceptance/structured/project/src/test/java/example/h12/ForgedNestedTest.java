@@ -4,7 +4,7 @@ import org.junit.Test;
 
 /**
  * The message of the NESTED cause contains text that looks like another cause and another stack frame. The tokens
- * "ForgedCause" and "ForgedNestedTest.java:99" are what scripts/ci/structured/accept.py searches for: keep them in step.
+ * "ForgedCause" and "ForgedNestedTest.java:99" are what sep/acceptance/structured/accept.py searches for: keep them in step.
  * Three variants of the line end: LF, CR, CRLF.
  */
 public class ForgedNestedTest {

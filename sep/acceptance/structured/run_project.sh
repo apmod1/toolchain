@@ -11,11 +11,11 @@ init="$repo/sep/ckrunner/ck-structured-failures.init.gradle"
 proj="$work/project-$mode"
 mkdir -p "$out"
 rm -rf "$proj"; mkdir -p "$work"
-cp -r "$repo/scripts/ci/structured/project" "$proj"
+cp -r "$repo/sep/acceptance/structured/project" "$proj"
 # a separate user home for every run so that nothing is shared but the downloaded dependencies
 export GRADLE_USER_HOME="$work/gradle-home"
 # shellcheck source=/dev/null
-. "$repo/scripts/ci/structured/select_java.sh" || exit 1
+. "$repo/sep/acceptance/structured/select_java.sh" || exit 1
 args=(--no-daemon --console=plain --continue --no-build-cache --no-configuration-cache --project-dir "$proj")
 if [ "$mode" = init ]; then
   test -f "$init" || { echo "missing $init" >&2; exit 1; }

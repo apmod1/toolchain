@@ -2,7 +2,7 @@
 """H10 real-Gradle acceptance run (stdlib only): feed the REAL JUnit XML of the synthetic Gradle project through the H10 renderer.
 
 usage:
-  accept_h10.py --project scripts/ci/h10real/project --renderer sep/runner/ck_run.py --out OUTDIR [--expect-listener] [--show N] RESULTS_DIR
+  accept_h10.py --project sep/acceptance/h10real/project --renderer sep/runner/ck_run.py --out OUTDIR [--expect-listener] [--show N] RESULTS_DIR
 
 --expect-listener: the run is DECLARED to be a run with the structured-failure listener (init script); the flag is the ONLY way to declare it (a
 ck-failures.json that happens to lie in RESULTS_DIR does not make a listener run, so a vanished file can never look like the control). In a declared

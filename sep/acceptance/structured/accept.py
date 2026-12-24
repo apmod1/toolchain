@@ -2,7 +2,7 @@
 """H12 acceptance run (stdlib only): feed the results of the synthetic Gradle project through the REAL renderer twice.
 
 usage:
-  accept.py --project scripts/ci/structured/project --renderer sep/runner/ck_run.py --out OUTDIR \
+  accept.py --project sep/acceptance/structured/project --renderer sep/runner/ck_run.py --out OUTDIR \
             [--plain DIR] [--show N] RESULTS_DIR [RESULTS_DIR ...]
 
 RESULTS_DIR: a folder with TEST-*.xml (and ck-failures.json next to them), e.g. build/test-results/test, or a parent of such folders
