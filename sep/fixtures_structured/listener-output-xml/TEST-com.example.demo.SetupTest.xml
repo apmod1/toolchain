@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.demo.SetupTest" tests="1" skipped="0" failures="1" errors="0" timestamp="2026-12-14T09:19:14.912Z" hostname="Ubuntu" time="0.012">
+  <properties/>
+  <testcase name="classMethod" classname="com.example.demo.SetupTest" time="0.0">
+    <failure message="java.lang.IllegalStateException: setup failed" type="java.lang.IllegalStateException">java.lang.IllegalStateException: setup failed
+	at com.example.demo.SetupTest.setUpClass(CartTest.kt:5)
+	at org.example.runner.Runner.run(Runner.java:1)
+</failure>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,17 @@
+// Scaffolding, not a test: a real JUnit 4 project whose tests fail on purpose with invented exceptions (invented names, invented frames set with
+// setStackTrace). make_listener_output.sh runs it with the SHIPPED listener (-I ../ckrunner/ck-structured-failures.init.gradle) and copies the results.
+// Three Test tasks, because the listener's frame budget is per task: `test` (the ordinary cases), `testBudgetFailure` (one chain over the
+// per-failure budget, one under it) and `testBudgetTask` (several failures that together pass the per-task budget).
+// The JUnit jars are NOT in the repository: JUNIT_JARS=<folder with junit-4.13.2.jar and hamcrest-core-1.3.jar>.
+plugins { id 'java' }
+def jars = System.getenv('JUNIT_JARS')
+dependencies { testImplementation files("$jars/junit-4.13.2.jar", "$jars/hamcrest-core-1.3.jar") }
+test { useJUnit(); ignoreFailures = true; exclude '**/Budget*' }
+['BudgetFailureTest', 'BudgetTaskTest'].each { cls ->
+    tasks.register('test' + cls.replace('Test', ''), Test) {
+        useJUnit(); ignoreFailures = true
+        testClassesDirs = sourceSets.test.output.classesDirs
+        classpath = sourceSets.test.runtimeClasspath
+        filter { includeTestsMatching "com.example.demo.${cls}" }
+    }
+}

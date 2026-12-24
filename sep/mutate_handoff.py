@@ -27,7 +27,7 @@ M=[("no O_NOFOLLOW on files","sep/runner/handoff.py","os.O_RDONLY | os.O_NOFOLLO
 ("no guard after build","sep/runner/ck_run.py",'        if not runner_clear(): refuse_survivors("after the build")\n        clog, blog = collect_outputs(clog, blog, None if','        clog, blog = collect_outputs(clog, blog, None if',"test_ck_run.py"),
 ("no guard after mutant build","sep/runner/ck_run.py",'        if not runner_clear(): refuse_survivors("after the build")\n        clog, blog = collect_outputs(clog, blog, None, rundir)','        clog, blog = collect_outputs(clog, blog, None, rundir)',"test_ck_run.py"),
 ("no run lock","sep/runner/ck_run.py","    fcntl.flock(fh, fcntl.LOCK_EX)\n","","test_ck_run.py"),
-("old copytree back","sep/runner/ck_run.py",'handoff.copy_results(M, os.path.relpath(resdir, M), os.path.join(rundir, "results"))','shutil.copytree(resdir, os.path.join(rundir, "results"), dirs_exist_ok=True)',"test_ck_run.py")]
+("old copytree back","sep/runner/ck_run.py",'handoff.copy_results(M, os.path.relpath(resdir, M), os.path.join(rundir, "results"), json_newer_than=since)','shutil.copytree(resdir, os.path.join(rundir, "results"), dirs_exist_ok=True)',"test_ck_run.py")]
 M+=EXTRA
 killed=0
 for name,f,old,new,test in M:

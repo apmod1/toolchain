@@ -1,0 +1,295 @@
+// H12: structured failure capture. After each failed test, write the exception chain Gradle holds (type, message, frames, cause, suppressed) as
+// JSON next to the JUnit XML (ck-failures.json), so that sep/runner/ck_run.py can build its `at:` and `causes:` rows from fields instead of parsing
+// the stack-trace text. A message is then a JSON string: it can never become a frame or a cause (D2: the goal is accidental leakage; a test that
+// is hostile on purpose is out of scope).
+//
+// INSTALL (D4): this file is ONE self-contained `allprojects { ... }` block with NO import lines (everything is fully qualified), so that it can
+// be pasted as it is into redirect-build.init.gradle (as a SECOND block after the O3 block: its early `return` must never end the O3 block), and
+// it also stands alone as a file for -I. ck-run-gradle accepts exactly one -I path, and the sandbox init file (/opt/ck-sandbox/init.gradle) needs
+// the same block before the A3/H3 cut-over. Both are root-owned: not done here.
+//
+// API status. Checked with javap against the Gradle 9.3.1 jars (the version of the wrapper): AbstractTestTask.addTestListener(TestListener),
+// TestListener.{beforeSuite,afterSuite,beforeTest,afterTest}, TestResult.{getResultType,getFailures}, TestFailure.{getRawFailure,getDetails},
+// TestFailureDetails.{getMessage,getClassName}, TestDescriptor.{getName,getClassName,getParent}, Test.reports.junitXml.outputLocation.
+// VERIFIED BY REAL RUNS (Gradle 9.3.1 offline, JUnit 4.13.2): afterTest and the root afterSuite fire; a class-level failure (@BeforeClass) arrives
+// as a test named classMethod, a constructor failure as the test itself; the XML message attribute is the exception TYPE + ": " + details.message
+// (details.message null: the bare type), NOT toString(). The root afterSuite fires BEFORE gradle.taskGraph.afterTask (probe runs, c-verify).
+// UNVERIFIED (still open): (a) the root afterSuite of this listener may not fire when the test JVM is killed; then no file exists (the runner takes
+// the text path). (b) getExceptionClassName on Gradle's failure-details object is an INTERNAL API, called by reflection and guarded; its behaviour
+// beyond what the probe runs showed is unverified. The worker-death and hang runs on real Gradle are landing-gate items after the install (spec
+// section 7 and the landing gate).
+//
+// CONFIGURATION CACHE: a TestListener registered here cannot be stored in the configuration cache. So when the configuration cache is requested
+// (gradle.startParameter.isConfigurationCacheRequested()) or the flag cannot be read, this block does NOTHING: no listener, no file and NO DEFAULT
+// TIMEOUT. The runner then takes the text path ("no file"). The runner itself runs with --no-configuration-cache.
+//
+// CLASS-LEVEL FAILURES: seen in real runs as kind "test" (name classMethod). A failure of a class suite (kind "suite") is recorded if Gradle reports
+// one, but ck_run.py NEVER uses "suite" records: such a failure takes the text path.
+//
+// JSON, version 2: {v:2, task, complete, no_records_for_failed_task?, task_stop?, records:[{kind, class, test, failures:[{dtype, dmsg(+_len,_sha),
+// xm(+_len,_sha), ts(+_len,_sha), top:NODE}]}]}
+// NODE = {type, message(+_len,_sha), frames:[{c,m,f,l}], frames_total, in_common, suppressed_total, partial, cause:NODE|null, suppressed:[NODE]}.
+// A text that can be long (message, dmsg, xm, ts) is stored as a prefix of at most MAX_MSG characters (as `X`), plus `X_len` and `X_sha`: the
+// length in UTF-8 bytes and the SHA-256 (hex) of the WHOLE text after CRLF and CR were turned into LF.
+// xm = what the XML message attribute is expected to be: details.className + ": " + details.message (just the class name when the message is null).
+// ts = a guarded toString() of the top exception (a fallback; it is NOT what the XML shows).
+// frames keeps at most MAX_FRAMES frames per node; frames_total is the real count and in_common the number of frames shared with the enclosing
+// trace (printStackTrace's "... N more"). partial is true when anything of the node was lost (a getter threw, a cap or frame budget was hit): the
+// reader then uses the text path for that failure, so nothing is cut silently.
+// complete is false when a record was dropped: the record cap, the TOTAL CAPTURE BUDGET (below) or an error caught in a callback. The reader then
+// refuses the whole file. no_records_for_failed_task: true when the root suite failed, no record exists and nothing was dropped.
+//
+// TOTAL CAPTURE BUDGET (R11): the JSON of one task, as serialised (UTF-8 bytes, escapes included), never exceeds TOTAL_BUDGET_BYTES. It is checked
+// as each record is added (the record is serialised once for the count). A failure that would exceed it is NOT recorded and counts as a dropped
+// record; after that no later failure is captured. The task_stop write below is covered by a reserve.
+//
+// FAULT ISOLATION (R10): the bodies of all callbacks are wrapped in try/catch Throwable. A record lost to a caught error counts as dropped
+// (complete false). Nothing here ever fails the build. ONE lock (ckLock) covers the record list, the dropped counter, the frame budgets and the
+// budget counter, including the read of the dropped counter in the root afterSuite.
+//
+// task_stop (OD5, design C): an optional TOP-LEVEL string "timeout" | "process_exit" | "other", written by a SECOND write from gradle.taskGraph.
+// afterTask (the root afterSuite fires before it), built from the document held in memory (never read back from the disk). It is classified by
+// class-name STRINGS along the getCause() chain of the task failure (see classifyStop); the key is left out for an ordinary failing test.
+allprojects {
+    // The configuration cache cannot store the listener below: do nothing (see the header). If the flag cannot be read, do nothing as well.
+    boolean ccRequested = true
+    try { ccRequested = gradle.startParameter.configurationCacheRequested } catch (Throwable e) { }
+    if (ccRequested) return
+    tasks.withType(org.gradle.api.tasks.testing.Test).configureEach { testTask ->
+        final int MAX_DEPTH = 25, MAX_FRAMES = 1024, MAX_SUPPRESSED = 20, MAX_NODES = 300, MAX_MSG = 8000, MAX_RECORDS = 2000
+        final int MAX_FAILURE_FRAMES = 20000, MAX_TASK_FRAMES = 60000
+        final long TOTAL_BUDGET_BYTES = 6000000L      // owner-approved 2026-12-21 (R11)
+        // OPEN: the spec fixes B (6,000,000 bytes of the serialised JSON) but not how the envelope and the second write are counted: the envelope (with complete:false, the longer form) and a 27-byte reserve for task_stop are counted, so the file never exceeds B.
+        final long TASK_STOP_RESERVE = 27L            // bytes of ,"task_stop":"process_exit": the longest second-write addition (complete:false is 1 byte more than true, counted in the envelope)
+        // DEFAULT TIMEOUT: a test task that sets no timeout of its own gets one, so that a hung or spinning test JVM costs DEFAULT_TIMEOUT_SECONDS and
+        // not the runner's whole limit. It is a CONVENTION: any timeout the project sets wins, and -Dck.testTimeoutSeconds=N changes the default (an
+        // unparsable value, 0, a negative value or one above 86400: no default is set). The runner (ck_run.py SF_DEFAULT_TIMEOUT_S) must say the same.
+        final long DEFAULT_TIMEOUT_SECONDS = 1200L
+        long ckTimeout = DEFAULT_TIMEOUT_SECONDS
+        try { String t = System.getProperty('ck.testTimeoutSeconds'); if (t != null) ckTimeout = Long.parseLong(t.trim()) } catch (Throwable e) { ckTimeout = 0L }
+        if (ckTimeout > 0L && ckTimeout <= 86400L) {
+            try { testTask.timeout.convention(java.time.Duration.ofSeconds(ckTimeout)) } catch (Throwable e) { }
+        }
+        // ONE lock for: records, droppedRecords, taskFrames, usedBytes and budgetExhausted (also the root afterSuite's read of droppedRecords).
+        final Object ckLock = new Object()
+        final List records = new java.util.ArrayList()
+        final int[] droppedRecords = [0]
+        final int[] taskFrames = [MAX_TASK_FRAMES]
+        final long[] usedBytes = [0L]
+        final boolean[] budgetExhausted = [false]
+        final java.util.concurrent.atomic.AtomicReference docHolder = new java.util.concurrent.atomic.AtomicReference(null)   // the document of the first write
+
+        def norm = { String s -> s.replace('\r\n', '\n').replace('\r', '\n') }
+        // Adds m[key] (prefix), m[key_len] and m[key_sha] for the line-end-normalised text; nothing for null.
+        def putText = { Map m, String key, String text ->
+            if (text == null) { m[key] = null; return }
+            String s = norm(text)
+            byte[] b = s.getBytes(java.nio.charset.StandardCharsets.UTF_8)
+            m[key + '_len'] = b.length
+            m[key + '_sha'] = java.security.MessageDigest.getInstance('SHA-256').digest(b).collect { String.format('%02x', it & 0xff) }.join()
+            int cut = Math.min(s.length(), MAX_MSG)
+            if (cut < s.length() && cut > 0 && Character.isHighSurrogate(s.charAt(cut - 1))) cut--     // never split a surrogate pair
+            m[key] = s.substring(0, cut)
+        }
+        def guarded = { Closure c -> try { return c.call() } catch (Throwable e) { return null } }
+        def noteDropped = { try { synchronized (ckLock) { droppedRecords[0]++ } } catch (Throwable e) { } }
+        def jsonBytes = { Object o -> groovy.json.JsonOutput.toJson(o).getBytes(java.nio.charset.StandardCharsets.UTF_8).length }
+
+        // One exception -> a plain Map. Every getter of an exception (code written by test code, in Gradle's copy) is wrapped: a throwing getter
+        // sets partial, never fails the build. Each Throwable object is visited once (cycle guard). enclosing = the trace of the parent node.
+        // Called only with ckLock held (it takes frames from the budget).
+        def node
+        node = { Throwable t, StackTraceElement[] enclosing, Set seen, int[] budget, int depth, int[] frameBudget ->
+            if (t == null) return null
+            if (depth > MAX_DEPTH || budget[0]-- <= 0 || !seen.add(t))
+                return [type: '<cut>', message: null, frames: [], frames_total: 0, in_common: 0, suppressed_total: 0, partial: true, cause: null, suppressed: []]
+            boolean partial = false
+            String type
+            try {
+                // Gradle's copy of a class that is not on the Gradle JVM's class path is a PlaceholderException (internal API: javap shows
+                // PlaceholderExceptionSupport.getExceptionClassName() in 9.3.1); reflection avoids a compile-time link.
+                def m = t.class.methods.find { it.name == 'getExceptionClassName' && it.parameterCount == 0 }
+                type = m ? String.valueOf(m.invoke(t)) : t.class.name
+            } catch (Throwable e) { type = t.class.name }
+            String msg = null
+            try { msg = t.getMessage() } catch (Throwable e) { partial = true }
+            StackTraceElement[] st = new StackTraceElement[0]
+            try {
+                StackTraceElement[] got = t.getStackTrace()
+                if (got != null) {
+                    if (got.any { it == null }) { partial = true; got = got.findAll { it != null } as StackTraceElement[] }   // a null element: lost, not silent
+                    st = got
+                }
+            } catch (Throwable e) { partial = true }
+            int common = 0                      // frames shared with the enclosing trace, counted from the end (like Throwable.printStackTrace)
+            if (enclosing != null) {
+                int m = st.length - 1, n = enclosing.length - 1
+                while (m >= 0 && n >= 0 && enclosing[n] != null && st[m].equals(enclosing[n])) { m--; n-- }
+                common = st.length - 1 - m
+            }
+            List frames = []
+            int keep = Math.min(st.length, MAX_FRAMES)
+            if (keep < st.length) partial = true                       // a trace longer than the cap: not cut silently
+            if (keep > frameBudget[0]) { keep = Math.max(frameBudget[0], 0); partial = true }
+            frameBudget[0] -= keep
+            for (int i = 0; i < keep; i++) {
+                def e = st[i]
+                frames << [c: e.className, m: e.methodName, f: e.fileName, l: e.lineNumber]   // l: -1 unknown, -2 native
+            }
+            Throwable cause = null
+            try { cause = t.getCause() } catch (Throwable e) { partial = true }
+            List supp = []
+            int suppTotal = 0
+            try {
+                Throwable[] s = t.getSuppressed()
+                suppTotal = s.length
+                if (suppTotal > MAX_SUPPRESSED) partial = true
+                for (int i = 0; i < Math.min(suppTotal, MAX_SUPPRESSED); i++) supp << node(s[i], st, seen, budget, depth + 1, frameBudget)
+            } catch (Throwable e) { partial = true }
+            Map out = [type: type]
+            putText(out, 'message', msg)
+            out.putAll([frames: frames, frames_total: st.length, in_common: common, suppressed_total: suppTotal, partial: partial,
+                        cause: node(cause, st, seen, budget, depth + 1, frameBudget), suppressed: supp])
+            return out
+        }
+
+        // One failed test (or suite) -> one record. The whole body runs under ckLock. A failure that would take the JSON over the total budget is
+        // not recorded and counts as dropped; later failures are not captured either.
+        def record = { desc, result, String kind ->
+            synchronized (ckLock) {
+                if (budgetExhausted[0] || records.size() >= MAX_RECORDS) { droppedRecords[0]++; return }
+                List fails = []
+                for (def f : result.failures) {
+                    def d = f.details
+                    Throwable raw = f.rawFailure
+                    // dtype/dmsg: Gradle's own summary of the failure. ts: guarded toString() of the top exception.
+                    Map one = [dtype: guarded { d.className }]
+                    String dm = guarded { d.message }                    // read ONCE: dmsg and xm come from the same value
+                    putText(one, 'dmsg', dm)
+                    String dt = one.dtype
+                    putText(one, 'xm', dt == null ? null : (dm == null ? dt : dt + ': ' + dm))
+                    putText(one, 'ts', raw == null ? null : guarded { raw.toString() })
+                    int[] fb = [Math.min(MAX_FAILURE_FRAMES, taskFrames[0])]
+                    int fbStart = fb[0]
+                    one.top = node(raw, null, java.util.Collections.newSetFromMap(new java.util.IdentityHashMap()), [MAX_NODES] as int[], 0, fb)
+                    taskFrames[0] -= (fbStart - fb[0])
+                    if (one.top == null) { droppedRecords[0]++; continue }
+                    fails << one
+                }
+                if (fails) {
+                    Map rec = [kind: kind, 'class': desc.className, test: desc.name, failures: fails]
+                    // the document as it would be serialised: envelope (complete false is the longer form) + records + commas + this record
+                    long envelope = jsonBytes([v: 2, task: testTask.path, complete: false, records: []])
+                    long projected = envelope + TASK_STOP_RESERVE + usedBytes[0] + (records.isEmpty() ? 0L : 1L) + jsonBytes(rec)
+                    if (projected > TOTAL_BUDGET_BYTES) { budgetExhausted[0] = true; droppedRecords[0]++; return }
+                    usedBytes[0] += (records.isEmpty() ? 0L : 1L) + jsonBytes(rec)
+                    records << rec
+                }
+            }
+        }
+
+        // Temp file in the same folder (a planted fixed name cannot be written through), then the rename: a reader sees none or all of it.
+        // The XML files are group-readable, so the JSON gets rw-r--r-- (createTempFile makes it owner-only, and the runner's owner must read it).
+        def writeDoc = { Map doc ->
+            File dir = testTask.reports.junitXml.outputLocation.get().asFile
+            dir.mkdirs()
+            java.nio.file.Path tmp = java.nio.file.Files.createTempFile(dir.toPath(), '.ck-failures-', '.tmp')
+            try {
+                java.nio.file.Files.write(tmp, groovy.json.JsonOutput.toJson(doc).getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                try { java.nio.file.Files.setPosixFilePermissions(tmp, java.nio.file.attribute.PosixFilePermissions.fromString('rw-r--r--')) } catch (Throwable e) { }
+                java.nio.file.Files.move(tmp, new File(dir, 'ck-failures.json').toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            } finally { java.nio.file.Files.deleteIfExists(tmp) }
+        }
+        def logNotWritten = { Throwable e ->
+            try { testTask.logger.info('ck-structured-failures: not written ({})', e.class.name) } catch (Throwable e2) { }   // the reader then uses the text path
+        }
+
+        // E3: the stop reason of a failed Test task. Walks getCause() only (at most 10 steps, identity-set cycle guard, every getter guarded) and
+        // OPEN: the spec says the class and at most 10 superclasses are matched by name, INTERFACE.md says "no subtype": the spec is followed (behaviour), so a subclass of a named class matches.
+        // matches CLASS-NAME STRINGS (the class and at most 10 superclasses), never instanceof. Order: timeout, process_exit, verification (null:
+        // the key is left out), other.
+        def classifyStop = { Throwable failure ->
+            List chain = [], names = [], msgs = []
+            Set seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap())
+            Throwable cur = failure
+            for (int i = 0; i <= 10 && cur != null; i++) {
+                if (!seen.add(cur)) break
+                final Throwable at = cur
+                Set cn = new HashSet()
+                Class c = guarded { at.getClass() }
+                for (int k = 0; k <= 10 && c != null; k++) { cn << c.getName(); c = guarded { c.getSuperclass() } }
+                // a getter that THROWS ends the walk at this link (the link itself is kept, no later link is classified); a null return is no throw
+                boolean threw = false
+                Object mo = null
+                try { mo = at.getMessage() } catch (Throwable e) { threw = true }
+                String m = null
+                try { m = mo == null ? null : String.valueOf(mo) } catch (Throwable e) { threw = true }
+                names << cn; msgs << m
+                if (threw) break
+                try { cur = at.getCause() } catch (Throwable e) { cur = null; threw = true }
+            }
+            for (int i = 0; i < names.size(); i++)
+                if (names[i].contains('org.gradle.api.GradleException') && msgs[i] != null && msgs[i].startsWith('Timeout has been exceeded')) return 'timeout'
+            for (int i = 0; i < names.size(); i++)
+                if (names[i].contains('org.gradle.api.internal.tasks.testing.TestWorkerFailureException') ||
+                    (names[i].contains('org.gradle.process.ProcessExecutionException') && msgs[i] != null && msgs[i].contains('non-zero exit value'))) return 'process_exit'
+            for (int i = 0; i < names.size(); i++)
+                if (names[i].contains('org.gradle.api.internal.exceptions.MarkedVerificationException') || (msgs[i] != null && msgs[i].startsWith('There were failing tests'))) return null
+            return 'other'
+        }
+
+        try {
+            testTask.addTestListener(new org.gradle.api.tasks.testing.TestListener() {
+                void beforeSuite(org.gradle.api.tasks.testing.TestDescriptor d) { }
+                void beforeTest(org.gradle.api.tasks.testing.TestDescriptor d) { }
+                void afterTest(org.gradle.api.tasks.testing.TestDescriptor d, org.gradle.api.tasks.testing.TestResult r) {
+                    try {
+                        if (r.resultType == org.gradle.api.tasks.testing.TestResult.ResultType.FAILURE) record(d, r, 'test')
+                    } catch (Throwable e) { noteDropped() }          // a lost record: dropped, complete false; the build goes on
+                }
+                void afterSuite(org.gradle.api.tasks.testing.TestDescriptor d, org.gradle.api.tasks.testing.TestResult r) {
+                    boolean root
+                    try { root = (d.parent == null) } catch (Throwable e) { noteDropped(); return }
+                    if (!root) {
+                        try { if (r.resultType == org.gradle.api.tasks.testing.TestResult.ResultType.FAILURE && r.failures) record(d, r, 'suite') } catch (Throwable e) { noteDropped() }
+                        return
+                    }
+                    // The root suite ends the task: write once. Never fail the build.
+                    try {
+                        Map doc
+                        synchronized (ckLock) {
+                            List snapshot = new java.util.ArrayList(records)
+                            int dropped = droppedRecords[0]
+                            doc = [v: 2, task: testTask.path, complete: dropped == 0]
+                            if (snapshot.isEmpty() && dropped == 0 && r.resultType == org.gradle.api.tasks.testing.TestResult.ResultType.FAILURE) doc.no_records_for_failed_task = true
+                            doc.records = snapshot
+                        }
+                        writeDoc(doc)
+                        docHolder.set(doc)         // OPEN: held only after the first write succeeded (spec: "if afterSuite never fired, afterTask writes nothing"; a failed first write is not retried by the hook)
+                    } catch (Throwable e) { noteDropped(); logNotWritten(e) }
+                }
+            })
+        } catch (Throwable e) { }
+
+        // task_stop: the root afterSuite fires BEFORE the task graph reports the task failure, so the value is added by a second write, built from
+        // the document in memory. If afterSuite never fired or its write failed there is nothing to add to. Any error leaves the first file standing.
+        try {
+            gradle.taskGraph.afterTask { task, state ->
+                try {
+                    if (!task.is(testTask)) return
+                    Map doc = docHolder.get()
+                    if (doc == null) return
+                    Throwable failure = state.failure
+                    if (failure == null) return
+                    String stop = classifyStop(failure)
+                    if (stop == null) return
+                    Map second
+                    synchronized (ckLock) { second = new LinkedHashMap(doc) }
+                    second.task_stop = stop
+                    writeDoc(second)
+                    docHolder.set(second)
+                } catch (Throwable e) { logNotWritten(e) }
+            }
+        } catch (Throwable e) { }
+    }
+}
