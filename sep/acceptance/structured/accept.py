@@ -127,7 +127,7 @@ STUBS = {
     "sb_ws": "def read_regular(p):\n    return open(p, 'rb').read()\ndef git(*a):\n    return b''\nGIT_DIR=''\n",
     "role_hook": "def check_path(rule, p, w):\n    return (True, '')\n",
     "redact": "IDENT=None\nMAX_REDACTIONS=99\ndef redact_type_and_message(t, a, b, c):\n    return t, False\ndef leak_hit(o, w):\n    return False\n",
-    "handoff": "",
+    "handoff": "MAX_FAILURES = 8388608\nFAILURES_NAME = 'ck-failures.json'\n",   # the merged renderer reads these two at import (spec R2: one 8 MiB constant)
 }
 
 

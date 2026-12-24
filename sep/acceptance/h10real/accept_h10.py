@@ -76,7 +76,7 @@ STUBS = {
     "sb_ws": "def read_regular(p):\n    return open(p, 'rb').read()\ndef git(*a):\n    return b''\nGIT_DIR=''\n",
     "role_hook": "def check_path(rule, p, w):\n    return (True, '')\n",
     "redact": "IDENT=None\nMAX_REDACTIONS=99\ndef redact_type_and_message(t, a, b, c):\n    return t, False\ndef leak_hit(o, w):\n    return False\n",
-    "handoff": "",
+    "handoff": "MAX_FAILURES = 8388608\nFAILURES_NAME = 'ck-failures.json'\n",   # the merged renderer reads these two at import (spec R2: one 8 MiB constant)
 }
 # frame shape and cause shape, written from AMENDMENTS_R3 (clarification of departure 3, departures 1 and 2), not copied from the renderer
 FRAME_SHAPE = re.compile(r"at .+\((?:[^()]*:\d+|[^()]*\.(?:kt|java)|Native Method|Unknown Source|<generated>)\)")
