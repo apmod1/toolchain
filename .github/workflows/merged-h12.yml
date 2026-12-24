@@ -1,0 +1,238 @@
+name: Merged-tree H12
+
+# One-off check for H12 (structured failure capture) on the throw-away branch `ci/structured-h12`, never merged, no pull request.
+# It answers, with a real Gradle 9.3.1 run of real failing JUnit 4 tests: does the listener fire, which message does the XML carry,
+# do class-level failures arrive, which path (structured or text) does the real renderer take for each failure, is the forged
+# nested-cause case closed. See sep/acceptance/structured/README.md. NO secret and no other repository is used: the suites that need the
+# CipherKey1 checkout (test_frames.py) are not run here. This copy runs on the MERGED tree (the ported code on main).
+on:
+  push:
+    branches: [ "ci/merged-h12" ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  structured:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Check out the code as it was before H10 (test_h10_deep compares with it, never mutated)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: 89e7887cc658b6200eb5e3fd821a16284d00a3d219dade0b6413c0cb8cf70338
+          persist-credentials: false
+          path: pre-h10
+
+      - name: Move it out of the workspace
+        run: mv "$GITHUB_WORKSPACE/pre-h10" "$RUNNER_TEMP/pre-h10"
+
+      # Values from the GitHub context are never put into a command line: every path below comes from the runner's own variables.
+      - name: Check that the listener, the renderer, TOOLCHAIN.md and the project exist, and print their sha256 (nothing is pinned)
+        run: |
+          set -euo pipefail
+          git log --oneline -1
+          for f in sep/ckrunner/ck-structured-failures.init.gradle sep/runner/ck_run.py TOOLCHAIN.md \
+                   sep/acceptance/structured/accept.py sep/acceptance/structured/project/build.gradle sep/acceptance/structured/project/settings.gradle; do
+            test -f "$f" || { echo "missing: $f"; exit 1; }
+            sha256sum "$f"
+          done
+          mkdir -p "$RUNNER_TEMP/out"
+          { echo "## Inputs"; echo; echo '```'; sha256sum sep/ckrunner/ck-structured-failures.init.gradle sep/runner/ck_run.py sep/acceptance/structured/accept.py; echo '```'; } >> "$RUNNER_TEMP/out/inputs.md"
+          python3 --version
+
+      - name: Download Gradle 9.3.1 and verify its sha256 against TOOLCHAIN.md
+        run: |
+          set -euo pipefail
+          gradle="$(bash sep/acceptance/structured/setup_gradle.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/gradle-dist" | tail -n 1)"
+          echo "$gradle"
+          echo "GRADLE_BIN=$gradle" >> "$GITHUB_ENV"
+
+      # A failing test run is the expected outcome and is not judged here; the step fails only when no XML or no JSON was produced.
+      # continue-on-error keeps the later steps (the comparison run, accept, the artifact) running; the last step fails the job.
+      - name: Run the project WITH the listener (failing tests are expected; no XML or no JSON fails the step)
+        id: run_init
+        continue-on-error: true
+        timeout-minutes: 30
+        run: bash sep/acceptance/structured/run_project.sh init "$GITHUB_WORKSPACE" "$GRADLE_BIN" "$RUNNER_TEMP/out" "$RUNNER_TEMP/work"
+
+      - name: Run the same project WITHOUT the init script (for comparison)
+        id: run_plain
+        continue-on-error: true
+        timeout-minutes: 30
+        run: bash sep/acceptance/structured/run_project.sh plain "$GITHUB_WORKSPACE" "$GRADLE_BIN" "$RUNNER_TEMP/out" "$RUNNER_TEMP/work"
+
+      # Idea 2 and 4 (bounded experiment, never judges the job): testCycle alone, with a 30 s DEFAULT timeout from the init script and thread
+      # dumps of the test worker. It shows where the cause-cycle test spins and whether the default timeout stops it in about half a minute.
+      - name: "Cause-cycle probe (30 s default timeout from the init script, jstack of the test worker; informational)"
+        id: cycle_probe
+        continue-on-error: true
+        timeout-minutes: 6
+        run: bash sep/acceptance/structured/cycle_probe.sh "$GITHUB_WORKSPACE" "$GRADLE_BIN" "$RUNNER_TEMP/out" "$RUNNER_TEMP/work" 30
+
+      # Exit 1 means a real check failed; the next steps still run so that every result reaches the artifact.
+      - name: Accept (the real renderer, with the JSON and without it)
+        id: accept
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          rc=0
+          python3 -I sep/acceptance/structured/accept.py \
+            --project sep/acceptance/structured/project \
+            --renderer sep/runner/ck_run.py \
+            --listener sep/ckrunner/ck-structured-failures.init.gradle \
+            --expect-listener \
+            --plain "$RUNNER_TEMP/out/results-plain" \
+            --out "$RUNNER_TEMP/out/accept" \
+            "$RUNNER_TEMP/out/results-init" > "$RUNNER_TEMP/out/accept.stdout.txt" 2> "$RUNNER_TEMP/out/accept.stderr.txt" || rc=$?
+          echo "accept.py exit code $rc"
+          head -c 3000 "$RUNNER_TEMP/out/accept.stderr.txt" || true
+          exit $rc
+
+      - name: "Python suites that cover the change (no secret, so test_frames.py is skipped)"
+        id: suites
+        continue-on-error: true
+        timeout-minutes: 90
+        run: bash sep/acceptance/structured/run_suites.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/out" "$RUNNER_TEMP/pre-h10/sep"
+
+      - name: Write the step summary
+        if: always()
+        run: |
+          set -uo pipefail
+          out="$RUNNER_TEMP/out"
+          {
+            echo "# Structured failures H12"
+            echo
+            echo "Workflow has never been run before this report; every expectation in it is a guess until you have read it."
+            echo
+            for f in "$out/inputs.md" "$out/gradle-init.rc" "$out/gradle-plain.rc"; do
+              if [ -f "$f" ]; then case "$f" in *.rc) echo "- $(basename "$f"): $(cat "$f")" ;; *) cat "$f" ;; esac; fi
+            done
+            echo
+            echo "## Cause-cycle probe (informational)"
+            echo
+            if [ -f "$out/cycle-probe/summary.txt" ]; then echo '```'; head -c 6000 "$out/cycle-probe/summary.txt"; echo '```'; else echo "not run"; fi
+            echo
+            echo "## Python suites"
+            echo
+            if [ -f "$out/suites/summary.md" ]; then cat "$out/suites/summary.md"; else echo "not run"; fi
+            echo
+            if [ -f "$out/accept/accept.md" ]; then
+              # the step summary is limited to 1 MiB: the full text is in the artifact
+              head -c 700000 "$out/accept/accept.md"
+            else
+              echo "accept.py wrote no summary"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload everything
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: merged-structured-h12
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 14
+          overwrite: true
+
+      - name: Fail the job if a check failed
+        if: always()
+        env:
+          RUN_INIT_OUTCOME: ${{ steps.run_init.outcome }}
+          RUN_PLAIN_OUTCOME: ${{ steps.run_plain.outcome }}
+          ACCEPT_OUTCOME: ${{ steps.accept.outcome }}
+          SUITES_OUTCOME: ${{ steps.suites.outcome }}
+        run: |
+          echo "run with listener: $RUN_INIT_OUTCOME, run without: $RUN_PLAIN_OUTCOME, accept: $ACCEPT_OUTCOME, suites: $SUITES_OUTCOME"
+          for o in "$RUN_INIT_OUTCOME" "$RUN_PLAIN_OUTCOME" "$ACCEPT_OUTCOME" "$SUITES_OUTCOME"; do
+            if [ "$o" != success ]; then exit 1; fi
+          done
+
+  # H-2 (owner, 2026-12-20: "Run it on CI and read the result before the expectation changes"): the H10 real-Gradle acceptance
+  # (sep/acceptance/h10real/accept_h10.py, copied from ci/mutation-h10c at 0ecffad, unchanged; run_project.sh got an optional CK_INIT_SCRIPT) on the SAME
+  # synthetic project, twice: WITHOUT the listener (the control: it must equal the result of ci/mutation-h10c) and WITH the listener (the record path).
+  # The renderer is the one of the merged tree (sep/runner/ck_run.py). No secret. Failing tests are expected. The job fails when a
+  # check of either run fails, but every result is uploaded either way. Never merge; no pull request.
+  h10real:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Download and verify Gradle 9.3.1
+        run: |
+          set -euo pipefail
+          gradle="$(bash sep/acceptance/h10real/setup_gradle.sh "$RUNNER_TEMP/gradle-dist")"
+          echo "GRADLE_BIN=$gradle" >> "$GITHUB_ENV"
+          { echo "## Inputs"; echo; echo '```'; sha256sum sep/ckrunner/ck-structured-failures.init.gradle sep/runner/ck_run.py sep/acceptance/h10real/accept_h10.py sep/acceptance/h10real/run_project.sh; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run the project WITHOUT the listener (control; failing tests are expected)
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          bash sep/acceptance/h10real/run_project.sh "$GRADLE_BIN" "$RUNNER_TEMP/h10real-plain" "$RUNNER_TEMP/work-plain"
+
+      - name: Run the project WITH the listener (failing tests are expected)
+        timeout-minutes: 25
+        env:
+          CK_INIT_SCRIPT: ${{ github.workspace }}/sep/ckrunner/ck-structured-failures.init.gradle
+        run: |
+          set -euo pipefail
+          bash sep/acceptance/h10real/run_project.sh "$GRADLE_BIN" "$RUNNER_TEMP/h10real-init" "$RUNNER_TEMP/work-init"
+          ls "$RUNNER_TEMP/h10real-init/results" | sed 's/^/  /'
+          test -f "$RUNNER_TEMP/h10real-init/results/ck-failures.json" || { echo "no ck-failures.json: the listener did not write its file"; exit 1; }
+
+      - name: Run the H10 acceptance on both (the renderer of the merged tree)
+        id: accept
+        timeout-minutes: 15
+        run: |
+          set -uo pipefail
+          sha256sum sep/runner/ck_run.py sep/acceptance/h10real/accept_h10.py
+          rc_all=0
+          for v in plain init; do
+            out="$RUNNER_TEMP/h10real-$v"
+            rc=0
+            # sheet 3 (Q9, E3, E4): only the init run is DECLARED a listener run; the plain run stays the control (no flag)
+            decl=(); [ "$v" = init ] && decl=(--expect-listener)
+            python3 -I sep/acceptance/h10real/accept_h10.py --project sep/acceptance/h10real/project --renderer sep/runner/ck_run.py \
+              ${decl[@]+"${decl[@]}"} --out "$out/accept" "$out/results" > "$out/accept.stdout" 2>&1 || rc=$?
+            echo "accept_h10.py ($v) exit code: $rc" | tee "$out/accept.rc"
+            { echo "## accept_h10.py, run $v ($( [ "$v" = init ] && echo 'WITH the listener' || echo 'WITHOUT the listener, control' )), exit code $rc"; echo
+              if [ -f "$out/accept/accept_h10.md" ]; then head -c 400000 "$out/accept/accept_h10.md"; else echo '```'; head -c 20000 "$out/accept.stdout"; echo '```'; fi
+            } >> "$GITHUB_STEP_SUMMARY"
+            grep -E '^\| [A-Z]' "$out/accept.stdout" | head -n 40 || true
+            if [ "$rc" -ne 0 ]; then rc_all=1; fi
+          done
+          exit "$rc_all"
+
+      - name: Upload real XML, JSON, logs and summaries of both runs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: merged-h10real-h12
+          path: |
+            ${{ runner.temp }}/h10real-plain/
+            ${{ runner.temp }}/h10real-init/
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 14
+          overwrite: true
