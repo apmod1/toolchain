@@ -102,6 +102,8 @@ if H:
     m = TMP + "/j12"; os.makedirs(m + "/out")
     got, bad = H.copy_results(m, REL, m + "/dst")
     case("ck-failures.json: a missing results folder is still no failure", (got, bad) == (0, []), (got, bad))
+    # H12 spec R2 / Q6b (owner approved 2026-12-25, one more pin of R24_PINS.md): the copy limit of ck-failures.json is the SAME 8 MiB as the renderer's limit
+    case("ck-failures.json: the default copy limit is 8 MiB = 8,388,608 bytes (the renderer's limit is the same number, spec R2)", H.MAX_FAILURES == 8 * 1024 * 1024 == 8388608, H.MAX_FAILURES)
 
     # N11: if the modification time cannot be set the copy is removed and the name is listed as rejected
     m = tree("j13"); d = m + "/" + REL; w(d + "/TEST-a.xml", "<ok/>"); w(d + "/" + JN, "{}")
