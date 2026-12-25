@@ -76,6 +76,10 @@ RAW = json.load(open(os.path.join(HERE, "MUTANTS.json"), encoding="utf-8"))
 IDS = [m["id"] for m in RAW]
 assert len(set(IDS)) == len(IDS), "duplicate mutant ids"
 BY_ID = dict((m["id"], m) for m in RAW)
+ONLY = [x for x in os.environ.get("CK_ONLY_IDS", "").replace(",", " ").split() if x]   # a SUBSET re-run (survivors after a test was added): the summary says so and the bar is not judged
+if ONLY:
+    assert set(ONLY) <= set(IDS), "unknown id in CK_ONLY_IDS"
+    IDS = [i for i in IDS if i in ONLY]
 FILES = sorted({e["file"] for m in RAW for e in m["edits"]})
 PATHS = dict((f, os.path.join(ROOT, f)) for f in FILES if f in ALLOWED)
 
@@ -332,7 +336,7 @@ def mode_shard(i, n, dry):
 def judge(mid, recs):
     kinds = [kind_of(r) for r in recs]
     row = {"id": mid, "area": BY_ID[mid]["area"], "description": BY_ID[mid]["description"], "expected_effect": BY_ID[mid]["expected_effect"],
-           "runs": len(recs), "kinds": kinds, "verdict": "", "failing": [], "real_failing": [], "gross": False}
+           "level": BY_ID[mid].get("level", ""), "runs": len(recs), "kinds": kinds, "verdict": "", "failing": [], "real_failing": [], "gross": False}
     if not recs: row["verdict"] = "missing"; return row
     if len(set(kinds)) > 1: row["verdict"] = "unclear"; return row          # two runs that disagree
     row["verdict"] = kinds[0]
@@ -399,7 +403,13 @@ def mode_summarize(d, outdir, cls_path):
     oth = [r for r in rows if r["area"] not in AREAS]
     oth_ne = [r for r in oth if not r["equivalent"]]
     oth_share = (sum(1 for r in oth_ne if r["verdict"] == "killed") / len(oth_ne)) if oth_ne else 1.0
-    summary = {"baseline_passed": baseline_ok, "per_area": per, "bar": verdict, "critical_bar_met": crit_ok, "elsewhere_share": round(oth_share, 3),
+    lv = {}
+    for r in rows:
+        a = lv.setdefault(r["level"] or "?", {"mutants": 0, "killed": 0, "not_killed": []})
+        a["mutants"] += 1
+        if r["verdict"] == "killed": a["killed"] += 1
+        else: a["not_killed"].append(r["id"])
+    summary = {"subset_run": bool(ONLY), "per_level": lv, "baseline_passed": baseline_ok, "per_area": per, "bar": verdict, "critical_bar_met": crit_ok, "elsewhere_share": round(oth_share, 3),
                "elsewhere_bar_met": oth_share >= 0.9, "classification_given": bool(cls), "rows": rows}
     write(os.path.join(outdir, "summary.json"), json.dumps(summary, indent=1))
     md = ["# H12 mutation results", "",
@@ -413,20 +423,23 @@ def mode_summarize(d, outdir, cls_path):
             md.append("| %s | %s | %d | %d | %d | %d | %d | %d | %d | %.3f | %.2f %s |" % (area, "yes" if area in AREAS else "no", a["total"], a["killed"], a["string_only"], a["survived"],
                       a["unclear"], a["missing"], a["equivalent"], v["share"], v["bar"] if area in AREAS else 0.9, "MET" if (v["met"] if area in AREAS else a_ok(a, v)) else "NOT MET"))
     if missing_areas: md += ["", "**Critical areas with NO mutant (the bar cannot be met): %s**" % ", ".join(missing_areas)]
+    if ONLY: md += ["", "**SUBSET RUN (CK_ONLY_IDS, %d mutants): the bar is NOT judged by this summary.**" % len(IDS)]
+    md += ["", "## By the level at which the designer says the difference first shows (kill map)", "", "| level | mutants | killed | not killed |", "|---|---|---|---|"]
+    for k in sorted(lv): md.append("| %s | %d | %d | %s |" % (k, lv[k]["mutants"], lv[k]["killed"], " ".join(lv[k]["not_killed"]) or "-"))
     md += ["", "Critical areas: every non-equivalent mutant killed: **%s**. Elsewhere (all non-critical together): killed share %.3f, bar 0.90: **%s**." % (
         "MET" if crit_ok else "NOT MET", oth_share, "MET" if summary["elsewhere_bar_met"] else "NOT MET"), "",
-        "## Mutants that are not killed (the designer classifies these, never the coordinator)", "", "| id | area | verdict | description | expected effect | designer's equivalence argument | owner spot-check |", "|---|---|---|---|---|---|---|"]
+        "## Mutants that are not killed (the designer classifies these, never the coordinator)", "", "| id | area | level | verdict | description | expected effect | designer's equivalence argument | owner spot-check |", "|---|---|---|---|---|---|---|---|"]
     for r in rows:
         if r["verdict"] != "killed":
             c = r["classification"] or {}
-            md.append("| %s | %s | %s | %s | %s | %s | %s |" % (r["id"], r["area"], r["verdict"], r["description"].replace("|", "/"), r["expected_effect"].replace("|", "/"),
+            md.append("| %s | %s | %s | %s | %s | %s | %s | %s |" % (r["id"], r["area"], r["level"], r["verdict"], r["description"].replace("|", "/"), r["expected_effect"].replace("|", "/"),
                       str(c.get("argument", "-")).replace("|", "/")[:300], "yes" if c.get("owner_checked") else "NOT YET" if r["equivalent"] else "-"))
     odd = [r["id"] for r in rows if r["verdict"] == "killed" and r["equivalent"]]
     if odd: md += ["", "**Killed mutants that the designer called equivalent (check the argument): %s**" % " ".join(odd)]
-    md += ["", "## Kills (all)", "", "| id | area | gross | first failing real cases |", "|---|---|---|---|"]
+    md += ["", "## Kills (all)", "", "| id | area | level | gross | failing real cases (up to 5) |", "|---|---|---|---|---|"]
     for r in rows:
         if r["verdict"] == "killed":
-            md.append("| %s | %s | %s | %s |" % (r["id"], r["area"], "yes" if r["gross"] else "", "; ".join(r["real_failing"][:2]).replace("|", "/")))
+            md.append("| %s | %s | %s | %s | %s |" % (r["id"], r["area"], r["level"], "yes" if r["gross"] else "", "; ".join(r["real_failing"][:5]).replace("|", "/")))
     write(os.path.join(outdir, "summary.md"), "\n".join(md) + "\n")
     print(json.dumps({"baseline_passed": baseline_ok, "critical_bar_met": crit_ok, "elsewhere_bar_met": summary["elsewhere_bar_met"],
                       "per_area": dict((k, v["killed"]) for k, v in per.items())}))
