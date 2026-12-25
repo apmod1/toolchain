@@ -1,0 +1,309 @@
+name: Mutation H12
+
+# H12 mutation run (owner rules OD7, sep/docs/h12/H12_SPEC.md section 8) on the throw-away branch `ci/mutation-h12`, never merged, no pull request.
+# `verify` checks the frozen files and that every mutant anchor matches exactly once (any problem aborts the whole run, OD7.6). `baseline` runs EVERY
+# suite on the unmutated tree twice and must be green (OD7.5: a kill counts only when the baseline of the SAME run passed). 16 shards then apply the
+# mutants of sep/acceptance/mutation/MUTANTS.json (designed by a separate boxed agent that saw no tests) one at a time with h12_ci.py and upload their raw
+# results. Verdicts are made afterwards with `h12_ci.py summarize` on the downloaded artifacts (no download-artifact step). No secret, no CipherKey1
+# checkout (test_frames.py is not run), no third-party action beyond checkout and upload-artifact. Real Gradle's jars are only the Groovy runtime of the
+# listener harness (GROOVY_JARS).
+# DECISION TREE (automatic part, owner 2026-12-25): baseline gate (T0) -> wave 1: every mutant (T3 to T5 verdicts) -> `triage`: reads the results, lists the mutants
+# that are MISSING or UNCLEAR (T1/T2), splits the survivors by level and projects the bar (T6: A as written; the runner's own blanket B and C columns are information only; the owner's B, per mutant, needs the designer's classification: `h12_ci.py triage --classification FILE`; C was REJECTED by the owner 2026-12-25) -> wave 2: ONLY that set, once,
+# FOR INFORMATION (CK_ONLY_IDS, CK_RUN_NO=2): an unclear verdict is a red flag, counts as survived and is NEVER changed by a retry; a mutant with no record at all
+# takes its retry as its result -> `final`: the same triage on everything. Nothing here fails the whole run because a mutant is unclear. The designer's equivalence arguments, the owner's spot-check of them and any new check are NOT automatic.
+# NEVER use "Re-run jobs" in the Actions UI: a second attempt mixes run_attempt stamps and the triage then declares the run invalid (start a new push or dispatch).
+on:
+  push:
+    branches: [ "ci/mutation-h12" ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      # The run must test exactly what was reviewed. FROZEN.txt lists the sha256 of the mutant list, the driver and the workflow, and the git object ids
+      # (blob or tree) of the production files and of sep/. Any difference (or a FILL_ME_IN left in the file) stops the run before any suite.
+      - name: Verify the frozen files
+        run: |
+          set -euo pipefail
+          git log --oneline -1
+          f=sep/acceptance/mutation/FROZEN.txt
+          n=0
+          while read -r a b c; do
+            case "$a" in ""|"#"*) continue ;; esac
+            n=$((n+1))
+            if [ "$a" = "blob" ]; then
+              got="$(git rev-parse "HEAD:$b")"
+              echo "blob $b $got"
+              test "$got" = "$c"
+            else
+              echo "$a  $b" | sha256sum -c -
+            fi
+          done < "$f"
+          echo "verified $n entries"
+          test "$n" -ge 6
+          ! grep -q FILL_ME_IN "$f"
+      - name: Download and verify Gradle 9.3.1 (only its jars are used, to try every Groovy mutant)
+        run: |
+          set -euo pipefail
+          gradle="$(bash sep/acceptance/structured/setup_gradle.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/gradle-dist" | tail -n 1)"
+          echo "GROOVY_JARS=$(dirname "$(dirname "$gradle")")/lib" >> "$GITHUB_ENV"
+      - name: Select Java
+        run: |
+          set -euo pipefail
+          . sep/acceptance/structured/select_java.sh
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+      - name: Check that every mutant anchor matches exactly once and every mutated file compiles or parses
+        run: python3 -I sep/acceptance/mutation/h12_ci.py check
+
+  baseline:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check out the code as it was before H10 (compared by two suites, never mutated)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: 89e7887cc658b6200eb5e3fd821a16284d00a3d219dade0b6413c0cb8cf70338
+          persist-credentials: false
+          path: pre-h10
+      - name: Move it out of the workspace and put the checkout where the suites expect it
+        run: |
+          set -euo pipefail
+          mv "$GITHUB_WORKSPACE/pre-h10" "$RUNNER_TEMP/pre-h10"
+          test ! -e "$HOME/toolchain"
+          ln -sfn "$GITHUB_WORKSPACE" "$HOME/toolchain"
+      - name: Download and verify Gradle 9.3.1 (only its jars are used)
+        run: |
+          set -euo pipefail
+          gradle="$(bash sep/acceptance/structured/setup_gradle.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/gradle-dist" | tail -n 1)"
+          echo "GROOVY_JARS=$(dirname "$(dirname "$gradle")")/lib" >> "$GITHUB_ENV"
+      - name: Select Java
+        run: |
+          set -euo pipefail
+          . sep/acceptance/structured/select_java.sh
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+      - name: Baseline run 1 (every suite on the unmutated tree; must be green)
+        timeout-minutes: 50
+        env:
+          CK_PRE_H10: ${{ runner.temp }}/pre-h10/sep
+          CK_RESULTS: ${{ github.workspace }}/mutant-results/baseline-1
+        run: python3 -I sep/acceptance/mutation/h12_ci.py baseline
+      - name: Baseline run 2 (must be green again)
+        timeout-minutes: 50
+        env:
+          CK_PRE_H10: ${{ runner.temp }}/pre-h10/sep
+          CK_RESULTS: ${{ github.workspace }}/mutant-results/baseline-2
+        run: python3 -I sep/acceptance/mutation/h12_ci.py baseline
+      - name: The tree must still be clean (a suite that writes into the checkout would stop every shard)
+        run: |
+          set -euo pipefail
+          st="$(git status --short | grep -v '__pycache__' | grep -v 'mutant-results' || true)"
+          test -z "$st" || { echo "$st"; exit 1; }
+      - name: Upload baseline results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-baseline
+          path: mutant-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+  shard:
+    needs: baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check out the code as it was before H10 (compared by two suites, never mutated)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: 89e7887cc658b6200eb5e3fd821a16284d00a3d219dade0b6413c0cb8cf70338
+          persist-credentials: false
+          path: pre-h10
+      - name: Move it out of the workspace and put the checkout where the suites expect it
+        run: |
+          set -euo pipefail
+          mv "$GITHUB_WORKSPACE/pre-h10" "$RUNNER_TEMP/pre-h10"
+          test ! -e "$HOME/toolchain"
+          ln -sfn "$GITHUB_WORKSPACE" "$HOME/toolchain"
+      - name: Download and verify Gradle 9.3.1 (only its jars are used)
+        run: |
+          set -euo pipefail
+          gradle="$(bash sep/acceptance/structured/setup_gradle.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/gradle-dist" | tail -n 1)"
+          echo "GROOVY_JARS=$(dirname "$(dirname "$gradle")")/lib" >> "$GITHUB_ENV"
+      - name: Select Java
+        run: |
+          set -euo pipefail
+          . sep/acceptance/structured/select_java.sh
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+      - name: Run shard ${{ matrix.shard }} of 16
+        timeout-minutes: 330
+        env:
+          CK_PRE_H10: ${{ runner.temp }}/pre-h10/sep
+          CK_RESULTS: ${{ github.workspace }}/mutant-results/shard-${{ matrix.shard }}
+        run: python3 -I sep/acceptance/mutation/h12_ci.py shard ${{ matrix.shard }} 16
+      - name: Upload shard results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-shard-${{ matrix.shard }}
+          path: mutant-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+  triage:
+    needs: [baseline, shard]
+    if: ${{ !cancelled() && needs.baseline.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      retry_ids: ${{ steps.tri.outputs.retry_ids }}
+      retry_count: ${{ steps.tri.outputs.retry_count }}
+      baseline_ok: ${{ steps.tri.outputs.baseline_ok }}
+      wave2_n: ${{ steps.tri.outputs.wave2_n }}
+      wave2_matrix: ${{ steps.tri.outputs.wave2_matrix }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Fetch the artifacts of this run
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash sep/acceptance/mutation/fetch_artifacts.sh "$RUNNER_TEMP/results"
+      - name: Decision tree, automatic part (T0 to T6)
+        id: tri
+        run: |
+          set -euo pipefail
+          python3 -I sep/acceptance/mutation/h12_ci.py triage "$RUNNER_TEMP/results" --out "$RUNNER_TEMP/triage"
+          head -c 900000 "$RUNNER_TEMP/triage/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the triage
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-triage
+          path: ${{ runner.temp }}/triage/
+          if-no-files-found: warn
+          retention-days: 14
+
+  wave2:
+    needs: triage
+    if: ${{ !cancelled() && needs.triage.result == 'success' && needs.triage.outputs.baseline_ok == 'true' && needs.triage.outputs.retry_count != '' && needs.triage.outputs.retry_count != '0' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.triage.outputs.wave2_matrix) }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check out the code as it was before H10 (compared by two suites, never mutated)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: 89e7887cc658b6200eb5e3fd821a16284d00a3d219dade0b6413c0cb8cf70338
+          persist-credentials: false
+          path: pre-h10
+      - name: Move it out of the workspace and put the checkout where the suites expect it
+        run: |
+          set -euo pipefail
+          mv "$GITHUB_WORKSPACE/pre-h10" "$RUNNER_TEMP/pre-h10"
+          test ! -e "$HOME/toolchain"
+          ln -sfn "$GITHUB_WORKSPACE" "$HOME/toolchain"
+      - name: Download and verify Gradle 9.3.1 (only its jars are used)
+        run: |
+          set -euo pipefail
+          gradle="$(bash sep/acceptance/structured/setup_gradle.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/gradle-dist" | tail -n 1)"
+          echo "GROOVY_JARS=$(dirname "$(dirname "$gradle")")/lib" >> "$GITHUB_ENV"
+      - name: Select Java
+        run: |
+          set -euo pipefail
+          . sep/acceptance/structured/select_java.sh
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+      - name: Retry wave, shard ${{ matrix.shard }} of ${{ needs.triage.outputs.wave2_n }} (only the mutants the triage listed, once)
+        timeout-minutes: 330
+        env:
+          CK_PRE_H10: ${{ runner.temp }}/pre-h10/sep
+          CK_RESULTS: ${{ github.workspace }}/mutant-results/retry-${{ matrix.shard }}
+          CK_ONLY_IDS: ${{ needs.triage.outputs.retry_ids }}
+          CK_RUN_NO: "2"
+        run: python3 -I sep/acceptance/mutation/h12_ci.py shard ${{ matrix.shard }} ${{ needs.triage.outputs.wave2_n }}
+      - name: Upload retry results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-retry-${{ matrix.shard }}
+          path: mutant-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+  final:
+    needs: [triage, wave2]
+    if: ${{ !cancelled() && needs.triage.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Fetch the artifacts of this run (wave 1 and the retry wave)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash sep/acceptance/mutation/fetch_artifacts.sh "$RUNNER_TEMP/results"
+      - name: Final decision tree over everything
+        run: |
+          set -euo pipefail
+          rc=0
+          python3 -I sep/acceptance/mutation/h12_ci.py triage "$RUNNER_TEMP/results" --out "$RUNNER_TEMP/final" --final || rc=$?
+          { echo; echo "# FINAL (wave 1 plus the retry wave)"; echo; head -c 900000 "$RUNNER_TEMP/final/summary.md"; } >> "$GITHUB_STEP_SUMMARY"
+          exit $rc          # non-zero only when T0 is not ok (a red baseline or mixed trees, runs or attempts); an unclear mutant never fails the run
+      - name: Upload the final summary
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-final
+          path: ${{ runner.temp }}/final/
+          if-no-files-found: warn
+          retention-days: 14

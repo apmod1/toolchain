@@ -1,0 +1,4277 @@
+[
+ {
+  "id": "guard_no_cycle_check",
+  "area": "cycle_depth_node_guard",
+  "description": "The seen-set cycle guard is dropped from the node condition.",
+  "expected_effect": "A failure where one exception object is both the cause and a suppressed exception is written twice in full with partial false and takes the structured path instead of the text path (failure_paths, and possibly the at:/causes:/omitted rows); a true cycle still ends in a partial node at the depth limit, so its report is unchanged.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "if (depth > MAX_DEPTH || budget[0]-- <= 0 || !seen.add(t))",
+    "new": "if (depth > MAX_DEPTH || budget[0]-- <= 0)"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "guard_depth_off_by_one",
+  "area": "cycle_depth_node_guard",
+  "description": "The depth limit comparison is > turned into >=.",
+  "expected_effect": "A node at depth 25 becomes a partial <cut> node, so that failure takes the text path.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "if (depth > MAX_DEPTH || budget[0]-- <= 0 || !seen.add(t))",
+    "new": "if (depth >= MAX_DEPTH || budget[0]-- <= 0 || !seen.add(t))"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "guard_depth_constant_large",
+  "area": "cycle_depth_node_guard",
+  "description": "The depth limit constant is 40 instead of 25.",
+  "expected_effect": "A failure with a cause chain 27 to 30 deep takes the structured path instead of the text path (failure_paths, and possibly the at:/causes:/omitted rows); a chain deeper than the reader's limit sends the whole run to the text path.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "MAX_DEPTH = 25,",
+    "new": "MAX_DEPTH = 40,"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "guard_node_budget_off_by_one",
+  "area": "cycle_depth_node_guard",
+  "description": "The node budget test is <= 0 turned into < 0.",
+  "expected_effect": "A failure with exactly 301 exception nodes takes the structured path instead of the text path (failure_paths, and possibly the at:/causes:/omitted rows).",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "if (depth > MAX_DEPTH || budget[0]-- <= 0 || !seen.add(t))",
+    "new": "if (depth > MAX_DEPTH || budget[0]-- < 0 || !seen.add(t))"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "guard_node_limit_constant",
+  "area": "cycle_depth_node_guard",
+  "description": "The node limit constant is 3000 instead of 300.",
+  "expected_effect": "A failure with more than 300 exception nodes takes the structured path instead of the text path (failure_paths, and possibly the at:/causes:/omitted rows).",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "MAX_NODES = 300,",
+    "new": "MAX_NODES = 3000,"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "guard_node_budget_reset_for_cause",
+  "area": "cycle_depth_node_guard",
+  "description": "A cause gets a fresh node budget instead of sharing the failure's budget.",
+  "expected_effect": "A failure whose cause chain takes it past 300 nodes takes the structured path instead of the text path (failure_paths, and possibly the at:/causes:/omitted rows).",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "cause: node(cause, st, seen, budget, depth + 1, frameBudget)",
+    "new": "cause: node(cause, st, seen, [MAX_NODES] as int[], depth + 1, frameBudget)"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "guard_equals_instead_of_identity",
+  "area": "cycle_depth_node_guard",
+  "description": "The cycle guard uses a HashSet (equals) instead of an identity set.",
+  "expected_effect": "A failure holding two distinct but equal exception objects gets a <cut> node and takes the text path instead of the structured path.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "one.top = node(raw, null, java.util.Collections.newSetFromMap(new java.util.IdentityHashMap()), [MAX_NODES] as int[], 0, fb)",
+    "new": "one.top = node(raw, null, new java.util.HashSet(), [MAX_NODES] as int[], 0, fb)"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "guard_suppressed_own_seen_set",
+  "area": "cycle_depth_node_guard",
+  "description": "Each suppressed exception starts a new seen set.",
+  "expected_effect": "A failure where one exception object is both the cause and a suppressed exception gets no <cut> node and takes the structured path instead of the text path (failure_paths, and possibly the at:/causes:/omitted rows); a true cycle still ends in a partial node at the depth limit.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "supp << node(s[i], st, seen, budget,",
+    "new": "supp << node(s[i], st, java.util.Collections.newSetFromMap(new java.util.IdentityHashMap()), budget,"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "guard_cause_depth_not_increased",
+  "area": "cycle_depth_node_guard",
+  "description": "The recursion into the cause does not increase the depth.",
+  "expected_effect": "A failure with a cause chain deeper than 25 takes the structured path instead of the text path (failure_paths, and possibly the at:/causes:/omitted rows) (or, past the reader's limit, the whole run goes to the text path as bad shape).",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "cause: node(cause, st, seen, budget, depth + 1, frameBudget)",
+    "new": "cause: node(cause, st, seen, budget, depth, frameBudget)"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "guard_suppressed_depth_not_increased",
+  "area": "cycle_depth_node_guard",
+  "description": "The recursion into suppressed exceptions does not increase the depth.",
+  "expected_effect": "A failure with suppressed exceptions nested deeper than 25 takes the structured path instead of the text path (failure_paths, and possibly the at:/causes:/omitted rows) (or the whole run is refused as bad shape past the reader's limit).",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "supp << node(s[i], st, seen, budget, depth + 1, frameBudget)",
+    "new": "supp << node(s[i], st, seen, budget, depth, frameBudget)"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "partial_get_message_lost",
+  "area": "partial_sites",
+  "description": "A throwing getMessage no longer marks the node partial.",
+  "expected_effect": "The node has a null message and partial false, so the failure takes the structured path.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "try { msg = t.getMessage() } catch (Throwable e) { partial = true }",
+    "new": "try { msg = t.getMessage() } catch (Throwable e) { }"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "partial_null_frame_lost",
+  "area": "partial_sites",
+  "description": "A null stack element is removed without marking the node partial.",
+  "expected_effect": "A failure whose custom trace holds a null element takes the structured path instead of the text path (failure_paths, and possibly the at:/causes:/omitted rows).",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "{ partial = true; got = got.findAll",
+    "new": "{ got = got.findAll"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "partial_stack_throw_lost",
+  "area": "partial_sites",
+  "description": "A throwing stack-trace read no longer marks the node partial.",
+  "expected_effect": "A failure whose stack-trace read throws takes the structured path instead of the text path (failure_paths, and possibly the at:/causes:/omitted rows), with at: - and no omitted frames for that node.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "st = got\n                }\n            } catch (Throwable e) { partial = true }",
+    "new": "st = got\n                }\n            } catch (Throwable e) { }"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "partial_frame_cap_lost",
+  "area": "partial_sites",
+  "description": "Cutting a trace at the per-node frame cap does not set partial.",
+  "expected_effect": "A failure with more than 1024 frames in one trace takes the structured path instead of the text path (failure_paths, and possibly the at:/causes:/omitted rows).",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "if (keep < st.length) partial = true",
+    "new": "if (keep < st.length) common = common"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "partial_budget_cut_lost",
+  "area": "partial_sites",
+  "description": "Cutting frames for the frame budget does not set partial.",
+  "expected_effect": "Nodes whose frames were cut by the failure or task budget have partial false and take the structured path.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "keep = Math.max(frameBudget[0], 0); partial = true",
+    "new": "keep = Math.max(frameBudget[0], 0)"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "partial_get_cause_lost",
+  "area": "partial_sites",
+  "description": "A throwing getCause no longer marks the node partial.",
+  "expected_effect": "A failure whose getCause throws takes the structured path instead of the text path (failure_paths, and possibly the at:/causes:/omitted rows) with causes: -.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "try { cause = t.getCause() } catch (Throwable e) { partial = true }",
+    "new": "try { cause = t.getCause() } catch (Throwable e) { }"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "partial_suppressed_cap_lost",
+  "area": "partial_sites",
+  "description": "More than 20 suppressed exceptions no longer marks the node partial.",
+  "expected_effect": "A failure with more than 20 suppressed exceptions takes the structured path instead of the text path (failure_paths, and possibly the at:/causes:/omitted rows).",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "if (suppTotal > MAX_SUPPRESSED) partial = true",
+    "new": "if (suppTotal > MAX_SUPPRESSED) suppTotal = suppTotal"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "partial_suppressed_cap_off_by_one",
+  "area": "partial_sites",
+  "description": "The suppressed cap test is > turned into >=.",
+  "expected_effect": "A node with exactly 20 suppressed exceptions is marked partial and takes the text path.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "if (suppTotal > MAX_SUPPRESSED) partial = true",
+    "new": "if (suppTotal >= MAX_SUPPRESSED) partial = true"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "partial_get_suppressed_lost",
+  "area": "partial_sites",
+  "description": "A throwing getSuppressed no longer marks the node partial.",
+  "expected_effect": "With a getSuppressed that throws (getSuppressed is final, so a stub with an overridden metaclass), the written node says partial false.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "depth + 1, frameBudget)\n            } catch (Throwable e) { partial = true }",
+    "new": "depth + 1, frameBudget)\n            } catch (Throwable e) { }"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "partial_cut_node_not_partial",
+  "area": "partial_sites",
+  "description": "The <cut> node is written with partial false.",
+  "expected_effect": "A failure cut by depth, cycle or node limit takes the structured path.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "suppressed_total: 0, partial: true",
+    "new": "suppressed_total: 0, partial: false"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "frames_node_cap_one_less",
+  "area": "frame_budgets",
+  "description": "The per-node cap keeps one frame less than the limit.",
+  "expected_effect": "A trace of exactly 1024 frames loses a frame and is marked partial.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "int keep = Math.min(st.length, MAX_FRAMES)",
+    "new": "int keep = Math.min(st.length, MAX_FRAMES - 1)"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "frames_node_cap_constant",
+  "area": "frame_budgets",
+  "description": "The per-node frame cap is 2048 instead of 1024.",
+  "expected_effect": "A trace of 1025 to 2048 frames is written in full with partial false.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "MAX_FRAMES = 1024,",
+    "new": "MAX_FRAMES = 2048,"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "frames_budget_exact_fit_partial",
+  "area": "frame_budgets",
+  "description": "The budget test is > turned into >=.",
+  "expected_effect": "A node whose frames exactly use up the remaining budget is marked partial.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "if (keep > frameBudget[0])",
+    "new": "if (keep >= frameBudget[0])"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "frames_budget_not_consumed",
+  "area": "frame_budgets",
+  "description": "Kept frames are not subtracted from the failure's budget.",
+  "expected_effect": "A failure or task over 20000 or 60000 frames has no partial failure, so failures that should take the text path take the structured path.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "frameBudget[0] -= keep",
+    "new": "frameBudget[0] -= 0"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "frames_task_budget_ignored",
+  "area": "frame_budgets",
+  "description": "A failure's budget is the per-failure constant without regard to what the task has left.",
+  "expected_effect": "Failures after the task passed 60000 frames takes the structured path instead of the text path (failure_paths, and possibly the at:/causes:/omitted rows).",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "int[] fb = [Math.min(MAX_FAILURE_FRAMES, taskFrames[0])]",
+    "new": "int[] fb = [MAX_FAILURE_FRAMES]"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "frames_failure_budget_ignored",
+  "area": "frame_budgets",
+  "description": "A failure's budget is all that the task has left.",
+  "expected_effect": "A failure with more than 20000 frames takes the structured path instead of the text path (failure_paths, and possibly the at:/causes:/omitted rows).",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "int[] fb = [Math.min(MAX_FAILURE_FRAMES, taskFrames[0])]",
+    "new": "int[] fb = [taskFrames[0]]"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "frames_task_set_to_leftover",
+  "area": "frame_budgets",
+  "description": "The task budget is set to the failure's leftover instead of being reduced by what was used.",
+  "expected_effect": "After the first failure the task budget drops below 20000, so later failures are cut early and marked partial.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "taskFrames[0] -= (fbStart - fb[0])",
+    "new": "taskFrames[0] = fb[0]"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "frames_cause_fresh_budget",
+  "area": "frame_budgets",
+  "description": "A cause gets a fresh frame budget.",
+  "expected_effect": "A failure whose cause frames take it over 20000 (or the task over 60000) takes the structured path instead of the text path (failure_paths, and possibly the at:/causes:/omitted rows).",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "cause: node(cause, st, seen, budget, depth + 1, frameBudget)",
+    "new": "cause: node(cause, st, seen, budget, depth + 1, [MAX_FAILURE_FRAMES] as int[])"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "frames_task_constant",
+  "area": "frame_budgets",
+  "description": "The per-task frame budget constant is 80000 instead of 60000.",
+  "expected_effect": "A failure that falls between 60000 and 80000 task frames takes the structured path instead of the text path (failure_paths, and possibly the at:/causes:/omitted rows).",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "MAX_TASK_FRAMES = 60000",
+    "new": "MAX_TASK_FRAMES = 80000"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "complete_always_true",
+  "area": "complete_dropped",
+  "description": "The first write says complete true whatever was dropped.",
+  "expected_effect": "A file with dropped records is accepted by the renderer.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "complete: dropped == 0]",
+    "new": "complete: true]"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "complete_note_dropped_noop",
+  "area": "complete_dropped",
+  "description": "noteDropped does not count.",
+  "expected_effect": "A record lost to a caught error leaves complete true.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "def noteDropped = { try { synchronized (ckLock) { droppedRecords[0]++ } }",
+    "new": "def noteDropped = { try { synchronized (ckLock) { } }"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "complete_after_test_swallow",
+  "area": "complete_dropped",
+  "description": "The afterTest catch swallows without counting the drop.",
+  "expected_effect": "An error while recording a failed test leaves complete true with that record missing.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "} catch (Throwable e) { noteDropped() }          // a lost record",
+    "new": "} catch (Throwable e) { }          // a lost record"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "complete_suite_swallow",
+  "area": "complete_dropped",
+  "description": "The nested-suite catch swallows without counting the drop.",
+  "expected_effect": "An error while recording a suite failure leaves complete true.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "record(d, r, 'suite') } catch (Throwable e) { noteDropped() }",
+    "new": "record(d, r, 'suite') } catch (Throwable e) { }"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "complete_parent_read_swallow",
+  "area": "complete_dropped",
+  "description": "A failing parent read in afterSuite is not counted as a drop.",
+  "expected_effect": "A lost suite callback leaves complete true.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "catch (Throwable e) { noteDropped(); return }",
+    "new": "catch (Throwable e) { return }"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "complete_record_cap_not_counted",
+  "area": "complete_dropped",
+  "description": "A failure refused by the record cap is not counted as dropped.",
+  "expected_effect": "The 2001st failure disappears and the file still says complete true.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "records.size() >= MAX_RECORDS) { droppedRecords[0]++; return }",
+    "new": "records.size() >= MAX_RECORDS) { return }"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "complete_record_cap_off_by_one",
+  "area": "complete_dropped",
+  "description": "The record cap test is >= turned into >.",
+  "expected_effect": "With 2001 failures the run takes the structured path instead of the whole run taking the text path as incomplete.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "records.size() >= MAX_RECORDS)",
+    "new": "records.size() > MAX_RECORDS)"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "complete_no_records_despite_drop",
+  "area": "complete_dropped",
+  "description": "no_records_for_failed_task ignores the dropped counter.",
+  "expected_effect": "ck-failures.json with complete false also carries no_records_for_failed_task.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "if (snapshot.isEmpty() && dropped == 0 &&",
+    "new": "if (snapshot.isEmpty() &&"
+   }
+  ],
+  "level": "files"
+ },
+ {
+  "id": "complete_no_records_with_records",
+  "area": "complete_dropped",
+  "description": "no_records_for_failed_task ignores whether records exist.",
+  "expected_effect": "A failed task with records also carries the no-records flag.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "if (snapshot.isEmpty() && dropped == 0 &&",
+    "new": "if (dropped == 0 &&"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "complete_no_records_on_success",
+  "area": "complete_dropped",
+  "description": "no_records_for_failed_task ignores the root suite result.",
+  "expected_effect": "The ck-failures.json of a passing task carries no_records_for_failed_task.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "dropped == 0 && r.resultType == org.gradle.api.tasks.testing.TestResult.ResultType.FAILURE) doc",
+    "new": "dropped == 0) doc"
+   }
+  ],
+  "level": "files"
+ },
+ {
+  "id": "complete_renderer_missing_accepted",
+  "area": "complete_dropped",
+  "description": "The renderer refuses only an explicit complete false.",
+  "expected_effect": "A file with no complete key or a non-boolean value is used.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if data.get(\"complete\") is not True:",
+    "new": "if data.get(\"complete\") is False:"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "gate_removed",
+  "area": "renderer_partial_gate",
+  "description": "The partial gate never fires.",
+  "expected_effect": "A failure with a partial record takes the structured path.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if top is not None and sf_partial(top):",
+    "new": "if top is not None and sf_partial(top) and not top:"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "gate_top_only",
+  "area": "renderer_partial_gate",
+  "description": "Only the top node's partial flag is checked.",
+  "expected_effect": "A record with a partial cause or suppressed node takes the structured path.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "return n[\"partial\"] or any(sf_partial(s) for s in n[\"suppressed\"]) or (n.get(\"cause\") is not None and sf_partial(n[\"cause\"]))",
+    "new": "return n[\"partial\"]"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "gate_ignores_suppressed",
+  "area": "renderer_partial_gate",
+  "description": "Suppressed nodes are not checked for partial.",
+  "expected_effect": "A record with a partial suppressed node takes the structured path.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "return n[\"partial\"] or any(sf_partial(s) for s in n[\"suppressed\"]) or (n.get(\"cause\") is not None and sf_partial(n[\"cause\"]))",
+    "new": "return n[\"partial\"] or (n.get(\"cause\") is not None and sf_partial(n[\"cause\"]))"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "gate_ignores_cause",
+  "area": "renderer_partial_gate",
+  "description": "The cause chain is not checked for partial.",
+  "expected_effect": "A record with a partial cause takes the structured path.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "return n[\"partial\"] or any(sf_partial(s) for s in n[\"suppressed\"]) or (n.get(\"cause\") is not None and sf_partial(n[\"cause\"]))",
+    "new": "return n[\"partial\"] or any(sf_partial(s) for s in n[\"suppressed\"])"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "gate_cause_one_level",
+  "area": "renderer_partial_gate",
+  "description": "Only the direct cause's flag is checked, not deeper ones.",
+  "expected_effect": "A record whose second-level cause is partial takes the structured path.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "return n[\"partial\"] or any(sf_partial(s) for s in n[\"suppressed\"]) or (n.get(\"cause\") is not None and sf_partial(n[\"cause\"]))",
+    "new": "return n[\"partial\"] or any(sf_partial(s) for s in n[\"suppressed\"]) or (n.get(\"cause\") is not None and n[\"cause\"][\"partial\"])"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "gate_skips_first_suppressed",
+  "area": "renderer_partial_gate",
+  "description": "The first suppressed node is skipped by the partial check.",
+  "expected_effect": "A record whose only partial node is the first suppressed one takes the structured path.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "return n[\"partial\"] or any(sf_partial(s) for s in n[\"suppressed\"]) or (n.get(\"cause\") is not None and sf_partial(n[\"cause\"]))",
+    "new": "return n[\"partial\"] or any(sf_partial(s) for s in n[\"suppressed\"][1:]) or (n.get(\"cause\") is not None and sf_partial(n[\"cause\"]))"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "gate_partial_poisons_run",
+  "area": "renderer_partial_gate",
+  "description": "A partial record also discards the structured data for the rest of the run.",
+  "expected_effect": "Failures after a partial one take the text path although their records are good.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "top, pick_why = None, \"record is partial (cut node or failed getter)\"",
+    "new": "sf, top, pick_why = None, None, \"record is partial (cut node or failed getter)\""
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "fresh_renderer_check_removed",
+  "area": "freshness",
+  "description": "The renderer no longer refuses a stale file.",
+  "expected_effect": "load_structured and filter_results called directly use a file older than the bound.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if st.st_mtime < int(min_mtime): return None, \"stale\"",
+    "new": "if st.st_mtime < 0: return None, \"stale\""
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "fresh_renderer_boundary",
+  "area": "freshness",
+  "description": "The renderer's age test is < turned into <=.",
+  "expected_effect": "A file whose modification time equals the integer start second is refused as stale.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if st.st_mtime < int(min_mtime):",
+    "new": "if st.st_mtime <= int(min_mtime):"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "fresh_renderer_no_int",
+  "area": "freshness",
+  "description": "The renderer compares with the fractional start time.",
+  "expected_effect": "A file written in the same second as, but before, a fractional start time is refused.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if st.st_mtime < int(min_mtime):",
+    "new": "if st.st_mtime < min_mtime:"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "fresh_main_start_not_set",
+  "area": "freshness",
+  "description": "main leaves the minimum time at 0.",
+  "expected_effect": "A ck-failures.json from an earlier run is copied and used.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "SF_MIN_MTIME = int(time.time())                     #",
+    "new": "SF_MIN_MTIME = 0                                    #"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "fresh_filter_passes_zero",
+  "area": "freshness",
+  "description": "filter_results calls load_structured with no age bound.",
+  "expected_effect": "filter_results uses a stale file although SF_MIN_MTIME is set.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "load_structured(resdir, SF_MIN_MTIME, sf_flags, expected_task)",
+    "new": "load_structured(resdir, 0, sf_flags, expected_task)"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "fresh_collect_drops_bound",
+  "area": "freshness",
+  "description": "collect_outputs does not pass the age bound for the JSON to the copy.",
+  "expected_effect": "Only record.json differs: copy_rejected no longer lists ck-failures.json for a stale source (the renderer still refuses it as stale, so the rows are the same).",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "\"results\"), json_newer_than=since)",
+    "new": "\"results\"))"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "fresh_copy_ignores_json_bound",
+  "area": "freshness",
+  "description": "The copy applies the XML age bound to the JSON and ignores json_newer_than.",
+  "expected_effect": "copy_results copies a JSON older than json_newer_than.",
+  "edits": [
+   {
+    "file": "sep/runner/handoff.py",
+    "old": "newer_than if json_newer_than is None else json_newer_than, with_mtime=True",
+    "new": "newer_than, with_mtime=True"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "fresh_copy_boundary",
+  "area": "freshness",
+  "description": "The copy's age test is < turned into <=.",
+  "expected_effect": "A file stamped exactly at the integer start second is not copied.",
+  "edits": [
+   {
+    "file": "sep/runner/handoff.py",
+    "old": "st.st_mtime < int(newer_than)",
+    "new": "st.st_mtime <= int(newer_than)"
+   }
+  ],
+  "level": "files"
+ },
+ {
+  "id": "fresh_copy_time_not_kept",
+  "area": "freshness",
+  "description": "The copied JSON gets the current time instead of the source's.",
+  "expected_effect": "The copied ck-failures.json carries the time of copying instead of the source's modification time (the copy already refuses a stale source).",
+  "edits": [
+   {
+    "file": "sep/runner/handoff.py",
+    "old": "os.utime(FAILURES_NAME, ns=(got[1], got[1]), dir_fd=out)",
+    "new": "os.utime(FAILURES_NAME, dir_fd=out)"
+   }
+  ],
+  "level": "files"
+ },
+ {
+  "id": "fresh_refusal_reason_stale_lost",
+  "area": "freshness",
+  "description": "A stale refusal at copy time is reported as 'not copied'.",
+  "expected_effect": "record.json gives a different reason for a stale file.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if st.st_mtime < int(since): return \"stale\"",
+    "new": "if st.st_mtime < int(since): return \"not copied\""
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "size_renderer_decimal",
+  "area": "size_caps",
+  "description": "The renderer's limit is 8,000,000 bytes.",
+  "expected_effect": "A file between 8,000,000 and 8,388,608 bytes is refused as too big.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "SF_MAX_BYTES = 8 * 1024 * 1024 ",
+    "new": "SF_MAX_BYTES = 8 * 1000 * 1000 "
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "size_renderer_boundary",
+  "area": "size_caps",
+  "description": "The renderer's size test is > turned into >=.",
+  "expected_effect": "A file of exactly 8,388,608 bytes is refused.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if st.st_size > SF_MAX_BYTES:",
+    "new": "if st.st_size >= SF_MAX_BYTES:"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "size_renderer_check_removed",
+  "area": "size_caps",
+  "description": "The renderer has no size limit.",
+  "expected_effect": "load_structured called directly on a file over 8 MiB reads and returns it instead of 'too big' (the copy refuses such a file before main() sees it).",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if st.st_size > SF_MAX_BYTES: return None, \"too big\"",
+    "new": "if st.st_size < 0: return None, \"too big\""
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "size_copy_constant",
+  "area": "size_caps",
+  "description": "The copy limit is 8,000,000 bytes.",
+  "expected_effect": "A JSON between 8,000,000 and 8,388,608 bytes is not copied.",
+  "edits": [
+   {
+    "file": "sep/runner/handoff.py",
+    "old": "MAX_FAILURES = 8 * 1024 * 1024",
+    "new": "MAX_FAILURES = 8 * 1000 * 1000"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "size_copy_boundary",
+  "area": "size_caps",
+  "description": "The plain-file reader refuses a size equal to the cap.",
+  "expected_effect": "A JSON (or XML or log) of exactly the cap size is not copied.",
+  "edits": [
+   {
+    "file": "sep/runner/handoff.py",
+    "old": "st.st_size > cap or",
+    "new": "st.st_size >= cap or"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "size_copy_uses_xml_cap",
+  "area": "size_caps",
+  "description": "The JSON is read with the per-XML cap.",
+  "expected_effect": "A JSON between 5 MiB and 8 MiB is not copied.",
+  "edits": [
+   {
+    "file": "sep/runner/handoff.py",
+    "old": "_read_regular(src, FAILURES_NAME, max_failures,",
+    "new": "_read_regular(src, FAILURES_NAME, max_file,"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "size_copy_total_not_checked",
+  "area": "other",
+  "description": "The JSON is not held to the total size limit.",
+  "expected_effect": "A JSON that takes the run over max_total is copied anyway.",
+  "edits": [
+   {
+    "file": "sep/runner/handoff.py",
+    "old": "if got is None or total + len(got[0]) > max_total:",
+    "new": "if got is None:"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "size_reason_too_big_lost",
+  "area": "size_caps",
+  "description": "A too-big refusal at copy time is reported as 'not copied'.",
+  "expected_effect": "record.json gives a different reason for an oversize file.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if st.st_size > SF_MAX_BYTES_COPY: return \"too big\"",
+    "new": "if st.st_size > SF_MAX_BYTES_COPY: return \"not copied\""
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "match_type_ignored",
+  "area": "matching",
+  "description": "The XML type is not compared with the record.",
+  "expected_effect": "A record of another exception type with the same message is matched.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if xml_type is not None and xml_type not in (f[\"dtype\"], top[\"type\"]): continue",
+    "new": "pass"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "match_type_dtype_only",
+  "area": "matching",
+  "description": "Only dtype is accepted as the XML type.",
+  "expected_effect": "A failure whose XML type equals only the top node's type takes the text path.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "xml_type not in (f[\"dtype\"], top[\"type\"])",
+    "new": "xml_type not in (f[\"dtype\"],)"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "match_one_case_not_required",
+  "area": "matching",
+  "description": "The one-failed-case condition is dropped.",
+  "expected_effect": "Two failed cases with one (class, test) key both use the single record.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "elif want.get(k) != 1 or len(sf[k]) != 1:",
+    "new": "elif len(sf[k]) != 1:"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "match_one_record_not_required",
+  "area": "matching",
+  "description": "The one-record condition is dropped.",
+  "expected_effect": "With two records for one key and one failed case the first record is used.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "elif want.get(k) != 1 or len(sf[k]) != 1:",
+    "new": "elif want.get(k) != 1:"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "match_counts_passing_cases",
+  "area": "matching",
+  "description": "All test cases, not only failed ones, are counted per key.",
+  "expected_effect": "A failed case that shares its name with a passed one takes the text path.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if case.find(\"failure\") is not None or case.find(\"error\") is not None:",
+    "new": "if case is not None:"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "match_prefix_only",
+  "area": "matching",
+  "description": "A long field is compared by prefix only, not length and hash.",
+  "expected_effect": "An XML message that only starts like the stored text is matched.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "return xml_norm.startswith(sf_norm(t)) and xml_dig == (n, h)",
+    "new": "return xml_norm.startswith(sf_norm(t))"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "match_xml_not_normalised",
+  "area": "matching",
+  "description": "The XML message's line ends are not normalised.",
+  "expected_effect": "A message with CRLF does not match its record.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "xn = sf_norm(raw); xd",
+    "new": "xn = raw; xd"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "match_no_ts_fallback",
+  "area": "matching",
+  "description": "The toString fallback is gone.",
+  "expected_effect": "A failure whose XML message is the exception's toString takes the text path or matches by folding.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "elif sf_same(f, \"ts\", xn, xd): tag = \"toString\"",
+    "new": "elif not f: tag = \"toString\""
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "match_no_dmsg_fallback",
+  "area": "matching",
+  "description": "The detail-message fallback is gone.",
+  "expected_effect": "A failure matched only by dmsg is recorded with another reason or takes the text path.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "elif sf_same(f, \"dmsg\", xn, xd): tag = \"detail message\"",
+    "new": "elif not f: tag = \"detail message\""
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "match_no_message_fallback",
+  "area": "matching",
+  "description": "The node-message fallback is gone.",
+  "expected_effect": "A failure matched only by the node message is recorded with another reason or takes the text path.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "elif sf_same(top, \"message\", xn, xd): tag = \"message\"",
+    "new": "elif not f: tag = \"message\""
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "match_any_message",
+  "area": "matching",
+  "description": "A record of the right type is accepted whatever its message.",
+  "expected_effect": "A failure whose message differs from the record takes the structured path.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "else: continue\n        return top, tag",
+    "new": "else: tag = \"unmatched\"\n        return top, tag"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "match_first_failure_only",
+  "area": "matching",
+  "description": "Only the first failure of a record is tried.",
+  "expected_effect": "A case matching the record's second failure takes the text path.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "for f in rec[\"failures\"]:\n        top = f[\"top\"]",
+    "new": "for f in rec[\"failures\"][:1]:\n        top = f[\"top\"]"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "match_suite_records_used",
+  "area": "matching",
+  "description": "Suite records are included in the matching data.",
+  "expected_effect": "A suite record supplies rows, or makes a key a duplicate.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if r[\"kind\"] == \"test\": out.setdefault",
+    "new": "if r[\"kind\"] != \"\": out.setdefault"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "match_full_counts_chars",
+  "area": "matching",
+  "description": "The completeness test of a stored text counts characters instead of UTF-8 bytes.",
+  "expected_effect": "Non-ASCII texts are treated as truncated by the fallback matches.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "n == len(sf_norm(t).encode(\"utf-8\", \"replace\")) else None",
+    "new": "n == len(sf_norm(t)) else None"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "match_truncated_taken_as_full",
+  "area": "matching",
+  "description": "A truncated prefix is treated as the whole text.",
+  "expected_effect": "A fallback can match an XML message equal to the 8000-character prefix only.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "return t if n is None or n == len(sf_norm(t).encode(\"utf-8\", \"replace\")) else None",
+    "new": "return t"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "match_reason_swapped",
+  "area": "matching",
+  "description": "The type-mismatch and message-mismatch reasons are swapped.",
+  "expected_effect": "record.json names the wrong reason for an unmatched failure.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "(\"message mismatch\" if typed else \"type mismatch\")",
+    "new": "(\"type mismatch\" if typed else \"message mismatch\")"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "match_xm_null_message",
+  "area": "matching",
+  "description": "The listener appends ': null' to xm when the detail message is null.",
+  "expected_effect": "A message-less failure's xm differs from the XML message.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "(dm == null ? dt : dt + ': ' + dm)",
+    "new": "(dt + ': ' + dm)"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "match_surrogate_split",
+  "area": "matching",
+  "description": "The text prefix may cut a surrogate pair.",
+  "expected_effect": "A long message with a surrogate pair at position 8000 no longer matches its record.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "Character.isHighSurrogate(s.charAt(cut - 1))) cut--",
+    "new": "Character.isHighSurrogate(s.charAt(cut - 1))) cut = cut"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "match_cr_not_normalised",
+  "area": "matching",
+  "description": "The listener does not turn a lone CR into LF before hashing.",
+  "expected_effect": "A message with a lone CR has a length and hash the renderer cannot match.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "s.replace('\\r\\n', '\\n').replace('\\r', '\\n')",
+    "new": "s.replace('\\r\\n', '\\n')"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "stop_doc_not_held",
+  "area": "two_write_task_stop",
+  "description": "The first write's document is never stored for the hook.",
+  "expected_effect": "No timeout or process_exit sentence is printed and record.json has no task_stop.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "docHolder.set(doc)         //",
+    "new": "                           //"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "stop_doc_held_before_write",
+  "area": "two_write_task_stop",
+  "description": "The document is stored before the first write is known to have succeeded.",
+  "expected_effect": "After a failed first write the hook still writes a file with task_stop.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "writeDoc(doc)\n                        docHolder.set(doc)",
+    "new": "docHolder.set(doc)\n                        writeDoc(doc)"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "stop_any_task",
+  "area": "two_write_task_stop",
+  "description": "The hook no longer checks that the task is its Test task.",
+  "expected_effect": "A later failure of another task rewrites the file with that task's stop value.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "if (!task.is(testTask)) return",
+    "new": "if (task == null) return"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "stop_written_on_success",
+  "area": "two_write_task_stop",
+  "description": "The hook no longer returns when the task has no failure.",
+  "expected_effect": "A successful test task gets task_stop 'other', which shows in record.json.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "if (failure == null) return",
+    "new": "if (doc == null) return"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "stop_null_written",
+  "area": "two_write_task_stop",
+  "description": "A null classification is written instead of leaving the key out.",
+  "expected_effect": "A plain failing run writes task_stop null, so record.json says task_stop unknown where it should have no such key.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "if (stop == null) return",
+    "new": "if (stop == '') return"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "stop_second_forces_complete",
+  "area": "two_write_task_stop",
+  "description": "The second write sets complete true.",
+  "expected_effect": "A file with dropped records becomes acceptable after the second write.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "second.task_stop = stop",
+    "new": "second.task_stop = stop; second.complete = true"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "stop_second_loses_no_records",
+  "area": "two_write_task_stop",
+  "description": "The second write removes the no-records flag.",
+  "expected_effect": "A file that had no_records_for_failed_task loses it, so the generic sentence is lost.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "second.task_stop = stop",
+    "new": "second.task_stop = stop; second.remove('no_records_for_failed_task')"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "stop_second_loses_records",
+  "area": "two_write_task_stop",
+  "description": "The second write empties the record list.",
+  "expected_effect": "After a classified stop the file has no records and failures take the text path.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "second.task_stop = stop",
+    "new": "second.task_stop = stop; second.records = []"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "stop_move_no_replace",
+  "area": "two_write_task_stop",
+  "description": "The rename no longer replaces an existing file.",
+  "expected_effect": "The second write fails, so the first file stays without task_stop.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)",
+    "new": "toPath())"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "classify_timeout_contains",
+  "area": "stop_classification",
+  "description": "The timeout message is matched anywhere, not at the start.",
+  "expected_effect": "A GradleException that only mentions 'Timeout has been exceeded' is classified timeout.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "startsWith('Timeout has been exceeded')",
+    "new": "contains('Timeout has been exceeded')"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "classify_timeout_no_class",
+  "area": "stop_classification",
+  "description": "The timeout rule does not check the class.",
+  "expected_effect": "Any link with a timeout message gives timeout.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "names[i].contains('org.gradle.api.GradleException') && msgs[i] != null",
+    "new": "msgs[i] != null"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "classify_walk_one_short",
+  "area": "stop_classification",
+  "description": "The cause walk examines 10 links instead of 11.",
+  "expected_effect": "A decisive exception at the 11th link is missed and the value is 'other'.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "i <= 10 && cur != null",
+    "new": "i < 10 && cur != null"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "classify_walk_one_long",
+  "area": "stop_classification",
+  "description": "The cause walk examines 12 links.",
+  "expected_effect": "A decisive exception at the 12th link is used.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "i <= 10 && cur != null",
+    "new": "i <= 11 && cur != null"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "classify_no_superclass_walk",
+  "area": "stop_classification",
+  "description": "Only the link's own class name is matched.",
+  "expected_effect": "A subclass of a named Gradle class is classified 'other'.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "k <= 10 && c != null",
+    "new": "k <= 0 && c != null"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "classify_verification_first",
+  "area": "stop_classification",
+  "description": "The verification rule is tried before timeout and process_exit.",
+  "expected_effect": "A chain with both a verification link and a timeout or exit link gives no task_stop.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "for (int i = 0; i < names.size(); i++)\n                if (names[i].contains('org.gradle.api.GradleException')",
+    "new": "for (int i = 0; i < names.size(); i++)\n                if (names[i].contains('org.gradle.api.internal.exceptions.MarkedVerificationException')) return null\n            for (int i = 0; i < names.size(); i++)\n                if (names[i].contains('org.gradle.api.GradleException')"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "classify_exec_any_message",
+  "area": "stop_classification",
+  "description": "A ProcessExecutionException counts without the non-zero exit message.",
+  "expected_effect": "Any process execution failure is classified process_exit.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "msgs[i] != null && msgs[i].contains('non-zero exit value')",
+    "new": "true"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "classify_no_worker_exception",
+  "area": "stop_classification",
+  "description": "The TestWorkerFailureException class is not recognised.",
+  "expected_effect": "A worker failure without the exit message is classified 'other'.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "names[i].contains('org.gradle.api.internal.tasks.testing.TestWorkerFailureException') ||",
+    "new": "false ||"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "classify_exit_first_link_only",
+  "area": "stop_classification",
+  "description": "Only the outermost link is checked for process_exit.",
+  "expected_effect": "An exit that sits in a cause is classified 'other'.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "for (int i = 0; i < names.size(); i++)\n                if (names[i].contains('org.gradle.api.internal.tasks.testing.TestWorkerFailureException')",
+    "new": "for (int i = 0; i < 1; i++)\n                if (names[i].contains('org.gradle.api.internal.tasks.testing.TestWorkerFailureException')"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "classify_no_verification_message",
+  "area": "stop_classification",
+  "description": "The 'There were failing tests' message is not recognised.",
+  "expected_effect": "A failure identified only by that message is written as 'other'.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "|| (msgs[i] != null && msgs[i].startsWith('There were failing tests'))",
+    "new": ""
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "classify_other_is_omitted",
+  "area": "stop_classification",
+  "description": "The fall-through returns null instead of other.",
+  "expected_effect": "An unrecognised task failure writes no task_stop.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "return 'other'",
+    "new": "return null"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "classify_walk_past_throw",
+  "area": "stop_classification",
+  "description": "A throwing getter no longer ends the walk.",
+  "expected_effect": "Links after one whose getMessage throws are classified.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "if (threw) break",
+    "new": "if (threw) threw = false"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "classify_throwing_link_skipped",
+  "area": "stop_classification",
+  "description": "The link whose getter throws is not classified.",
+  "expected_effect": "A named class whose getMessage throws is missed and the value is 'other'.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "names << cn; msgs << m\n                if (threw) break",
+    "new": "if (threw) break\n                names << cn; msgs << m"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "classify_message_throw_narrow_catch",
+  "area": "stop_classification",
+  "description": "The walk's getMessage guard catches only Exception.",
+  "expected_effect": "A getMessage that throws an Error aborts classification and no task_stop is written.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "try { mo = at.getMessage() } catch (Throwable e)",
+    "new": "try { mo = at.getMessage() } catch (Exception e)"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "isolate_after_test_exception_only",
+  "area": "callback_isolation",
+  "description": "afterTest catches only Exception.",
+  "expected_effect": "An Error while recording escapes to Gradle and complete is not set false.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "} catch (Throwable e) { noteDropped() }          // a lost record",
+    "new": "} catch (Exception e) { noteDropped() }          // a lost record"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "isolate_suite_exception_only",
+  "area": "callback_isolation",
+  "description": "The nested-suite branch catches only Exception.",
+  "expected_effect": "An Error while recording a suite failure escapes to Gradle.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "record(d, r, 'suite') } catch (Throwable e)",
+    "new": "record(d, r, 'suite') } catch (Exception e)"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "isolate_parent_read_exception_only",
+  "area": "callback_isolation",
+  "description": "The parent read in afterSuite catches only Exception.",
+  "expected_effect": "An Error from getParent escapes to Gradle.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "try { root = (d.parent == null) } catch (Throwable e)",
+    "new": "try { root = (d.parent == null) } catch (Exception e)"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "isolate_root_write_io_only",
+  "area": "callback_isolation",
+  "description": "The root write catches only IOException.",
+  "expected_effect": "A non-IO error while building or writing the document escapes to Gradle.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "catch (Throwable e) { noteDropped(); logNotWritten(e) }",
+    "new": "catch (java.io.IOException e) { noteDropped(); logNotWritten(e) }"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "isolate_after_task_io_only",
+  "area": "callback_isolation",
+  "description": "The afterTask body catches only IOException.",
+  "expected_effect": "A non-IO error in the hook escapes into the build.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "} catch (Throwable e) { logNotWritten(e) }",
+    "new": "} catch (java.io.IOException e) { logNotWritten(e) }"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "isolate_guarded_exception_only",
+  "area": "callback_isolation",
+  "description": "The guarded helper catches only Exception.",
+  "expected_effect": "An Error from toString or a detail getter loses the whole record and sets complete false.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "try { return c.call() } catch (Throwable e)",
+    "new": "try { return c.call() } catch (Exception e)"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "isolate_get_message_exception_only",
+  "area": "callback_isolation",
+  "description": "The getMessage guard in node catches only Exception.",
+  "expected_effect": "An Error from getMessage loses the whole record instead of marking the node partial.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "try { msg = t.getMessage() } catch (Throwable e)",
+    "new": "try { msg = t.getMessage() } catch (Exception e)"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "isolate_get_cause_exception_only",
+  "area": "callback_isolation",
+  "description": "The getCause guard in node catches only Exception.",
+  "expected_effect": "An Error from getCause loses the whole record instead of marking the node partial.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "try { cause = t.getCause() } catch (Throwable e)",
+    "new": "try { cause = t.getCause() } catch (Exception e)"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "budget_constant_large",
+  "area": "total_budget",
+  "description": "The total budget is 8,000,000 bytes.",
+  "expected_effect": "A task whose capture is between 6,000,000 and 8,000,000 bytes is complete, so the run is structured where it should take the text path as incomplete.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "TOTAL_BUDGET_BYTES = 6000000L",
+    "new": "TOTAL_BUDGET_BYTES = 8000000L"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "budget_boundary",
+  "area": "total_budget",
+  "description": "The budget test is > turned into >=.",
+  "expected_effect": "A projection of exactly 6,000,000 bytes is dropped.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "if (projected > TOTAL_BUDGET_BYTES)",
+    "new": "if (projected >= TOTAL_BUDGET_BYTES)"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "budget_exhaustion_not_latched",
+  "area": "total_budget",
+  "description": "Exhaustion is not remembered.",
+  "expected_effect": "ck-failures.json holds a smaller failure that came after the first over-budget one (the file is incomplete either way).",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "budgetExhausted[0] = true; droppedRecords[0]++; return",
+    "new": "droppedRecords[0]++; return"
+   }
+  ],
+  "level": "files"
+ },
+ {
+  "id": "budget_drop_not_counted",
+  "area": "total_budget",
+  "description": "The over-budget failure is not counted as dropped.",
+  "expected_effect": "When it is the last failure the file says complete true with a failure missing.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "budgetExhausted[0] = true; droppedRecords[0]++; return",
+    "new": "budgetExhausted[0] = true; return"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "budget_not_accumulated",
+  "area": "total_budget",
+  "description": "The used byte count is overwritten instead of added to.",
+  "expected_effect": "Many mid-sized records together exceed 6,000,000 bytes.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "usedBytes[0] += (records",
+    "new": "usedBytes[0] = (records"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "budget_no_reserve",
+  "area": "total_budget",
+  "description": "No reserve is kept for the task_stop addition.",
+  "expected_effect": "A record that fits only without the 27-byte reserve is kept: the run is structured instead of incomplete, and after the second write the file exceeds 6,000,000 bytes.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "TASK_STOP_RESERVE = 27L",
+    "new": "TASK_STOP_RESERVE = 0L"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "budget_envelope_omitted",
+  "area": "total_budget",
+  "description": "The document envelope is not counted.",
+  "expected_effect": "A record that fits only without the envelope bytes is kept: the run is structured instead of incomplete, and the file exceeds 6,000,000 bytes.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "long projected = envelope + TASK_STOP_RESERVE",
+    "new": "long projected = TASK_STOP_RESERVE"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "task_check_removed",
+  "area": "task_run_association",
+  "description": "A file for another task is not refused.",
+  "expected_effect": "Another task's records are used.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if expected_task is not None and data.get(\"task\") != expected_task: return None, \"wrong task\"",
+    "new": "if expected_task is not None and data.get(\"task\") != expected_task: pass"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "task_missing_accepted",
+  "area": "task_run_association",
+  "description": "A file without a task key passes the check.",
+  "expected_effect": "A file with no task is used.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "data.get(\"task\") != expected_task",
+    "new": "data.get(\"task\", expected_task) != expected_task"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "task_suffix_match",
+  "area": "task_run_association",
+  "description": "The task is compared as a substring of the expected path.",
+  "expected_effect": "A file whose task is only 'testDebugUnitTest' is accepted.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "data.get(\"task\") != expected_task",
+    "new": "str(data.get(\"task\")) not in expected_task"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "task_main_passes_none",
+  "area": "task_run_association",
+  "description": "main skips the task check.",
+  "expected_effect": "In production a file written for another task is used.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "expected_task=SF_TASK)",
+    "new": "expected_task=None)"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "task_filter_not_forwarded",
+  "area": "task_run_association",
+  "description": "filter_results does not forward expected_task.",
+  "expected_effect": "filter_results with an expected task still uses another task's file.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "load_structured(resdir, SF_MIN_MTIME, sf_flags, expected_task)",
+    "new": "load_structured(resdir, SF_MIN_MTIME, sf_flags)"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "task_constant_release",
+  "area": "task_run_association",
+  "description": "The production task constant names the release task.",
+  "expected_effect": "In production the debug task's file is refused and every failure takes the text path.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "SF_TASK = \":app:testDebugUnitTest\"",
+    "new": "SF_TASK = \":app:testReleaseUnitTest\""
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "task_listener_writes_name",
+  "area": "task_run_association",
+  "description": "The listener writes the task name instead of its path.",
+  "expected_effect": "The file's task never equals the expected path, so the run takes the text path.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "doc = [v: 2, task: testTask.path,",
+    "new": "doc = [v: 2, task: testTask.name,"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "task_flags_before_check",
+  "area": "task_run_association",
+  "description": "The flags are filled before the task check.",
+  "expected_effect": "A wrong-task file still yields task_stop or no_records and so a report sentence.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "        if expected_task is not None and data.get(\"task\") != expected_task: return None, \"wrong task\"   # also: missing, or not a string\n",
+    "new": ""
+   },
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "        return out, \"\"\n",
+    "new": "        if expected_task is not None and data.get(\"task\") != expected_task: return None, \"wrong task\"\n        return out, \"\"\n"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "line_on_successful_build",
+  "area": "other",
+  "description": "A sentence is printed even when the build succeeded.",
+  "expected_effect": "A passing build with a task_stop in the file prints TEST DID NOT FINISH.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if build_ok: return None",
+    "new": "if build_ok and not stop: return None"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "line_generic_with_failures",
+  "area": "other",
+  "description": "The generic sentence ignores the failed count.",
+  "expected_effect": "A run with failed tests and the no-records flag prints the generic sentence.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "stop.get(\"no_records\") and failed == 0",
+    "new": "stop.get(\"no_records\")"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "line_specific_needs_zero_failed",
+  "area": "other",
+  "description": "Specific sentences require zero failed tests.",
+  "expected_effect": "A timeout or exit after some failures prints no sentence.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if specific: return specific",
+    "new": "if specific and failed == 0: return specific"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "line_sentences_swapped",
+  "area": "other",
+  "description": "The timeout and process_exit sentences are swapped.",
+  "expected_effect": "The wrong sentence is printed.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "{\"timeout\": SF_SENTENCE_TIMEOUT, \"process_exit\": SF_SENTENCE_EXIT}",
+    "new": "{\"timeout\": SF_SENTENCE_EXIT, \"process_exit\": SF_SENTENCE_TIMEOUT}"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "line_runner_only_single_test",
+  "area": "other",
+  "description": "The runner-timeout sentence is limited to the single-class command.",
+  "expected_effect": "test-all hitting the runner limit prints no sentence.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "failed, ok, rc == 124)",
+    "new": "failed, ok, rc == 124 and cmd == \"test\")"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "line_no_reserved_room",
+  "area": "other",
+  "description": "No line is reserved for the sentence under the cap.",
+  "expected_effect": "With many diagnostics the sentence takes a failure block's room.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if dnf: del out[MAX_LINES + 40 - 6:]",
+    "new": "if dnf: del out[MAX_LINES + 40 - 5:]"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "line_stop_not_filled",
+  "area": "other",
+  "description": "filter_results does not fill the stop dict.",
+  "expected_effect": "No timeout, exit or generic sentence is ever printed.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if stop is not None: stop.update(sf_flags)",
+    "new": "if stop is not None: stop.update({})"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "stop_value_not_validated",
+  "area": "other",
+  "description": "Any task_stop value is passed through.",
+  "expected_effect": "An unrecognised or non-string value reaches flags and record.json raw.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "ts if isinstance(ts, str) and ts in SF_STOPS else \"unknown\"",
+    "new": "ts"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "record_task_stop_omitted",
+  "area": "other",
+  "description": "record.json never gets task_stop.",
+  "expected_effect": "The coordinator record lacks the task_stop key.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "**({\"task_stop\": stop_info[\"task_stop\"]} if \"task_stop\" in stop_info else {})",
+    "new": "**({})"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "record_path_labels_swapped",
+  "area": "other",
+  "description": "The path labels in failure_paths are swapped.",
+  "expected_effect": "record.json says text for structured failures and the reverse.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "\"structured\" if top is not None else \"text\"",
+    "new": "\"text\" if top is not None else \"structured\""
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "record_copy_reason_lost",
+  "area": "other",
+  "description": "The copy-time refusal reason is not used.",
+  "expected_effect": "record.json says 'no file' for a refused file.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "sf_why == \"no file\" and SF_COPY_WHY: sf_why = SF_COPY_WHY[0]",
+    "new": "sf_why == \"no file\" and SF_COPY_WHY: sf_why = \"no file\""
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "record_copy_reason_leaks",
+  "area": "other",
+  "description": "The copy reason is not reset between calls.",
+  "expected_effect": "A second run of main() or collect_outputs in one process reports the earlier run's refusal reason for a missing file.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "SF_COPY_WHY[:] = []                                    #",
+    "new": "pass                                                   #"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "load_link_followed",
+  "area": "other",
+  "description": "The renderer follows a symbolic link.",
+  "expected_effect": "load_structured called directly on a linked ck-failures.json reads it instead of refusing it as a link.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if os.path.islink(p): return None, \"link\"",
+    "new": "if os.path.islink(p) and not os.path.exists(p): return None, \"link\""
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "load_newer_version_accepted",
+  "area": "other",
+  "description": "Versions above 2 are accepted.",
+  "expected_effect": "A version 3 file is used.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "data[\"v\"] != SF_VERSION",
+    "new": "data[\"v\"] < SF_VERSION"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "load_in_common_unchecked",
+  "area": "other",
+  "description": "The in_common range is not checked.",
+  "expected_effect": "A node with in_common above frames_total is accepted instead of bad shape.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "0 <= ic <= ft <= SF_MAX_FRAMES_TOTAL",
+    "new": "0 <= ic and ft <= SF_MAX_FRAMES_TOTAL"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "load_line_bound_removed",
+  "area": "other",
+  "description": "The frame line number is not bounded.",
+  "expected_effect": "A huge line number is printed in at:.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "and -SF_MAX_LINE <= fr[\"l\"] <= SF_MAX_LINE",
+    "new": "and -SF_MAX_LINE <= fr[\"l\"]"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "rows_cause_frames_missing",
+  "area": "other",
+  "description": "Frames of the cause chain are not listed.",
+  "expected_effect": "at: and omitted frames lose the cause's frames.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if n.get(\"cause\") is not None: cut += sf_frames(n[\"cause\"], out)",
+    "new": "if n.get(\"cause\") is not None: cut += 0"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "rows_suppressed_frames_missing",
+  "area": "other",
+  "description": "Frames of suppressed exceptions are not listed.",
+  "expected_effect": "at: and omitted frames lose suppressed frames.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "for s in n[\"suppressed\"]: cut += sf_frames(s, out)",
+    "new": "for s in n[\"suppressed\"][:0]: cut += sf_frames(s, out)"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "rows_common_frames_repeated",
+  "area": "other",
+  "description": "All stored frames are listed, including those shared with the enclosing trace.",
+  "expected_effect": "at: and omitted frames count shared frames twice.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "out.extend(n[\"frames\"][:own])",
+    "new": "out.extend(n[\"frames\"])"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "rows_cut_not_counted",
+  "area": "other",
+  "description": "Frames cut by the listener are not counted as omitted.",
+  "expected_effect": "omitted frames is too small.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "omitted = sf_frames(top, flat)                      #",
+    "new": "sf_frames(top, flat); omitted = 0                   #"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "rows_line_zero_shown",
+  "area": "other",
+  "description": "Line 0 is treated as a real line.",
+  "expected_effect": "at: shows File.kt:0.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "SF_FILE_RE.fullmatch(fname) and num > 0",
+    "new": "SF_FILE_RE.fullmatch(fname) and num >= 0"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "rows_hidden_files_shown",
+  "area": "other",
+  "description": "The visible-file filter is dropped for structured frames.",
+  "expected_effect": "at: names production or hidden files.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "fname is not None and fname in names and",
+    "new": "fname is not None and"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "rows_cause_limit_off_by_one",
+  "area": "other",
+  "description": "Four cause rows are allowed.",
+  "expected_effect": "causes: lists a fourth cause.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "len(causes) < SF_MAX_CAUSE_ROWS",
+    "new": "len(causes) <= SF_MAX_CAUSE_ROWS"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "rows_top_as_cause",
+  "area": "other",
+  "description": "The cause walk starts at the top exception.",
+  "expected_effect": "causes: lists the top exception itself.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "causes, link = [], top.get(\"cause\")",
+    "new": "causes, link = [], top"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "rows_unqualified_type_shown",
+  "area": "other",
+  "description": "Causes with package-less types are shown.",
+  "expected_effect": "causes: lists a type without a package.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if SF_TYPE_RE.fullmatch(link[\"type\"]):",
+    "new": "if link[\"type\"]:"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "rows_all_message_lines",
+  "area": "other",
+  "description": "The whole cause message is used, not the first line.",
+  "expected_effect": "causes: shows later message lines.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "LINE_BREAK_RE.split(text, 1)[0] if text else \"\"",
+    "new": "text if text else \"\""
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "rows_cause_not_cleaned",
+  "area": "other",
+  "description": "Structured cause text is not redacted.",
+  "expected_effect": "causes: shows non-public names.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "causes += [clean(row.strip())[:SF_CAUSE_CHARS]]",
+    "new": "causes += [row.strip()[:SF_CAUSE_CHARS]]"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "copy_fifo_or_device_read",
+  "area": "other",
+  "description": "The plain-file check is dropped in the copier.",
+  "expected_effect": "A planted folder named like a result file or ck-failures.json makes copy_results raise (the run ends in a traceback instead of a report); a FIFO is copied as an empty file instead of being rejected.",
+  "edits": [
+   {
+    "file": "sep/runner/handoff.py",
+    "old": "not stat.S_ISREG(st.st_mode) or ",
+    "new": ""
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "copy_follows_link",
+  "area": "other",
+  "description": "The copier opens without O_NOFOLLOW.",
+  "expected_effect": "A symlinked result or JSON is copied with its target's content.",
+  "edits": [
+   {
+    "file": "sep/runner/handoff.py",
+    "old": "os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK",
+    "new": "os.O_RDONLY | os.O_NONBLOCK"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "copy_refused_json_not_listed",
+  "area": "other",
+  "description": "A refused JSON is not added to the rejected names.",
+  "expected_effect": "The copy outcome and reason do not show the refusal.",
+  "edits": [
+   {
+    "file": "sep/runner/handoff.py",
+    "old": "if got is None or total + len(got[0]) > max_total: bad.append(FAILURES_NAME)",
+    "new": "if got is None or total + len(got[0]) > max_total: pass"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "listener_default_timeout_value",
+  "area": "other",
+  "description": "The default timeout is 1800 seconds.",
+  "expected_effect": "A stub test task with no timeout receives a convention of 1800 seconds instead of 1200.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "DEFAULT_TIMEOUT_SECONDS = 1200L",
+    "new": "DEFAULT_TIMEOUT_SECONDS = 1800L"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "listener_timeout_upper_bound_lost",
+  "area": "other",
+  "description": "The upper bound of the override is gone.",
+  "expected_effect": "With -Dck.testTimeoutSeconds above 86400 the stub test task receives a timeout instead of none.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "ckTimeout > 0L && ckTimeout <= 86400L",
+    "new": "ckTimeout > 0L"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "listener_config_cache_ignored",
+  "area": "other",
+  "description": "The listener does not return when the configuration cache is requested.",
+  "expected_effect": "With the configuration cache the listener and default timeout are still installed.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "if (ccRequested) return",
+    "new": "if (ccRequested && gradle == null) return"
+   }
+  ],
+  "level": "driver"
+ },
+ {
+  "id": "listener_in_common_off_by_one",
+  "area": "other",
+  "description": "in_common is one too large when a trace is compared with its parent.",
+  "expected_effect": "Each nested node claims one more shared frame: an own frame is lost from at: and omitted frames, and for a nested exception with no frames or only shared frames in_common exceeds frames_total, so the renderer refuses the whole file.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "common = st.length - 1 - m",
+    "new": "common = st.length - m"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "listener_file_owner_only",
+  "area": "other",
+  "description": "The file is written with owner-only permissions.",
+  "expected_effect": "ck-failures.json is not group readable.",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "fromString('rw-r--r--')",
+    "new": "fromString('rw-------')"
+   }
+  ],
+  "level": "files"
+ },
+ {
+  "id": "match_no_type_message_fallback",
+  "area": "matching",
+  "description": "The 'type: message' fallback is gone.",
+  "expected_effect": "A failure matched only by the node type plus message takes the text path or matches by folding.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "xn == top[\"type\"] + \": \" + sf_norm(top[\"message\"]): tag = \"type: message\"",
+    "new": "xn is None: tag = \"type: message\""
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "match_no_folded_fallback",
+  "area": "matching",
+  "description": "The white-space-folded fallback is gone.",
+  "expected_effect": "A failure whose XML message differs from the record only in white space takes the text path.",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "sf_fold(src[k]) == xf for src, k in",
+    "new": "sf_fold(src[k]) is None for src, k in"
+   }
+  ],
+  "level": "report"
+ },
+ {
+  "id": "listener_timeout_set_not_convention",
+  "area": "other",
+  "description": "The default timeout is assigned with set instead of convention.",
+  "expected_effect": "A stub test task whose timeout already comes from a convention or from its register action ends up with 1200 seconds instead of the project's value.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "testTask.timeout.convention(",
+    "new": "testTask.timeout.set("
+   }
+  ]
+ },
+ {
+  "id": "complete_null_top_not_counted",
+  "area": "complete_dropped",
+  "description": "A failure whose top node is null is skipped without counting as dropped.",
+  "expected_effect": "A stub failure with a null rawFailure leaves complete true in the written file although that failure is missing.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "if (one.top == null) { droppedRecords[0]++; continue }",
+    "new": "if (one.top == null) { continue }"
+   }
+  ]
+ },
+ {
+  "id": "complete_lock_record_removed",
+  "area": "complete_dropped",
+  "description": "The record body no longer holds ckLock.",
+  "expected_effect": "A stub getFailures blocks inside afterTest and the root afterSuite is called on a second thread: it returns and writes the file without that record and with complete true while afterTest is still blocked (the real code waits and includes it).",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "synchronized (ckLock) {\n                if (budgetExhausted[0]",
+    "new": "synchronized (new Object()) {\n                if (budgetExhausted[0]"
+   }
+  ]
+ },
+ {
+  "id": "complete_lock_root_read_removed",
+  "area": "complete_dropped",
+  "description": "The root afterSuite reads the records and the dropped counter without ckLock.",
+  "expected_effect": "With a stub getFailures blocked inside afterTest, the root afterSuite on a second thread does not wait: the file it writes lacks that record and says complete true.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "synchronized (ckLock) {\n                            List snapshot",
+    "new": "synchronized (new Object()) {\n                            List snapshot"
+   }
+  ]
+ },
+ {
+  "id": "complete_dropped_read_before_lock",
+  "area": "complete_dropped",
+  "description": "The dropped counter is read before the root afterSuite takes ckLock.",
+  "expected_effect": "A record that is being processed on another thread (blocked stub getter) and then counts as dropped leaves complete true in the written file.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "synchronized (ckLock) {\n                            List snapshot = new java.util.ArrayList(records)\n                            int dropped = droppedRecords[0]\n",
+    "new": "int dropped = droppedRecords[0]\n                        synchronized (ckLock) {\n                            List snapshot = new java.util.ArrayList(records)\n"
+   }
+  ]
+ },
+ {
+  "id": "complete_live_records_list",
+  "area": "two_write_task_stop",
+  "description": "The written document holds the live record list instead of a copy.",
+  "expected_effect": "A failed afterTest delivered after the root afterSuite appears in the file written by the second (task_stop) write.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "List snapshot = new java.util.ArrayList(records)",
+    "new": "List snapshot = records"
+   }
+  ]
+ },
+ {
+  "id": "complete_root_write_drop_not_counted",
+  "area": "complete_dropped",
+  "description": "A failed root write no longer counts as a dropped record.",
+  "expected_effect": "When the first root afterSuite call fails to write and it is called again, the file says complete true instead of false.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "catch (Throwable e) { noteDropped(); logNotWritten(e) }",
+    "new": "catch (Throwable e) { logNotWritten(e) }"
+   }
+  ]
+ },
+ {
+  "id": "complete_empty_failures_recorded",
+  "area": "complete_dropped",
+  "description": "A failed result without any failure object is recorded with an empty failures list.",
+  "expected_effect": "The file holds a record with no failures; a failed XML case of that key is reported in failure_paths as a type mismatch instead of having no record.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "if (fails) {",
+    "new": "if (fails != null) {"
+   }
+  ]
+ },
+ {
+  "id": "classify_exit_before_timeout",
+  "area": "stop_classification",
+  "description": "The worker-failure class is tested before the timeout.",
+  "expected_effect": "A task failure chain holding both a timeout link and a worker-failure link writes task_stop process_exit instead of timeout.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "for (int i = 0; i < names.size(); i++)\n                if (names[i].contains('org.gradle.api.GradleException')",
+    "new": "for (int i = 0; i < names.size(); i++)\n                if (names[i].contains('org.gradle.api.internal.tasks.testing.TestWorkerFailureException')) return 'process_exit'\n            for (int i = 0; i < names.size(); i++)\n                if (names[i].contains('org.gradle.api.GradleException')"
+   }
+  ]
+ },
+ {
+  "id": "classify_timeout_no_message",
+  "area": "stop_classification",
+  "description": "The timeout rule checks only the class, not the message.",
+  "expected_effect": "Any chain with a GradleException (or subclass, such as the failing-tests exception) gives task_stop timeout, so a plain failing run prints the time-limit sentence.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": " && msgs[i] != null && msgs[i].startsWith('Timeout has been exceeded')) return 'timeout'",
+    "new": ") return 'timeout'"
+   }
+  ]
+ },
+ {
+  "id": "classify_no_verification_class",
+  "area": "stop_classification",
+  "description": "The class half of the verification rule is removed.",
+  "expected_effect": "A MarkedVerificationException whose message does not start 'There were failing tests' is written as other instead of leaving the key out.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "names[i].contains('org.gradle.api.internal.exceptions.MarkedVerificationException') || ",
+    "new": "false || "
+   }
+  ]
+ },
+ {
+  "id": "classify_superclass_one_short",
+  "area": "stop_classification",
+  "description": "The superclass walk stops one level early.",
+  "expected_effect": "A failure class whose named Gradle class is exactly 10 superclasses up is classified other.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "k <= 10 && c != null",
+    "new": "k < 10 && c != null"
+   }
+  ]
+ },
+ {
+  "id": "classify_superclass_one_long",
+  "area": "stop_classification",
+  "description": "The superclass walk goes one level too far.",
+  "expected_effect": "A failure class whose named Gradle class is 11 superclasses up is classified by it instead of other.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "k <= 10 && c != null",
+    "new": "k <= 11 && c != null"
+   }
+  ]
+ },
+ {
+  "id": "classify_timeout_null_guard",
+  "area": "stop_classification",
+  "description": "The null-message guard of the timeout rule is dropped.",
+  "expected_effect": "A GradleException link with a null message makes the hook fail, so no second write happens and task_stop is missing.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "msgs[i] != null && msgs[i].startsWith('Timeout has been exceeded')",
+    "new": "msgs[i].startsWith('Timeout has been exceeded')"
+   }
+  ]
+ },
+ {
+  "id": "classify_exit_null_guard",
+  "area": "stop_classification",
+  "description": "The null-message guard of the process-execution rule is dropped.",
+  "expected_effect": "A ProcessExecutionException with a null message makes the hook fail instead of writing task_stop other.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "msgs[i] != null && msgs[i].contains('non-zero exit value')",
+    "new": "msgs[i].contains('non-zero exit value')"
+   }
+  ]
+ },
+ {
+  "id": "classify_verification_null_guard",
+  "area": "stop_classification",
+  "description": "The null-message guard of the verification rule is dropped.",
+  "expected_effect": "A chain with a null-message link that is not a verification class makes the hook fail instead of writing task_stop other.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "(msgs[i] != null && msgs[i].startsWith('There were failing tests'))",
+    "new": "msgs[i].startsWith('There were failing tests')"
+   }
+  ]
+ },
+ {
+  "id": "classify_exit_no_class",
+  "area": "stop_classification",
+  "description": "The exit-value rule no longer requires the ProcessExecutionException class.",
+  "expected_effect": "An unrelated exception whose message contains 'non-zero exit value' gives task_stop process_exit.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "(names[i].contains('org.gradle.process.ProcessExecutionException') && msgs[i] != null",
+    "new": "(msgs[i] != null"
+   }
+  ]
+ },
+ {
+  "id": "classify_no_exec_exception",
+  "area": "stop_classification",
+  "description": "The ProcessExecutionException rule is removed.",
+  "expected_effect": "A chain with only a ProcessExecutionException non-zero exit is written as other.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "(names[i].contains('org.gradle.process.ProcessExecutionException') && msgs[i] != null && msgs[i].contains('non-zero exit value'))",
+    "new": "false"
+   }
+  ]
+ },
+ {
+  "id": "classify_verification_before_exit",
+  "area": "stop_classification",
+  "description": "The verification class is tested before the process-exit rule.",
+  "expected_effect": "A chain with both a verification link and a worker-failure link writes no task_stop instead of process_exit.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "for (int i = 0; i < names.size(); i++)\n                if (names[i].contains('org.gradle.api.internal.tasks.testing.TestWorkerFailureException')",
+    "new": "for (int i = 0; i < names.size(); i++)\n                if (names[i].contains('org.gradle.api.internal.exceptions.MarkedVerificationException')) return null\n            for (int i = 0; i < names.size(); i++)\n                if (names[i].contains('org.gradle.api.internal.tasks.testing.TestWorkerFailureException')"
+   }
+  ]
+ },
+ {
+  "id": "classify_null_message_ends_walk",
+  "area": "stop_classification",
+  "description": "A null message ends the cause walk like a throwing getter.",
+  "expected_effect": "A decisive exception behind a link with a null message is missed and the value is other.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "if (threw) break",
+    "new": "if (threw || mo == null) break"
+   }
+  ]
+ },
+ {
+  "id": "classify_cause_throw_narrow",
+  "area": "stop_classification",
+  "description": "Only an Exception from getCause ends the walk; an Error escapes the classification.",
+  "expected_effect": "A link whose getCause throws an Error leaves task_stop unwritten.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "try { cur = at.getCause() } catch (Throwable e)",
+    "new": "try { cur = at.getCause() } catch (Exception e)"
+   }
+  ]
+ },
+ {
+  "id": "budget_earlier_records_cleared",
+  "area": "total_budget",
+  "description": "On exhaustion the earlier records are thrown away.",
+  "expected_effect": "After an over-budget failure the written file has an empty record list instead of the earlier records.",
+  "level": "files",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "budgetExhausted[0] = true; droppedRecords[0]++; return",
+    "new": "budgetExhausted[0] = true; droppedRecords[0]++; records.clear(); return"
+   }
+  ]
+ },
+ {
+  "id": "stop_skipped_after_exhaustion",
+  "area": "total_budget",
+  "description": "The second write is skipped once the budget is exhausted.",
+  "expected_effect": "An exhausted task that then times out or exits has no task_stop key in its file.",
+  "level": "files",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "if (doc == null) return",
+    "new": "if (doc == null || budgetExhausted[0]) return"
+   }
+  ]
+ },
+ {
+  "id": "budget_envelope_without_task",
+  "area": "total_budget",
+  "description": "The envelope size leaves out the task path.",
+  "expected_effect": "A record that fits only without those bytes is kept: the file is complete and can exceed 6,000,000 bytes where it should be incomplete.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "jsonBytes([v: 2, task: testTask.path, complete: false, records: []])",
+    "new": "jsonBytes([v: 2, complete: false, records: []])"
+   }
+  ]
+ },
+ {
+  "id": "budget_envelope_short_form",
+  "area": "total_budget",
+  "description": "The envelope is measured with complete true, one byte shorter.",
+  "expected_effect": "A record that lands exactly one byte over the budget is kept and the file says complete true.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "complete: false, records: []])",
+    "new": "complete: true, records: []])"
+   }
+  ]
+ },
+ {
+  "id": "budget_reserve_timeout_length",
+  "area": "total_budget",
+  "description": "The reserve is sized for the timeout value, not for process_exit.",
+  "expected_effect": "A record that fits only with the smaller reserve is kept, and a process_exit second write takes the file over 6,000,000 bytes.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "TASK_STOP_RESERVE = 27L",
+    "new": "TASK_STOP_RESERVE = 22L"
+   }
+  ]
+ },
+ {
+  "id": "budget_commas_not_counted",
+  "area": "total_budget",
+  "description": "The commas between records are not added to the used bytes.",
+  "expected_effect": "With many records near the budget one more record is kept and the file can exceed 6,000,000 bytes.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "usedBytes[0] += (records.isEmpty() ? 0L : 1L) + jsonBytes(rec)",
+    "new": "usedBytes[0] += jsonBytes(rec)"
+   }
+  ]
+ },
+ {
+  "id": "budget_current_record_not_projected",
+  "area": "total_budget",
+  "description": "The projection leaves out the record being added.",
+  "expected_effect": "The first failure that crosses the budget is recorded: the file is complete and over 6,000,000 bytes.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "usedBytes[0] + (records.isEmpty() ? 0L : 1L) + jsonBytes(rec)",
+    "new": "usedBytes[0]"
+   }
+  ]
+ },
+ {
+  "id": "partial_null_frame_filter_removed",
+  "area": "partial_sites",
+  "description": "Null stack elements are not filtered out.",
+  "expected_effect": "A trace with a null element breaks the record: the file is incomplete and the whole run takes the text path instead of only that failure.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "{ partial = true; got = got.findAll { it != null } as StackTraceElement[] }",
+    "new": "{ partial = true }"
+   }
+  ]
+ },
+ {
+  "id": "partial_null_frame_first_only",
+  "area": "partial_sites",
+  "description": "Only the first stack element is checked for null.",
+  "expected_effect": "A null element further down the trace breaks the record and the whole run takes the text path instead of only that failure.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "if (got.any { it == null })",
+    "new": "if (got.length > 0 && got[0] == null)"
+   }
+  ]
+ },
+ {
+  "id": "guard_suppressed_fresh_node_budget",
+  "area": "cycle_depth_node_guard",
+  "description": "Each suppressed exception gets a fresh node budget.",
+  "expected_effect": "A failure whose suppressed exceptions take it past 300 nodes takes the structured path instead of the text path.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "supp << node(s[i], st, seen, budget, depth + 1, frameBudget)",
+    "new": "supp << node(s[i], st, seen, [MAX_NODES] as int[], depth + 1, frameBudget)"
+   }
+  ]
+ },
+ {
+  "id": "frames_suppressed_fresh_budget",
+  "area": "frame_budgets",
+  "description": "Each suppressed exception gets a fresh frame budget.",
+  "expected_effect": "A failure whose suppressed frames take it over 20000 (or the task over 60000) takes the structured path instead of the text path.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "supp << node(s[i], st, seen, budget, depth + 1, frameBudget)",
+    "new": "supp << node(s[i], st, seen, budget, depth + 1, [MAX_FAILURE_FRAMES] as int[])"
+   }
+  ]
+ },
+ {
+  "id": "frames_failure_constant",
+  "area": "frame_budgets",
+  "description": "The per-failure frame budget is 30000.",
+  "expected_effect": "A failure with 20001 to 30000 frames takes the structured path instead of the text path.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "MAX_FAILURE_FRAMES = 20000",
+    "new": "MAX_FAILURE_FRAMES = 30000"
+   }
+  ]
+ },
+ {
+  "id": "partial_suppressed_slice_one_less",
+  "area": "partial_sites",
+  "description": "Only 19 suppressed exceptions are kept.",
+  "expected_effect": "With exactly 20 suppressed exceptions the last one's frames are missing from at: and omitted frames, with partial false.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "Math.min(suppTotal, MAX_SUPPRESSED)",
+    "new": "Math.min(suppTotal, MAX_SUPPRESSED - 1)"
+   }
+  ]
+ },
+ {
+  "id": "partial_suppressed_first_skipped",
+  "area": "partial_sites",
+  "description": "The first suppressed exception is skipped.",
+  "expected_effect": "The first suppressed exception's frames are missing from at: and omitted frames, and its partial marks are lost.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "for (int i = 0; i < Math.min(",
+    "new": "for (int i = 1; i < Math.min("
+   }
+  ]
+ },
+ {
+  "id": "partial_suppressed_limit_large",
+  "area": "partial_sites",
+  "description": "The suppressed limit is 50.",
+  "expected_effect": "A failure with 21 to 50 suppressed exceptions takes the structured path instead of the text path.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "MAX_SUPPRESSED = 20,",
+    "new": "MAX_SUPPRESSED = 50,"
+   }
+  ]
+ },
+ {
+  "id": "partial_suppressed_limit_small",
+  "area": "partial_sites",
+  "description": "The suppressed limit is 10.",
+  "expected_effect": "A failure with 11 to 20 suppressed exceptions is marked partial and takes the text path.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "MAX_SUPPRESSED = 20,",
+    "new": "MAX_SUPPRESSED = 10,"
+   }
+  ]
+ },
+ {
+  "id": "listener_suppressed_total_kept_only",
+  "area": "other",
+  "description": "suppressed_total records the kept count instead of the real one.",
+  "expected_effect": "A node with more than 20 suppressed exceptions says suppressed_total 20.",
+  "level": "files",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "suppressed_total: suppTotal, partial",
+    "new": "suppressed_total: supp.size(), partial"
+   }
+  ]
+ },
+ {
+  "id": "listener_frames_total_kept_only",
+  "area": "other",
+  "description": "frames_total records the kept count instead of the real one.",
+  "expected_effect": "A cut node reports the kept count as frames_total; when its in_common exceeds that count the renderer refuses the whole file instead of sending one failure to the text path.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "frames_total: st.length,",
+    "new": "frames_total: frames.size(),"
+   }
+  ]
+ },
+ {
+  "id": "listener_cause_no_enclosing",
+  "area": "other",
+  "description": "A cause is not compared with the enclosing trace.",
+  "expected_effect": "Frames shared with the parent are listed again in at: and counted again in omitted frames.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "node(cause, st, seen",
+    "new": "node(cause, null, seen"
+   }
+  ]
+ },
+ {
+  "id": "listener_suppressed_wrong_enclosing",
+  "area": "other",
+  "description": "A suppressed exception is compared with the grandparent trace.",
+  "expected_effect": "Frames a suppressed exception shares with its parent are repeated in at: and omitted frames.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "supp << node(s[i], st,",
+    "new": "supp << node(s[i], enclosing,"
+   }
+  ]
+ },
+ {
+  "id": "listener_placeholder_type_lost",
+  "area": "matching",
+  "description": "The original class name of Gradle's placeholder exception is not asked for.",
+  "expected_effect": "causes: shows the placeholder class instead of the test's exception type.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "type = m ? String.valueOf(m.invoke(t)) : t.class.name",
+    "new": "type = t.class.name"
+   }
+  ]
+ },
+ {
+  "id": "listener_dtype_from_raw",
+  "area": "matching",
+  "description": "dtype is taken from the raw exception's class instead of the failure details.",
+  "expected_effect": "For an exception Gradle replaces by a placeholder, dtype and xm hold the placeholder name, so failure_paths records a weaker fallback match instead of 'type: detail message'.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "one = [dtype: guarded { d.className }]",
+    "new": "one = [dtype: guarded { f.rawFailure.class.name }]"
+   }
+  ]
+ },
+ {
+  "id": "listener_len_counts_chars",
+  "area": "matching",
+  "description": "The stored length counts characters instead of UTF-8 bytes.",
+  "expected_effect": "A failure with a non-ASCII message no longer matches its record (length mismatch) and takes the text path.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "m[key + '_len'] = b.length",
+    "new": "m[key + '_len'] = s.length()"
+   }
+  ]
+ },
+ {
+  "id": "listener_hash_of_prefix",
+  "area": "matching",
+  "description": "The stored hash covers only the stored prefix.",
+  "expected_effect": "A failure with a message longer than 8000 characters no longer matches its record and takes the text path.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "digest(b).collect",
+    "new": "digest(s.take(MAX_MSG).getBytes(java.nio.charset.StandardCharsets.UTF_8)).collect"
+   }
+  ]
+ },
+ {
+  "id": "listener_text_cap_large",
+  "area": "other",
+  "description": "The stored text prefix limit is 80000 characters.",
+  "expected_effect": "Long messages are stored beyond 8000 characters, so a task with many of them runs out of the byte budget and the run takes the text path.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "MAX_MSG = 8000,",
+    "new": "MAX_MSG = 80000,"
+   }
+  ]
+ },
+ {
+  "id": "listener_suite_kind_as_test",
+  "area": "matching",
+  "description": "A suite failure is recorded with kind test.",
+  "expected_effect": "A suite-level failure can be matched by the renderer (or makes a key a duplicate) instead of being ignored.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "record(d, r, 'suite')",
+    "new": "record(d, r, 'test')"
+   }
+  ]
+ },
+ {
+  "id": "listener_suite_not_recorded",
+  "area": "other",
+  "description": "A suite failure with a single failure object is not recorded.",
+  "expected_effect": "The written file lacks the suite-kind record of a class-level suite failure.",
+  "level": "files",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "&& r.failures) record(d, r, 'suite')",
+    "new": "&& r.failures.size() > 1) record(d, r, 'suite')"
+   }
+  ]
+ },
+ {
+  "id": "listener_suite_empty_failures_at_cap",
+  "area": "complete_dropped",
+  "description": "A failed suite without failures also goes into record().",
+  "expected_effect": "With exactly 2000 records, a failed suite that has no failure object makes the file incomplete.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": " && r.failures) record(d, r, 'suite')",
+    "new": ") record(d, r, 'suite')"
+   }
+  ]
+ },
+ {
+  "id": "stop_second_from_disk",
+  "area": "two_write_task_stop",
+  "description": "The second write is rebuilt from the file on disk instead of from memory.",
+  "expected_effect": "A file changed or replaced between the two writes is carried into the final file.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "synchronized (ckLock) { second = new LinkedHashMap(doc) }",
+    "new": "second = new LinkedHashMap(new groovy.json.JsonSlurper().parse(new File(testTask.reports.junitXml.outputLocation.get().asFile, 'ck-failures.json')) as Map)"
+   }
+  ]
+ },
+ {
+  "id": "stop_written_without_first_write",
+  "area": "two_write_task_stop",
+  "description": "Without a first write the hook writes an empty document.",
+  "expected_effect": "A failed task whose root afterSuite never fired (or could not write) gets a ck-failures.json with task_stop.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "Map doc = docHolder.get()\n",
+    "new": "Map doc = docHolder.get() ?: [v: 2, task: testTask.path, complete: true, records: []]\n"
+   }
+  ]
+ },
+ {
+  "id": "listener_write_through_link",
+  "area": "other",
+  "description": "The fixed file name is written directly instead of renaming the temp file over it.",
+  "expected_effect": "A link planted at ck-failures.json is written through and stays a link.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "java.nio.file.Files.move(tmp, new File(dir, 'ck-failures.json').toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)",
+    "new": "new File(dir, 'ck-failures.json').bytes = tmp.toFile().bytes"
+   }
+  ]
+ },
+ {
+  "id": "listener_temp_left_behind",
+  "area": "other",
+  "description": "The temp file is not deleted after a failed write.",
+  "expected_effect": "When the rename fails, a .ck-failures-*.tmp file stays in the XML folder.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "} finally { java.nio.file.Files.deleteIfExists(tmp) }",
+    "new": "} finally { }"
+   }
+  ]
+ },
+ {
+  "id": "listener_no_mkdirs",
+  "area": "other",
+  "description": "The XML folder is not created before writing.",
+  "expected_effect": "When the XML output folder does not exist yet at the root afterSuite, no ck-failures.json is written.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "dir.mkdirs()",
+    "new": "dir.exists()"
+   }
+  ]
+ },
+ {
+  "id": "listener_cc_unreadable_installs",
+  "area": "other",
+  "description": "An unreadable configuration-cache flag counts as not requested.",
+  "expected_effect": "With a stub whose flag read throws, the listener and default timeout are installed instead of nothing.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "boolean ccRequested = true",
+    "new": "boolean ccRequested = false"
+   }
+  ]
+ },
+ {
+  "id": "listener_timeout_bad_value_default",
+  "area": "other",
+  "description": "An unparsable override keeps the default.",
+  "expected_effect": "With -Dck.testTimeoutSeconds=abc the stub task gets 1200 seconds instead of no timeout.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "catch (Throwable e) { ckTimeout = 0L }",
+    "new": "catch (Throwable e) { }"
+   }
+  ]
+ },
+ {
+  "id": "listener_timeout_zero_applied",
+  "area": "other",
+  "description": "An override of 0 is applied.",
+  "expected_effect": "With -Dck.testTimeoutSeconds=0 the stub task gets a zero-second timeout instead of none.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "ckTimeout > 0L &&",
+    "new": "ckTimeout >= 0L &&"
+   }
+  ]
+ },
+ {
+  "id": "listener_timeout_max_excluded",
+  "area": "other",
+  "description": "The largest accepted override is rejected.",
+  "expected_effect": "With -Dck.testTimeoutSeconds=86400 the stub task gets no timeout.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "ckTimeout <= 86400L",
+    "new": "ckTimeout < 86400L"
+   }
+  ]
+ },
+ {
+  "id": "listener_timeout_override_ignored",
+  "area": "other",
+  "description": "The development override is parsed and then ignored.",
+  "expected_effect": "With -Dck.testTimeoutSeconds=60 the stub task gets 1200 seconds.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "if (t != null) ckTimeout = Long.parseLong(t.trim())",
+    "new": "if (t != null) Long.parseLong(t.trim())"
+   }
+  ]
+ },
+ {
+  "id": "listener_timeout_no_trim",
+  "area": "other",
+  "description": "The override is not trimmed.",
+  "expected_effect": "A value with surrounding spaces sets no timeout.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "Long.parseLong(t.trim())",
+    "new": "Long.parseLong(t)"
+   }
+  ]
+ },
+ {
+  "id": "isolate_tostring_unguarded",
+  "area": "callback_isolation",
+  "description": "A throwing toString is no longer guarded.",
+  "expected_effect": "A test exception whose toString throws loses its record: the file is incomplete and the whole run takes the text path.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "guarded { raw.toString() }",
+    "new": "raw.toString()"
+   }
+  ]
+ },
+ {
+  "id": "isolate_detail_message_unguarded",
+  "area": "callback_isolation",
+  "description": "Reading the detail message is not guarded.",
+  "expected_effect": "A stub getMessage on the details that throws loses the whole record and sets complete false instead of storing null.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "String dm = guarded { d.message }",
+    "new": "String dm = d.message"
+   }
+  ]
+ },
+ {
+  "id": "isolate_detail_class_unguarded",
+  "area": "callback_isolation",
+  "description": "Reading the detail class name is not guarded.",
+  "expected_effect": "A stub getClassName on the details that throws loses the whole record and sets complete false instead of storing null.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "guarded { d.className }",
+    "new": "d.className"
+   }
+  ]
+ },
+ {
+  "id": "isolate_stack_exception_only",
+  "area": "callback_isolation",
+  "description": "An Error from getStackTrace is not caught at the node.",
+  "expected_effect": "An Error from getStackTrace loses the whole record (complete false) instead of marking the node partial.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "st = got\n                }\n            } catch (Throwable e)",
+    "new": "st = got\n                }\n            } catch (Exception e)"
+   }
+  ]
+ },
+ {
+  "id": "isolate_suppressed_exception_only",
+  "area": "callback_isolation",
+  "description": "An Error from getSuppressed is not caught at the node.",
+  "expected_effect": "An Error from getSuppressed loses the whole record (complete false) instead of marking the node partial.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "depth + 1, frameBudget)\n            } catch (Throwable e)",
+    "new": "depth + 1, frameBudget)\n            } catch (Exception e)"
+   }
+  ]
+ },
+ {
+  "id": "isolate_type_lookup_exception_only",
+  "area": "callback_isolation",
+  "description": "An Error from the class-name lookup is not caught.",
+  "expected_effect": "A getExceptionClassName that throws an Error loses the record instead of falling back to the class name.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "} catch (Throwable e) { type = t.class.name }",
+    "new": "} catch (Exception e) { type = t.class.name }"
+   }
+  ]
+ },
+ {
+  "id": "isolate_listener_registration",
+  "area": "callback_isolation",
+  "description": "A failure to register the test listener is no longer swallowed.",
+  "expected_effect": "A stub addTestListener that throws makes the task configuration fail.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "            })\n        } catch (Throwable e) { }",
+    "new": "            })\n        } catch (java.io.IOException e) { }"
+   }
+  ]
+ },
+ {
+  "id": "isolate_hook_registration",
+  "area": "callback_isolation",
+  "description": "A failure to register the afterTask hook is no longer swallowed.",
+  "expected_effect": "A stub taskGraph whose afterTask throws makes the task configuration fail.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "            }\n        } catch (Throwable e) { }\n    }\n}",
+    "new": "            }\n        } catch (java.io.IOException e) { }\n    }\n}"
+   }
+  ]
+ },
+ {
+  "id": "isolate_logger_throw",
+  "area": "callback_isolation",
+  "description": "An error from the logger is not swallowed.",
+  "expected_effect": "When the write fails and the stub logger throws, the exception escapes from the root afterSuite or the hook.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/ckrunner/ck-structured-failures.init.gradle",
+    "old": "e.class.name) } catch (Throwable e2) { }",
+    "new": "e.class.name) } catch (java.io.IOException e2) { }"
+   }
+  ]
+ },
+ {
+  "id": "size_copy_one_byte_over",
+  "area": "size_caps",
+  "description": "The copy limit is one byte above 8 MiB.",
+  "expected_effect": "A ck-failures.json of 8 MiB plus one byte is copied, so record.json copy_rejected no longer lists it (the renderer still refuses it as too big).",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/handoff.py",
+    "old": "MAX_FAILURES = 8 * 1024 * 1024",
+    "new": "MAX_FAILURES = 8 * 1024 * 1024 + 1"
+   }
+  ]
+ },
+ {
+  "id": "size_renderer_one_byte_over",
+  "area": "size_caps",
+  "description": "The renderer limit is one byte above 8 MiB.",
+  "expected_effect": "load_structured accepts a file of 8 MiB plus one byte instead of returning 'too big'.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "SF_MAX_BYTES = 8 * 1024 * 1024 ",
+    "new": "SF_MAX_BYTES = 8 * 1024 * 1024 + 1 "
+   }
+  ]
+ },
+ {
+  "id": "line_generic_before_specific",
+  "area": "other",
+  "description": "The generic sentence is tried before the specific one.",
+  "expected_effect": "A timeout or exit with the no-records flag and no failed test prints the generic sentence.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if specific: return specific\n    if stop and stop.get(\"no_records\") and failed == 0: return SF_SENTENCE_GENERIC",
+    "new": "if stop and stop.get(\"no_records\") and failed == 0: return SF_SENTENCE_GENERIC\n    if specific: return specific"
+   }
+  ]
+ },
+ {
+  "id": "line_specific_suppressed_by_no_records",
+  "area": "other",
+  "description": "The specific sentence is skipped when the no-records flag is set.",
+  "expected_effect": "A timeout or exit with the flag prints the generic sentence (failed 0) or nothing instead of the specific one.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if specific: return specific",
+    "new": "if specific and not stop.get(\"no_records\"): return specific"
+   }
+  ]
+ },
+ {
+  "id": "line_generic_blocked_by_other",
+  "area": "other",
+  "description": "Any task_stop value blocks the generic sentence.",
+  "expected_effect": "A file with task_stop other or unknown and the no-records flag prints nothing instead of the generic sentence.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "stop.get(\"no_records\") and failed == 0",
+    "new": "stop.get(\"no_records\") and failed == 0 and not stop.get(\"task_stop\")"
+   }
+  ]
+ },
+ {
+  "id": "line_other_prints_generic",
+  "area": "other",
+  "description": "A task_stop of other or unknown prints the generic sentence by itself.",
+  "expected_effect": "A failed build with task_stop other, no flag and no failed test prints the generic sentence.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "stop.get(\"no_records\") and failed == 0",
+    "new": "(stop.get(\"no_records\") or stop.get(\"task_stop\")) and failed == 0"
+   }
+  ]
+ },
+ {
+  "id": "line_runner_branch_removed",
+  "area": "other",
+  "description": "The runner-timeout branch prints nothing.",
+  "expected_effect": "A run stopped at the runner's time limit has no TEST DID NOT FINISH line.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if runner_timeout: return SF_SENTENCE_RUNNER",
+    "new": "if runner_timeout: return None"
+   }
+  ]
+ },
+ {
+  "id": "line_runner_branch_last",
+  "area": "other",
+  "description": "The build-success check comes before the runner-timeout branch.",
+  "expected_effect": "did_not_finish_line with runner_timeout true and build_ok true returns None.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if runner_timeout: return SF_SENTENCE_RUNNER\n    if build_ok: return None",
+    "new": "if build_ok: return None\n    if runner_timeout: return SF_SENTENCE_RUNNER"
+   }
+  ]
+ },
+ {
+  "id": "line_runner_after_specific",
+  "area": "other",
+  "description": "A task_stop value takes precedence over the runner timeout.",
+  "expected_effect": "did_not_finish_line with runner_timeout and a timeout or process_exit value returns that sentence instead of the runner's.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if runner_timeout: return SF_SENTENCE_RUNNER",
+    "new": "if runner_timeout and not (stop and stop.get(\"task_stop\")): return SF_SENTENCE_RUNNER"
+   }
+  ]
+ },
+ {
+  "id": "line_runner_trigger_any_high_rc",
+  "area": "other",
+  "description": "Every exit code from 124 up counts as the runner's timeout.",
+  "expected_effect": "A build that exits 137 or 143 prints the runner time-limit sentence.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "failed, ok, rc == 124)",
+    "new": "failed, ok, rc >= 124)"
+   }
+  ]
+ },
+ {
+  "id": "line_runner_trigger_wrong_code",
+  "area": "other",
+  "description": "The trigger tests exit code 137 instead of 124.",
+  "expected_effect": "Exit 124 prints no runner sentence and exit 137 prints it.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "failed, ok, rc == 124)",
+    "new": "failed, ok, rc == 137)"
+   }
+  ]
+ },
+ {
+  "id": "line_runner_timeout_code",
+  "area": "other",
+  "description": "An expired build is given exit code 1.",
+  "expected_effect": "A build stopped by the runner's limit prints no runner sentence and its partial results are collected.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "except subprocess.TimeoutExpired:\n        rc = 124",
+    "new": "except subprocess.TimeoutExpired:\n        rc = 1"
+   }
+  ]
+ },
+ {
+  "id": "line_runner_results_still_collected",
+  "area": "other",
+  "description": "Results are copied also after the runner's timeout.",
+  "expected_effect": "After exit 124 the report shows counts and FAIL rows from partial results under the sentence saying none were collected.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "None if rc == 124 else resdir",
+    "new": "resdir"
+   }
+  ]
+ },
+ {
+  "id": "line_compile_treated_as_test",
+  "area": "other",
+  "description": "A ck-test compile is treated as a test run.",
+  "expected_effect": "A compile report gets a TESTS: line, and a compile stopped at the limit prints the runner sentence.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "tests = role == \"ck-test\" and cmd != \"compile\"",
+    "new": "tests = role == \"ck-test\""
+   }
+  ]
+ },
+ {
+  "id": "line_runner_sentence_for_ck_code",
+  "area": "other",
+  "description": "The runner sentence is also printed for ck-code.",
+  "expected_effect": "A ck-code compile stopped at the limit prints a TEST DID NOT FINISH line.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "print(\"\\n\".join(out[:MAX_LINES + 40]))\n        json.dump({\"run\": runid, \"role\": role,",
+    "new": "if rc == 124 and role == \"ck-code\": out.append(SF_SENTENCE_RUNNER)\n        print(\"\\n\".join(out[:MAX_LINES + 40]))\n        json.dump({\"run\": runid, \"role\": role,"
+   }
+  ]
+ },
+ {
+  "id": "line_text_timeout_changed",
+  "area": "other",
+  "description": "The timeout sentence loses its clause about the project's own limit.",
+  "expected_effect": "The timeout line differs from the approved text.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "(%d minutes unless the project sets its own); later results are missing.",
+    "new": "(%d minutes); later results are missing."
+   }
+  ]
+ },
+ {
+  "id": "line_text_exit_changed",
+  "area": "other",
+  "description": "The process-exit sentence loses Runtime.halt.",
+  "expected_effect": "The process_exit line differs from the approved text.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "(for example System.exit or Runtime.halt)",
+    "new": "(for example System.exit)"
+   }
+  ]
+ },
+ {
+  "id": "line_text_generic_changed",
+  "area": "other",
+  "description": "The generic sentence loses its second half.",
+  "expected_effect": "The generic line differs from the approved text.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "stopped before it ended normally; later results are missing.",
+    "new": "stopped before it ended normally."
+   }
+  ]
+ },
+ {
+  "id": "line_text_runner_changed",
+  "area": "other",
+  "description": "The runner sentence says that later results are missing.",
+  "expected_effect": "The runner-timeout line differs from the approved text.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "no test results were collected.",
+    "new": "later results are missing."
+   }
+  ]
+ },
+ {
+  "id": "line_minutes_wrong_divisor",
+  "area": "other",
+  "description": "The minutes are derived with the wrong divisor.",
+  "expected_effect": "The timeout line says 12 minutes instead of 20.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "(SF_DEFAULT_TIMEOUT_S // 60)",
+    "new": "(SF_DEFAULT_TIMEOUT_S // 100)"
+   }
+  ]
+ },
+ {
+  "id": "line_default_timeout_mismatch",
+  "area": "other",
+  "description": "The renderer's default timeout differs from the listener's.",
+  "expected_effect": "The timeout line says 30 minutes instead of 20.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "SF_DEFAULT_TIMEOUT_S = 1200 ",
+    "new": "SF_DEFAULT_TIMEOUT_S = 1800 "
+   }
+  ]
+ },
+ {
+  "id": "line_before_status",
+  "area": "other",
+  "description": "The sentence is printed above the status line.",
+  "expected_effect": "The TEST DID NOT FINISH line comes before TESTS: instead of after it.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "out.append(status)\n            if dnf: out.append(dnf)",
+    "new": "if dnf: out.append(dnf)\n            out.append(status)"
+   }
+  ]
+ },
+ {
+  "id": "line_after_failure_rows",
+  "area": "other",
+  "description": "The sentence is appended after the failure blocks.",
+  "expected_effect": "With failures present the line appears at the end of the report, not next to the status line.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "            if dnf: out.append(dnf)\n            room = (MAX_LINES + 40 - len(out)) // 4       # whole failure blocks (4 rows each) that fit under the total cap\n            out += [\"  \" + l for l in lines[:4 * min(room, MAX_LINES // 4)]]   # item 12: never splits a block; at most 30 blocks\n",
+    "new": "            room = (MAX_LINES + 40 - len(out) - (1 if dnf else 0)) // 4\n            out += [\"  \" + l for l in lines[:4 * min(room, MAX_LINES // 4)]]\n            if dnf: out.append(dnf)\n"
+   }
+  ]
+ },
+ {
+  "id": "line_room_ignores_sentence",
+  "area": "other",
+  "description": "The room for failure blocks is computed before the sentence is added.",
+  "expected_effect": "At the output cap the last failure block loses its omitted-frames row.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if dnf: out.append(dnf)\n            room = (MAX_LINES + 40 - len(out)) // 4       # whole failure blocks (4 rows each) that fit under the total cap\n",
+    "new": "room = (MAX_LINES + 40 - len(out)) // 4\n            if dnf: out.append(dnf)\n"
+   }
+  ]
+ },
+ {
+  "id": "line_dropped_when_full",
+  "area": "other",
+  "description": "The sentence is added only when the report still has room.",
+  "expected_effect": "With many diagnostics or rejected files the TEST DID NOT FINISH line is missing.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if dnf: out.append(dnf)",
+    "new": "if dnf and len(out) < MAX_LINES + 40 - 5: out.append(dnf)"
+   }
+  ]
+ },
+ {
+  "id": "line_skipped_counted_as_failed",
+  "area": "other",
+  "description": "The skipped count is added to the failed count.",
+  "expected_effect": "A killed run with its one skipped test loses the generic sentence.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "(stop_info, failed, ok,",
+    "new": "(stop_info, failed + skipped, ok,"
+   }
+  ]
+ },
+ {
+  "id": "line_build_ok_from_rc_only",
+  "area": "other",
+  "description": "Build success is judged from the exit code alone.",
+  "expected_effect": "An exit-0 run whose log lacks BUILD SUCCESSFUL prints no sentence although the report says BUILD FAILED.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "(stop_info, failed, ok,",
+    "new": "(stop_info, failed, rc == 0,"
+   }
+  ]
+ },
+ {
+  "id": "stop_bad_value_refuses_file",
+  "area": "other",
+  "description": "An unrecognised task_stop refuses the file.",
+  "expected_effect": "A file with a bad task_stop sends the whole run to the text path as bad shape.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "flags[\"task_stop\"] = ts if isinstance(ts, str) and ts in SF_STOPS else \"unknown\"",
+    "new": "if not (isinstance(ts, str) and ts in SF_STOPS): return None, \"bad shape\"\n                flags[\"task_stop\"] = ts"
+   }
+  ]
+ },
+ {
+  "id": "stop_non_string_refuses_file",
+  "area": "other",
+  "description": "A non-string task_stop raises inside the loader.",
+  "expected_effect": "A null or numeric task_stop refuses the whole file as bad json.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "flags[\"task_stop\"] = ts if isinstance(ts, str) and ts in SF_STOPS else \"unknown\"",
+    "new": "flags[\"task_stop\"] = ts if ts.strip() in SF_STOPS else \"unknown\""
+   }
+  ]
+ },
+ {
+  "id": "stop_null_key_ignored",
+  "area": "other",
+  "description": "A null task_stop counts as absent.",
+  "expected_effect": "record.json lacks task_stop for a null value instead of saying unknown.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if \"task_stop\" in data:",
+    "new": "if data.get(\"task_stop\") is not None:"
+   }
+  ]
+ },
+ {
+  "id": "shape_suite_records_unchecked",
+  "area": "other",
+  "description": "Suite-kind records are not shape-checked.",
+  "expected_effect": "A file with a malformed suite record is used instead of refused as bad shape.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "all(sf_record_ok(r) for r in data[\"records\"])",
+    "new": "all(sf_record_ok(r) for r in data[\"records\"] if not isinstance(r, dict) or r.get(\"kind\") != \"suite\")"
+   }
+  ]
+ },
+ {
+  "id": "shape_any_kind",
+  "area": "other",
+  "description": "Any kind string is accepted.",
+  "expected_effect": "A record of an unknown kind no longer makes the file bad shape.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "r.get(\"kind\") in (\"test\", \"suite\")",
+    "new": "isinstance(r.get(\"kind\"), str)"
+   }
+  ]
+ },
+ {
+  "id": "shape_partial_type_unchecked",
+  "area": "renderer_partial_gate",
+  "description": "partial need not be a boolean.",
+  "expected_effect": "A node whose partial is null or 0 takes the structured path instead of the whole file being refused; a node with the key missing ends the run in a traceback.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": " or not isinstance(n.get(\"partial\"), bool): return False",
+    "new": ": return False"
+   }
+  ]
+ },
+ {
+  "id": "shape_suppressed_not_checked",
+  "area": "other",
+  "description": "Suppressed nodes are not shape-checked.",
+  "expected_effect": "A file with a malformed suppressed node is not refused as bad shape.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "return all(sf_node_ok(x, depth + 1) for x in n[\"suppressed\"]) and",
+    "new": "return"
+   }
+  ]
+ },
+ {
+  "id": "shape_cause_not_checked",
+  "area": "other",
+  "description": "Cause nodes are not shape-checked.",
+  "expected_effect": "A file with a malformed cause node is not refused as bad shape.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": " and (n.get(\"cause\") is None or sf_node_ok(n[\"cause\"], depth + 1))",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "id": "shape_frames_above_total",
+  "area": "other",
+  "description": "More frames than frames_total are accepted.",
+  "expected_effect": "A node listing more frames than its total is used instead of refused.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "len(n[\"frames\"]) <= ft and ",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "id": "shape_reader_depth_small",
+  "area": "cycle_depth_node_guard",
+  "description": "The reader's depth limit is below the listener's.",
+  "expected_effect": "A complete chain 21 to 25 deep refuses the whole file as bad shape.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "SF_MAX_DEPTH = 30",
+    "new": "SF_MAX_DEPTH = 20"
+   }
+  ]
+ },
+ {
+  "id": "shape_reader_depth_boundary",
+  "area": "cycle_depth_node_guard",
+  "description": "The reader refuses the listener's deepest cut node.",
+  "expected_effect": "A chain cut at the depth limit (cut node at depth 26) refuses the whole file instead of sending only that failure to the text path.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "SF_MAX_DEPTH = 30",
+    "new": "SF_MAX_DEPTH = 25"
+   }
+  ]
+ },
+ {
+  "id": "shape_frames_total_limit_small",
+  "area": "frame_budgets",
+  "description": "The reader limits frames_total to the per-node kept cap.",
+  "expected_effect": "A node with more than 1024 real frames refuses the whole file instead of only marking that failure partial.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "SF_MAX_FRAMES_TOTAL = 100_000",
+    "new": "SF_MAX_FRAMES_TOTAL = 1024"
+   }
+  ]
+ },
+ {
+  "id": "reason_incomplete_as_bad_shape",
+  "area": "complete_dropped",
+  "description": "An incomplete file gets the bad-shape reason.",
+  "expected_effect": "failure_paths says bad shape instead of incomplete.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "return None, \"incomplete\"",
+    "new": "return None, \"bad shape\""
+   }
+  ]
+ },
+ {
+  "id": "reason_link_as_no_file",
+  "area": "other",
+  "description": "The loader reports a link as no file.",
+  "expected_effect": "load_structured returns 'no file' for a linked file.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if os.path.islink(p): return None, \"link\"",
+    "new": "if os.path.islink(p): return None, \"no file\""
+   }
+  ]
+ },
+ {
+  "id": "reason_copy_link_lost",
+  "area": "other",
+  "description": "A link refused at copy time loses its reason.",
+  "expected_effect": "failure_paths no longer says link for a linked ck-failures.json.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if stat.S_ISLNK(st.st_mode): return \"link\"",
+    "new": "if stat.S_ISLNK(st.st_mode): return \"not copied\""
+   }
+  ]
+ },
+ {
+  "id": "reason_copy_not_plain_lost",
+  "area": "other",
+  "description": "A non-plain file refused at copy time is reported as no file.",
+  "expected_effect": "failure_paths says no file for a folder or FIFO named ck-failures.json.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "return \"not a plain file\"\n    if st.st_size",
+    "new": "return \"no file\"\n    if st.st_size"
+   }
+  ]
+ },
+ {
+  "id": "reason_no_records_swapped",
+  "area": "other",
+  "description": "The no-records reason is never used.",
+  "expected_effect": "failure_paths says 'no record for this test' when the listener recorded nothing for a failed task.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "SF_NO_RECORDS_WHY if sf_flags.get(\"no_records\") else \"no record for this test\"",
+    "new": "\"no record for this test\""
+   }
+  ]
+ },
+ {
+  "id": "reason_paths_structured_only",
+  "area": "other",
+  "description": "Only structured failures are recorded in failure_paths.",
+  "expected_effect": "record.json failure_paths lacks every text-path failure and its reason.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if paths is not None:\n",
+    "new": "if paths is not None and top is not None:\n"
+   }
+  ]
+ },
+ {
+  "id": "load_no_records_key_presence",
+  "area": "other",
+  "description": "The flag counts whenever the key is present.",
+  "expected_effect": "A file with no_records_for_failed_task false prints the generic sentence.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "data.get(\"no_records_for_failed_task\") is True",
+    "new": "\"no_records_for_failed_task\" in data"
+   }
+  ]
+ },
+ {
+  "id": "load_no_records_flag_lost",
+  "area": "other",
+  "description": "The loader stores the flag under the wrong name.",
+  "expected_effect": "No generic sentence and no no-records reason, although the file has the flag.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "is True: flags[\"no_records\"] = True",
+    "new": "is True: flags[\"no_record\"] = True"
+   }
+  ]
+ },
+ {
+  "id": "match_error_only_not_counted",
+  "area": "matching",
+  "description": "A case that holds only an error is not counted for its key.",
+  "expected_effect": "A failure reported as <error> takes the text path as a duplicate key instead of the structured path.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if case.find(\"failure\") is not None or case.find(\"error\") is not None:",
+    "new": "if case.find(\"failure\") is not None:"
+   }
+  ]
+ },
+ {
+  "id": "match_last_record_wins",
+  "area": "matching",
+  "description": "A later record replaces an earlier one of the same key.",
+  "expected_effect": "Two records of one key are not seen as duplicates: the last one is used.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "out.setdefault((r[\"class\"], r[\"test\"]), []).append(r)",
+    "new": "out[(r[\"class\"], r[\"test\"])] = [r]"
+   }
+  ]
+ },
+ {
+  "id": "match_length_only",
+  "area": "matching",
+  "description": "The hash is not compared.",
+  "expected_effect": "A message with the same prefix and length but another ending matches the record.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "and xml_dig == (n, h)",
+    "new": "and xml_dig[0] == n"
+   }
+  ]
+ },
+ {
+  "id": "match_unhashed_prefix",
+  "area": "matching",
+  "description": "A field without length and hash matches as a prefix.",
+  "expected_effect": "A record without _len/_sha matches an XML message that only begins like it.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "return xml_norm == sf_norm(t)\n",
+    "new": "return xml_norm.startswith(sf_norm(t))\n"
+   }
+  ]
+ },
+ {
+  "id": "match_renderer_lone_cr",
+  "area": "matching",
+  "description": "The renderer no longer treats a lone CR as a line end.",
+  "expected_effect": "A message with a lone CR fails the hashed match, and a cause message is not cut at the CR.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "LINE_BREAK_RE = re.compile(r\"\\r\\n|\\r|\\n\")",
+    "new": "LINE_BREAK_RE = re.compile(r\"\\r\\n|\\n\")"
+   }
+  ]
+ },
+ {
+  "id": "match_fold_not_stripped",
+  "area": "matching",
+  "description": "Folding keeps leading and trailing white space.",
+  "expected_effect": "An XML message differing only by outer white space takes the text path.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "re.sub(r\"\\s+\", \" \", s or \"\").strip()",
+    "new": "re.sub(r\"\\s+\", \" \", s or \"\")"
+   }
+  ]
+ },
+ {
+  "id": "match_built_form_removed",
+  "area": "matching",
+  "description": "The dtype plus dmsg form for records without xm is not tried.",
+  "expected_effect": "A record without xm is matched by a later fallback or takes the text path.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "or (built is not None and xn == built)",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "id": "match_missing_xml_type",
+  "area": "matching",
+  "description": "A failure element without a type attribute is no longer accepted.",
+  "expected_effect": "Such a failure takes the text path as a type mismatch.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "if xml_type is not None and xml_type not in",
+    "new": "if xml_type not in"
+   }
+  ]
+ },
+ {
+  "id": "rows_cause_before_suppressed",
+  "area": "other",
+  "description": "Cause frames are listed before suppressed frames.",
+  "expected_effect": "at: lists frames in another order than printStackTrace.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "for s in n[\"suppressed\"]: cut += sf_frames(s, out)\n    if n.get(\"cause\") is not None: cut += sf_frames(n[\"cause\"], out)",
+    "new": "if n.get(\"cause\") is not None: cut += sf_frames(n[\"cause\"], out)\n    for s in n[\"suppressed\"]: cut += sf_frames(s, out)"
+   }
+  ]
+ },
+ {
+  "id": "rows_negative_cut",
+  "area": "other",
+  "description": "The cut count can go negative.",
+  "expected_effect": "omitted frames is too small for a failure whose nodes share frames with their parent.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "cut = max(0, own - len(n[\"frames\"]))",
+    "new": "cut = own - len(n[\"frames\"])"
+   }
+  ]
+ },
+ {
+  "id": "rows_unqualified_ends_chain",
+  "area": "other",
+  "description": "A cause without a package ends the chain.",
+  "expected_effect": "causes: omits the causes behind a type without a package.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "causes += [clean(row.strip())[:SF_CAUSE_CHARS]]\n",
+    "new": "causes += [clean(row.strip())[:SF_CAUSE_CHARS]]\n        else: break\n"
+   }
+  ]
+ },
+ {
+  "id": "rows_cause_length_uncut",
+  "area": "other",
+  "description": "Cause rows are not cut to 300 characters.",
+  "expected_effect": "A long cause shows more than 300 characters.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "clean(row.strip())[:SF_CAUSE_CHARS]",
+    "new": "clean(row.strip())"
+   }
+  ]
+ },
+ {
+  "id": "rows_cause_length_constant",
+  "area": "other",
+  "description": "The cause row limit is 400.",
+  "expected_effect": "A long cause shows up to 400 characters.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "SF_CAUSE_CHARS = 300 ",
+    "new": "SF_CAUSE_CHARS = 400 "
+   }
+  ]
+ },
+ {
+  "id": "rows_cause_message_dropped",
+  "area": "other",
+  "description": "Cause rows show the type only.",
+  "expected_effect": "causes: loses the message text.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "(\": \" + one_line(head) if head else \"\")",
+    "new": "\"\""
+   }
+  ]
+ },
+ {
+  "id": "rows_cause_control_kept",
+  "area": "other",
+  "description": "Control characters in a cause message are not replaced.",
+  "expected_effect": "filter_results returns a cause row containing the control characters.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": "\": \" + one_line(head)",
+    "new": "\": \" + head"
+   }
+  ]
+ },
+ {
+  "id": "rows_file_shape_unchecked",
+  "area": "other",
+  "description": "The file-name shape check is dropped.",
+  "expected_effect": "at: shows a test file whose name has parentheses or a colon, which the text path would not accept.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/ck_run.py",
+    "old": " and SF_FILE_RE.fullmatch(fname) and num > 0",
+    "new": " and num > 0"
+   }
+  ]
+ },
+ {
+  "id": "copy_json_skipped_at_file_limit",
+  "area": "other",
+  "description": "The JSON is counted against the file limit.",
+  "expected_effect": "With 500 XML result files ck-failures.json is not copied, so failure_paths says no file and every failure takes the text path.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/handoff.py",
+    "old": "if present:",
+    "new": "if present and copied < max_files:"
+   }
+  ]
+ },
+ {
+  "id": "copy_json_counted_as_file",
+  "area": "other",
+  "description": "The JSON is added to the copied count.",
+  "expected_effect": "copy_results returns one more, visible as copy_count in record.json.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/handoff.py",
+    "old": "total += len(got[0])\n",
+    "new": "total += len(got[0]); copied += 1\n"
+   }
+  ]
+ },
+ {
+  "id": "copy_missing_json_listed",
+  "area": "other",
+  "description": "A missing JSON is treated as present.",
+  "expected_effect": "A run without the file lists ck-failures.json as rejected and failure_paths says 'not copied' instead of 'no file'.",
+  "level": "report",
+  "edits": [
+   {
+    "file": "sep/runner/handoff.py",
+    "old": "if present:",
+    "new": "if True:"
+   }
+  ]
+ },
+ {
+  "id": "copy_default_json_bound_zero",
+  "area": "freshness",
+  "description": "Without json_newer_than the JSON has no age bound.",
+  "expected_effect": "copy_results(newer_than=T) without json_newer_than copies a JSON older than T.",
+  "level": "files",
+  "edits": [
+   {
+    "file": "sep/runner/handoff.py",
+    "old": "newer_than if json_newer_than is None else json_newer_than",
+    "new": "0 if json_newer_than is None else json_newer_than"
+   }
+  ]
+ },
+ {
+  "id": "copy_freshness_no_int",
+  "area": "freshness",
+  "description": "The copy compares with the fractional start time.",
+  "expected_effect": "A file stamped in the same second as, but before, a fractional bound is not copied.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/runner/handoff.py",
+    "old": "st.st_mtime < int(newer_than)",
+    "new": "st.st_mtime < newer_than"
+   }
+  ]
+ },
+ {
+  "id": "copy_utime_failure_keeps_file",
+  "area": "freshness",
+  "description": "A failure to keep the modification time leaves the copy in place.",
+  "expected_effect": "With os.utime failing, the copy stays with a fresh time and is not listed as rejected.",
+  "level": "driver",
+  "edits": [
+   {
+    "file": "sep/runner/handoff.py",
+    "old": "except OSError: os.remove(FAILURES_NAME, dir_fd=out); bad.append(FAILURES_NAME); total -= len(got[0])",
+    "new": "except OSError: pass"
+   }
+  ]
+ }
+]
