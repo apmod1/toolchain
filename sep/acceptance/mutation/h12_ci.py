@@ -81,7 +81,7 @@ BY_ID = dict((m["id"], m) for m in RAW)
 ONLY = [x for x in os.environ.get("CK_ONLY_IDS", "").replace(",", " ").split() if x]   # a SUBSET re-run (survivors after a test was added): the summary says so and the bar is not judged
 if ONLY:
     assert set(ONLY) <= set(IDS), "unknown id in CK_ONLY_IDS"
-    IDS = [i for i in IDS if i in ONLY]
+    IDS = list(dict.fromkeys(ONLY))                 # the order given: mutants with no record first, then the unclear ones
 FILES = sorted({e["file"] for m in RAW for e in m["edits"]})
 PATHS = dict((f, os.path.join(ROOT, f)) for f in FILES if f in ALLOWED)
 
@@ -476,7 +476,7 @@ def mode_triage(d, outdir, final=False):
     sj = json.load(open(os.path.join(outdir or d, "summary.json")))
     rows = sj["rows"]
     t0_ok = sj["baseline_passed"] and not sj["invalid_run"]
-    retry = [r["id"] for r in rows if r["verdict"] in ("missing", "unclear") and not r.get("retried")] if (t0_ok and not final) else []
+    retry = ([r["id"] for r in rows if r["verdict"] == "missing"] + [r["id"] for r in rows if r["verdict"] == "unclear" and not r.get("retried")]) if (t0_ok and not final) else []
     groups = {"killed": [], "string_only": [], "survived_report_files": [], "survived_driver": [], "survived_no_level": [], "unclear_after_retry": [], "missing_after_retry": [], "to_retry": list(retry), "void": []}
     for r in rows:
         v = r["verdict"]; ids = None
