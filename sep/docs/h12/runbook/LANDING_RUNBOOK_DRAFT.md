@@ -1,8 +1,9 @@
-# H12 landing runbook (DRAFT v4, 2026-12-25)
+# H12 landing runbook (DRAFT v5, 2026-12-25)
 
 ## 0. Status and how to use this runbook
 
-- **This is a DRAFT, version 4. It is not approved by the owner. Nothing in it has been run.** Version 3 (`~/ck-h12/RUNBOOK_DRAFT.v3.frozen.md`, sha256 `6104cfef53e74933f8b8016b8633c45041e2d5e820dbb42eeb72ce056c4b0730`) was checked by a short third verification (`sep/docs/h12/advisor/RUNBOOK_VERIFICATION_v3_2026-12-25.md`). Version 2 (`~/ck-h12/RUNBOOK_DRAFT.v2.frozen.md`, sha256 `80d96c7c568e4b106a3deed5eb3575ea1c6b91028bd95ffffa2e79225883857d`) was re-verified before that. Version 1 (`~/ck-h12/RUNBOOK_DRAFT.v1.md`, sha256 `080845bfa53de5637a7014951c8c626cc607e9d6fe2318206810d475a0e0ddf5`) was written from files only by a read-only drafting agent and fact-checked by a first verifier (`sep/docs/h12/advisor/RUNBOOK_VERIFICATION_2026-12-25.md`).
+- **This is a DRAFT, version 5. It is not approved by the owner. Nothing in it has been run.** Version 4 (`~/ck-h12/RUNBOOK_DRAFT.v4.frozen.md`, sha256 `437524b9ea9106e495616fd0667fdb50200ec0a745349bf6b0985d6a2b43b2cb`) is kept below as history: Version 3 (`~/ck-h12/RUNBOOK_DRAFT.v3.frozen.md`, sha256 `6104cfef53e74933f8b8016b8633c45041e2d5e820dbb42eeb72ce056c4b0730`) was checked by a short third verification (`sep/docs/h12/advisor/RUNBOOK_VERIFICATION_v3_2026-12-25.md`). Version 2 (`~/ck-h12/RUNBOOK_DRAFT.v2.frozen.md`, sha256 `80d96c7c568e4b106a3deed5eb3575ea1c6b91028bd95ffffa2e79225883857d`) was re-verified before that. Version 1 (`~/ck-h12/RUNBOOK_DRAFT.v1.md`, sha256 `080845bfa53de5637a7014951c8c626cc607e9d6fe2318206810d475a0e0ddf5`) was written from files only by a read-only drafting agent and fact-checked by a first verifier (`sep/docs/h12/advisor/RUNBOOK_VERIFICATION_2026-12-25.md`).
+- **What changed in v5 (one paragraph; the list is `~/ck-h12/RUNBOOK_v5_CHANGELOG.md`, the diff `~/ck-h12/RUNBOOK_v4_to_v5.diff`).** Every owner copy of `testDebugUnitTest` (the `outapp-<run>` copies, SC-5 and the Stop paths that use it) is now a `sudo cp -a` followed by `sudo chown -R vboxuser:vboxuser`, because `testDebugUnitTest/binary/results-generic.bin` is mode 600 owned by `ckrunner` (read on the live disk) and a plain `cp -r` by the owner fails on it; U-27 is resolved (negatively, then fixed this way); the other places where the owner reads files under `out/app` or `results/` were checked and need no change.
 - **What changed in v4 (one paragraph; the line-by-line list and the table of every build run are in `~/ck-h12/RUNBOOK_v4_CHANGELOG.md`, the text diff is `~/ck-h12/RUNBOOK_v3_to_v4.diff`).** A second pass through section 9 after a re-install uses `rollback2` names; a re-install suffixes every section 5 file name that is written or read, with an `ls` precheck; the short cleanup SC now reaps, checks the run folder and, when the run folder lacks the results (rc 124, `RUNNER REFUSED`, any L2 run, any Stop), copies `out/app/test-results/testDebugUnitTest` to `~/ck-h12/live/outapp-<run>` before anything is deleted; U-26 is answered by the code and removed; the V-5g and V-6 Stops cover a missing `exit=` line; the three placement `cp` lines are preceded by a `sha256sum` check; D-2, D-13, 12 (k) and the section 4 Stop path were corrected; the nits were applied.
 - **What changed in v3 (kept;  the line-by-line list is `~/ck-h12/RUNBOOK_v3_CHANGELOG.md`, the text diff is `~/ck-h12/RUNBOOK_v2_to_v3.diff`).** The two blockers of the re-verification were fixed: a cleanup (R-6c) now follows the rollback builds before any `ck_run.sh` run in section 9, and a re-install after a drill writes every section 5 file with the suffix `-reinstall` so that no first-install evidence is overwritten; a short cleanup SC now follows every `ck_run.sh` run in sections 6, 7 and 9. The 13 should-fix items were applied (tags and ids, the Stop path of section 4, P-10 moved to I-pre, the evidence-copy names, a third terminal for the worker check, a positive control for the rollback listener check, `tee` of the counts, the approval boundary 4b for the re-install, the section 12 additions (j) to (q)) together with the nits.
 - **What changed in v2 (kept from the previous version; list `~/ck-h12/RUNBOOK_v2_CHANGELOG.md`, diff `~/ck-h12/RUNBOOK_v1_to_v2.diff`).** The verifier's corrections E1 to E30 and the lists B and C were applied, except where noted in the changelog. The main changes: the cleanup of the shared `out/app` moved to the end of section 5, with the evidence copies first, so that no `ck_run.sh` run happens while hidden-test output is still there; the gates were renamed LG-1 to LG-13 (they clashed with the plan's G0 to G5); a precheck protects the `.pre-h12` backup from being overwritten; the candidate's hash is checked by the owner around the install; the rollback of the repository copy is one line from commit `f6b6279`; the rollback drill is required unless the owner waives it; missing folder, evidence copies, explicit commands and Stop lines were added; the owner-approval boundaries are explicit; and section 12 lists the questions that only the owner can rule on.
@@ -174,7 +175,7 @@ Expect: `2f7856391ebe656821a1250813443f44cbcbab4db21ae7930625c22ba1dc90f1` (read
 
 **I-pre [OWNER] (after B-4, before I-0) The rollback is ready.** Ready means: the rollback steps of section 9 are in front of the owner and the backup of section 3 exists and is verified (B-2 to B-4). (This was P-10 in v2.) On a re-install (A-3) B-2 to B-4 are run again first; they are read-only. Stop: any of B-2 to B-4 missing or failed: do not install.
 
-**Rule for the whole of sections 4 to 8:** no agent role runs `ck_run.sh` from I-1 until the owner's decision at A-4 (spec line 190: not "used generally" before items 5 and 6). On any Stop from I-1 to the end of section 5: run no build and no `ck_run.sh`. On the owner's word: reap and `pgrep` = 0; V-5j only if V-5d was started; V-5k only for the canaries that were placed; the evidence copies only of the runs that were done (V-5i2 and/or V-7b); if the run itself stopped before its counts were taken, first `cp -r /media/temp_storage/strongbox-build/out/app/test-results/testDebugUnitTest ~/ck-h12/live/outapp-stop` (the same reading as in SC; a name that exists is not reused); then C-0, C-1 and C-4; C-2 and C-3 only if `ck-run/o3-full` exists; C-5 only for the files those runs wrote; then the rollback R-1 to R-5. `ck_run.sh` stays forbidden until the owner says otherwise.
+**Rule for the whole of sections 4 to 8:** no agent role runs `ck_run.sh` from I-1 until the owner's decision at A-4 (spec line 190: not "used generally" before items 5 and 6). On any Stop from I-1 to the end of section 5: run no build and no `ck_run.sh`. On the owner's word: reap and `pgrep` = 0; V-5j only if V-5d was started; V-5k only for the canaries that were placed; the evidence copies only of the runs that were done (V-5i2 and/or V-7b); if the run itself stopped before its counts were taken, first the SC-5 copy steps with `<run>` = `stop` (the destination is `~/ck-h12/live/outapp-stop`: `ls` precheck, `sudo cp -a`, `sudo chown -R`, `ls -lR`; a name that exists is not reused); then C-0, C-1 and C-4; C-2 and C-3 only if `ck-run/o3-full` exists; C-5 only for the files those runs wrote; then the rollback R-1 to R-5. `ck_run.sh` stays forbidden until the owner says otherwise.
 
 **I-0 [OWNER] The candidate is the file the owner approved.** The candidate is user-writable, so its hash is checked immediately before the install.
 
@@ -508,7 +509,7 @@ Expect for SC-1 to SC-3: no output, no output, `0`. Stop: any other count.
 
 **SC-4 [COORDINATOR, read-only]** Confirm that `~/toolchain/sep/runs/<id>/record.json` exists and that `~/toolchain/sep/runs/<id>/results` holds `TEST-*.xml`, that the report (captured with `2>&1`) has no `RUNNER warning: could not delete the scratch tree` line (`ck_run.py` lines 158 to 159), and that `ls /media/temp_storage/strongbox-build/ck-run /media/temp_storage/strongbox-build/results` shows only `h12-base` (the state on 2026-12-25). Stop: anything else.
 
-**SC-5 [OWNER] The copy of the shared output, ALWAYS after an L2 run and after any run that stopped, and whenever SC-4 found `record.json` or the XML missing (rc 124; `RUNNER REFUSED`).** `<run>` is `l2`, `od9-hang`, `od9-exit` or `rollback-r8` (`rollback2-r8` on a second rollback pass; `-reinstall` is appended if a run is repeated after a re-install). `testDebugUnitTest` is `drwxrwsr-x ckrunner:ckbuild`, its files are mode 664 and its parent folders are world-readable (`stat`, 2026-12-25), so the owner can copy it. First check that the destination does not exist (a `cp -r` into an existing folder would nest):
+**SC-5 [OWNER, root] The copy of the shared output, ALWAYS after an L2 run and after any run that stopped, and whenever SC-4 found `record.json` or the XML missing (rc 124; `RUNNER REFUSED`).** `<run>` is `l2`, `od9-hang`, `od9-exit` or `rollback-r8` (`rollback2-r8` on a second rollback pass; `-reinstall` is appended if a run is repeated after a re-install). **Why root:** `testDebugUnitTest` is `drwxrwsr-x ckrunner:ckbuild` and its XML files are mode 664, but `testDebugUnitTest/binary/results-generic.bin` is `-rw------- ckrunner:ckbuild` (mode 600; read on the live disk, 2828 bytes, 2026-12-20); the owner cannot read it, so a plain `cp -r` by the owner stops on it. The copy is therefore made with `sudo cp -a` and handed to the owner with `sudo chown -R`. No new privilege is needed: the owner already runs `sudo cp -p` (`PHASE_C_INSTALL.md` lines 35 and 36), `sudo cp -as` (line 54) and `sudo rm`, and the handoff lists `sudo chown ...` lines for the owner (`SESSION_HANDOFF_AGENT_BUILDING.md` lines 226 to 245, "Rebuilding the build disk"). `sudo chown` itself is not in the install doc; it is used in the handoff, so this runbook's use is a new line of the same kind. The copy preserves hidden-test output (the XML and binary results of tests the owner may not show to any agent): it stays in `~/ck-h12/live/` (mode 700 if the owner rules so, P-8 and section 12 (f)), outside git, and is never copied into a repo file, an agent workspace or a message to an agent. First check that the destination does not exist (a copy into an existing folder would nest):
 
 ```
 ls ~/ck-h12/live/outapp-<run>
@@ -516,13 +517,31 @@ ls ~/ck-h12/live/outapp-<run>
 
 Expect: `No such file or directory`. Stop: it exists.
 
+Record what the source holds (the folders are readable; the listing needs no sudo):
+
 ```
-cp -r /media/temp_storage/strongbox-build/out/app/test-results/testDebugUnitTest ~/ck-h12/live/outapp-<run>
+ls -l /media/temp_storage/strongbox-build/out/app/test-results/testDebugUnitTest/binary
+```
+
+Expect: the files and their sizes (on 2026-12-25: `output-events.bin` 0 bytes, `results-generic.bin` 2828 bytes; the current run's sizes may differ). Write the listing to `~/ck-h12/live/`.
+
+```
+sudo cp -a /media/temp_storage/strongbox-build/out/app/test-results/testDebugUnitTest ~/ck-h12/live/outapp-<run>
 ```
 
 Expect: no output. Stop: any error (do not run C-1).
 
-**UNKNOWN (U-27):** whether every file under `testDebugUnitTest/binary/` is readable by the owner was not observed (only the XML file there was listed, mode 664). If the `cp` fails for that reason, do not delete: tell the coordinator.
+```
+sudo chown -R vboxuser:vboxuser ~/ck-h12/live/outapp-<run>
+```
+
+Expect: no output. Stop: any error (do not run C-1).
+
+```
+ls -lR ~/ck-h12/live/outapp-<run>
+```
+
+Expect: every file and folder owned by `vboxuser:vboxuser`; the `TEST-*.xml` files and `binary/` with the same file names and sizes as the listing above, `binary/results-generic.bin` present (2828 bytes on 2026-12-25, or the size recorded above). Stop: a file not owned by `vboxuser`, a `binary/` file missing or of another size than the source listing, any error. Do not run C-1 until this listing is right.
 
 **SC-6 [OWNER, root]** Then C-1 and C-4 of section 5 (the commands are there; not C-2 and C-3, because `ck-run/o3-full` is gone after section 5 C-3, except inside R-6c where all five of C-0 to C-4 are run). No second `ck_run.sh` run starts before SC has been done after the first.
 
@@ -835,7 +854,7 @@ ls ~/ck-h12/live/results-rollback-probe
 
 Expect: `TEST-*.xml` files and no `ck-failures.json`. Stop: the JSON in either place, a `handoff: rejected` line, or no XML (an empty or missing folder proves nothing).
 
-**R-6c [OWNER, root]** After the listener-gone checks and before R-7 and R-8: the copies of R-6a (`results-rollback-probe`, `build-rollback-probe.log`) and of R-6b (`results-rollback-e10`, `build-rollback-e10.log`) must exist in `~/ck-h12/live/` (the coordinator checks); then the cleanup C-0 to C-4 of section 5 (`ck-run/o3-full` exists again here, so all five apply); then C-5 with the rollback file names (`rollback-probe.log`, `.tests`, `.counts`, `results-rollback-probe`, `build-rollback-probe.log`, `e10-rollback.log`, `.tests`, `.counts`, `results-rollback-e10`, `build-rollback-e10.log`). No `ck_run.sh` (R-8) before R-6c. If R-6a or R-6b stopped before its copies were made, make them first (V-5i2 and V-7b with the rollback names, `rollback2` on a second pass) or, if no counts were taken, `cp -r /media/temp_storage/strongbox-build/out/app/test-results/testDebugUnitTest ~/ck-h12/live/outapp-rollback-stop` (`outapp-rollback2-stop` on a second pass; check first with `ls` that the name does not exist); R-6c deletes nothing that is not copied.
+**R-6c [OWNER, root]** After the listener-gone checks and before R-7 and R-8: the copies of R-6a (`results-rollback-probe`, `build-rollback-probe.log`) and of R-6b (`results-rollback-e10`, `build-rollback-e10.log`) must exist in `~/ck-h12/live/` (the coordinator checks); then the cleanup C-0 to C-4 of section 5 (`ck-run/o3-full` exists again here, so all five apply); then C-5 with the rollback file names (`rollback-probe.log`, `.tests`, `.counts`, `results-rollback-probe`, `build-rollback-probe.log`, `e10-rollback.log`, `.tests`, `.counts`, `results-rollback-e10`, `build-rollback-e10.log`). No `ck_run.sh` (R-8) before R-6c. If R-6a or R-6b stopped before its copies were made, make them first (V-5i2 and V-7b with the rollback names, `rollback2` on a second pass) or, if no counts were taken, the SC-5 copy steps with `<run>` = `rollback-stop` (`rollback2-stop` on a second pass; destination `~/ck-h12/live/outapp-rollback-stop`; the `ls` precheck first); R-6c deletes nothing that is not copied.
 
 **R-7 The J18 probe in both directions** (R23: "rerun the J18 checks in both directions"). The R23 text does not say what "both directions" means (U-19). This runbook reads it as: the probe passes with the listener installed (V-5, V-6) and passes again after the rollback (R-6a, R-6b); each is an init-script change on the J18 list. The J18 throw path (a deliberately overwritten `Test.executable` fails the build; `PHASE_C_INSTALL.md` section 5e, lines 243 to 253) was last exercised before the MockK and `JAVA_TOOL_OPTIONS` lines and only with experiment init scripts (decision 43); whether the owner adds it is his ruling (section 12 (e)).
 
@@ -932,7 +951,7 @@ Expect: `TEST-*.xml` files and no `ck-failures.json`. Stop: the JSON in either p
 | R-10 | `H12_SPEC.md` lines 17, 184; disk read 2026-12-25 |
 | R-11 | `H12_SPEC.md` lines 7, 184 |
 | R-12 | `H12_O2_PLAN.md` line 311; `H12_SPEC.md` line 184 |
-| SC (SC-1 to SC-6) | `ck_run.py` lines 152, 158 to 159, 880 to 881, 921 to 935; `handoff.py` lines 47 to 70; `PHASE_C_INSTALL.md` lines 287 to 290, 431 to 436; `stat` of `out/app` on 2026-12-25 |
+| SC (SC-1 to SC-6) | `ck_run.py` lines 152, 158 to 159, 880 to 881, 921 to 935; `handoff.py` lines 47 to 70; `PHASE_C_INSTALL.md` lines 287 to 290, 431 to 436; `stat` and `find ! -readable` of `out/` and `results/` on 2026-12-25; `PHASE_C_INSTALL.md` lines 35, 36, 54; handoff lines 226 to 245 |
 | F-2 | `H12_SPEC.md` line 56; plan line 321; handoff line 440 |
 | F-3, F-4 | `H12_O2_PLAN.md` line 321 |
 | F-5 | `H12_O2_PLAN.md` lines 321, 329; `H12_SPEC.md` line 57 |
@@ -954,9 +973,8 @@ Expect: `TEST-*.xml` files and no `ck-failures.json`. Stop: the JSON in either p
 12. **U-22** Who pastes or reads results and in what form beyond "the coordinator reads the files" (handoff section 17 item 3): the verifier found no source for more.
 13. **U-24** The real-Gradle evidence for R10 (LG-5): name it or state that it is missing.
 14. **U-25** LG-11: AGP and the app's build scripts for eager realization of Test tasks, and Gradle 9.3.1's own timeout convention: not checked.
-15. **U-27** Whether every file under `testDebugUnitTest/binary/` is readable by the owner, for the SC-5 `cp -r` (only an XML file was listed on 2026-12-25).
 
-Resolved since v1 (no longer UNKNOWN): U-3 (probe3 path and listing; `ReachProbeTest.kt` sha256 is `d4983209...`; 491 equals 517 minus 26); U-4 (the JSON IS copied by `handoff.py results`); U-8 (the OD9 row supports the 1.5 GB floor for all live runs); U-13 (durations 4 min 19 s to 8 min 1 s); U-23 (a timeout shows `TESTS: run 1, failed 0, skipped 1`, spec lines 28 and 41). U-26 (what a `ck_run.sh` run leaves under `strongbox-build/results/`: `ck_run.py` lines 928 to 935 remove `results/<scratch>`, the build and compile logs and the scratch tree; none were left on 2026-12-25; SC-4 checks it). Moved to section 12, still open: U-12 (12 (d)), U-16 (12 (f)). The ids of this list are not consecutive; the list above is complete as written.
+Resolved since v1 (no longer UNKNOWN): U-27 (`testDebugUnitTest/binary/results-generic.bin` is mode 600 `ckrunner:ckbuild`, unreadable by the owner: SC-5 copies with `sudo cp -a` and `sudo chown -R`); U-3 (probe3 path and listing; `ReachProbeTest.kt` sha256 is `d4983209...`; 491 equals 517 minus 26); U-4 (the JSON IS copied by `handoff.py results`); U-8 (the OD9 row supports the 1.5 GB floor for all live runs); U-13 (durations 4 min 19 s to 8 min 1 s); U-23 (a timeout shows `TESTS: run 1, failed 0, skipped 1`, spec lines 28 and 41). U-26 (what a `ck_run.sh` run leaves under `strongbox-build/results/`: `ck_run.py` lines 928 to 935 remove `results/<scratch>`, the build and compile logs and the scratch tree; none were left on 2026-12-25; SC-4 checks it). Moved to section 12, still open: U-12 (12 (d)), U-16 (12 (f)). The ids of this list are not consecutive; the list above is complete as written.
 
 ### 11.3 Deviations of this draft from the sources, and disagreements between sources
 
