@@ -7,6 +7,9 @@ name: Mutation H12
 # results. Verdicts are made afterwards with `h12_ci.py summarize` on the downloaded artifacts (no download-artifact step). No secret, no CipherKey1
 # checkout (test_frames.py is not run), no third-party action beyond checkout and upload-artifact. Real Gradle's jars are only the Groovy runtime of the
 # listener harness (GROOVY_JARS).
+# DECISION TREE (automatic part, owner 2026-12-25): baseline gate (T0) -> wave 1: every mutant (T3 to T5 verdicts) -> `triage`: reads the results, lists the mutants
+# to RETRY (missing or unclear, T1/T2), splits the survivors by level and projects the bar under the owner options A, B, C (T6) -> wave 2: ONLY the retry set,
+# once (CK_ONLY_IDS, CK_RUN_NO=2) -> `final`: the same triage on everything. The owner rulings (A, B or C), the designer arguments and new checks are NOT automatic.
 on:
   push:
     branches: [ "ci/mutation-h12" ]
@@ -177,5 +180,124 @@ jobs:
         with:
           name: mutation-shard-${{ matrix.shard }}
           path: mutant-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+  triage:
+    needs: [baseline, shard]
+    if: always() && needs.baseline.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      retry_ids: ${{ steps.tri.outputs.retry_ids }}
+      retry_count: ${{ steps.tri.outputs.retry_count }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Fetch the artifacts of this run
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash sep/acceptance/mutation/fetch_artifacts.sh "$RUNNER_TEMP/results"
+      - name: Decision tree, automatic part (T0 to T6)
+        id: tri
+        run: |
+          set -euo pipefail
+          python3 -I sep/acceptance/mutation/h12_ci.py triage "$RUNNER_TEMP/results" --out "$RUNNER_TEMP/triage"
+          head -c 900000 "$RUNNER_TEMP/triage/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the triage
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-triage
+          path: ${{ runner.temp }}/triage/
+          if-no-files-found: warn
+          retention-days: 14
+
+  wave2:
+    needs: triage
+    if: needs.triage.outputs.retry_count != '' && needs.triage.outputs.retry_count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check out the code as it was before H10 (compared by two suites, never mutated)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: 89e7887cc658b6200eb5e3fd821a16284d00a3d219dade0b6413c0cb8cf70338
+          persist-credentials: false
+          path: pre-h10
+      - name: Move it out of the workspace and put the checkout where the suites expect it
+        run: |
+          set -euo pipefail
+          mv "$GITHUB_WORKSPACE/pre-h10" "$RUNNER_TEMP/pre-h10"
+          test ! -e "$HOME/toolchain"
+          ln -sfn "$GITHUB_WORKSPACE" "$HOME/toolchain"
+      - name: Download and verify Gradle 9.3.1 (only its jars are used)
+        run: |
+          set -euo pipefail
+          gradle="$(bash sep/acceptance/structured/setup_gradle.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/gradle-dist" | tail -n 1)"
+          echo "GROOVY_JARS=$(dirname "$(dirname "$gradle")")/lib" >> "$GITHUB_ENV"
+      - name: Select Java
+        run: |
+          set -euo pipefail
+          . sep/acceptance/structured/select_java.sh
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+      - name: Retry wave, shard ${{ matrix.shard }} of 4 (only the mutants the triage listed, once)
+        timeout-minutes: 330
+        env:
+          CK_PRE_H10: ${{ runner.temp }}/pre-h10/sep
+          CK_RESULTS: ${{ github.workspace }}/mutant-results/retry-${{ matrix.shard }}
+          CK_ONLY_IDS: ${{ needs.triage.outputs.retry_ids }}
+          CK_RUN_NO: "2"
+        run: python3 -I sep/acceptance/mutation/h12_ci.py shard ${{ matrix.shard }} 4
+      - name: Upload retry results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-retry-${{ matrix.shard }}
+          path: mutant-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+  final:
+    needs: [triage, wave2]
+    if: always() && needs.triage.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Fetch the artifacts of this run (wave 1 and the retry wave)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash sep/acceptance/mutation/fetch_artifacts.sh "$RUNNER_TEMP/results"
+      - name: Final decision tree over everything
+        run: |
+          set -euo pipefail
+          python3 -I sep/acceptance/mutation/h12_ci.py triage "$RUNNER_TEMP/results" --out "$RUNNER_TEMP/final"
+          { echo; echo "# FINAL (wave 1 plus the retry wave)"; echo; head -c 900000 "$RUNNER_TEMP/final/summary.md"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the final summary
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-final
+          path: ${{ runner.temp }}/final/
           if-no-files-found: warn
           retention-days: 14
