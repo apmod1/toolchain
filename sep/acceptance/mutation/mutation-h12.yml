@@ -295,8 +295,10 @@ jobs:
       - name: Final decision tree over everything
         run: |
           set -euo pipefail
-          python3 -I sep/acceptance/mutation/h12_ci.py triage "$RUNNER_TEMP/results" --out "$RUNNER_TEMP/final"
+          rc=0
+          python3 -I sep/acceptance/mutation/h12_ci.py triage "$RUNNER_TEMP/results" --out "$RUNNER_TEMP/final" --final || rc=$?
           { echo; echo "# FINAL (wave 1 plus the retry wave)"; echo; head -c 900000 "$RUNNER_TEMP/final/summary.md"; } >> "$GITHUB_STEP_SUMMARY"
+          exit $rc          # non-zero only when T0 is not ok (a red baseline or mixed trees, runs or attempts); an unclear mutant never fails the run
       - name: Upload the final summary
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
