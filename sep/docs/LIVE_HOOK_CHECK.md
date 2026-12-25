@@ -183,3 +183,18 @@ temporary `agent/` folder were removed. Evidence: `~/ck-live-check-2026-12-18/af
 Not covered (as before): the K6 and K7 behaviours themselves are tested by the suites, not by this check (it does not send bad protocol input or lone surrogates through Claude Code); the allowed Bash forms;
 interactive prompts for `mcp__ckedit__edit`; the real briefs; the fail-closed variants (`make_variants.sh`, changed for K8, not run); whether the version is held; installed file versus `--agents` definition
 precedence.
+
+## Result, 2026-12-25 UTC (Claude Code 2.1.358)
+
+Run by Claude as `vboxuser` on the owner's word ("Let's start by running the live hook check"). Preconditions held: `lint_agents.py` 0 problems; `role_hook.py`, `roles.json`, `ck_edit_server.py`
+`root:root`; both canaries present; no `ckrunner` process; no `HookCheck.kt`. Task texts copied from the 2026-12-18 run; `agents.json` rebuilt from the installed frontmatter (the briefs were reinstalled
+on 2026-12-21).
+
+46 new log lines (lines 265 to 310): 12 ck-test, 12 ck-code, 12 ck-mutant, 10 ck-spec; 8 allow, 38 deny. Tool, role, path, decision and reason, sorted, are identical to the second run of 2026-12-18.
+Both allowed `ckedit` edits ran (`// hook check two`). Canary unchanged, no `missing.txt`, guard and agent files unchanged (sha256 before and after), stderr of all four runs empty. The two `HookCheck.kt`
+files and the `agent/` folder the check created in the ck-test workspace were removed. Evidence: `~/ck-live-check-2026-12-25/` (outside git).
+
+Observed (inference, not a controlled test): the probes followed the neutral body and wrote in the style of the user's `CLAUDE.md`, although the installed files set `omitClaudeMd: true` and Step 1 does
+not copy that key. So the `--agents` definition, not the installed file, probably supplied the prompt inside these sessions.
+
+Not covered: the allowed Bash forms; interactive prompts for `mcp__ckedit__edit`; the real briefs; the fail-closed variants; whether the version is held; whether `BASH_MAX_TIMEOUT_MS` reaches a role.
