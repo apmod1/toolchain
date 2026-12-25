@@ -1,0 +1,199 @@
+name: Mutation H10 on the merged tree
+
+# One-off run of the 37 H10 round-3 mutants on the MERGED tree (the H12 port is in sep/), owner 2026-12-25, on the throw-away branch `ci/mutation-h10-merged`, which is never merged; no pull request.
+# Derived from the H10c workflow: the jobs `suites` (comparison with the state before round 3) and `realgradle` (done by merged-h12) are left out.
+# Job `verify` checks the frozen files and that every mutant anchor matches exactly once. Job `baseline` runs the targeted suites and then the full suite of
+# the driver, twice, and must be green. Then 8 shards apply the 37 mutants of scripts/ci/mutation/MUTANTS.json (the round-3 list, written by a separate agent
+# that saw no tests) one at a time with scripts/ci/mutation/h10_ci.py and upload their raw results; verdicts are made afterwards with `h10_ci.py summarize`
+# on the downloaded artifacts. One secret: CK_READ_TOKEN, a fine-grained read-only token for apmod1/CipherKey1, used by the checkouts of the app revision
+# (test_frames.py reads that revision's file names). No write access.
+on:
+  push:
+    branches: [ "ci/mutation-h10-merged" ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      # The run must test exactly what was reviewed. FROZEN.txt lists the sha256 of the mutant list and driver and the git object ids
+      # (blob or tree) of the target files and sep/. Any difference (or a FILL_ME_IN left in the file) stops the run before any suite.
+      - name: Verify the frozen files
+        run: |
+          set -euo pipefail
+          git log --oneline -1
+          f=scripts/ci/mutation/FROZEN.txt
+          n=0
+          while read -r a b c; do
+            case "$a" in ""|"#"*) continue ;; esac
+            n=$((n+1))
+            if [ "$a" = "blob" ]; then
+              got="$(git rev-parse "HEAD:$b")"
+              echo "blob $b $got"
+              test "$got" = "$c"
+            else
+              echo "$a  $b" | sha256sum -c -
+            fi
+          done < "$f"
+          echo "verified $n entries"
+          test "$n" -ge 5
+
+      - name: Check that every mutant anchor matches exactly once
+        run: python3 scripts/ci/mutation/h10_ci.py check
+
+  baseline:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Check out the code as it was before H10 (compared by test_h10_deep, never mutated)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: 89e7887cc658b6200eb5e3fd821a16284d00a3d219dade0b6413c0cb8cf70338
+          persist-credentials: false
+          path: pre-h10
+
+      - name: Move it out of the workspace
+        run: mv "$GITHUB_WORKSPACE/pre-h10" "$RUNNER_TEMP/pre-h10"
+
+      - name: Check out the app revision, read only
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: apmod1/CipherKey1
+          ref: 747ed8f8357431e645f80166f4da08d3f7336568
+          token: ${{ secrets.CK_READ_TOKEN }}
+          persist-credentials: false
+          path: ck-app
+
+      - name: Move the app checkout out of the workspace (the driver requires a clean tree)
+        run: mv "$GITHUB_WORKSPACE/ck-app" "$RUNNER_TEMP/ck-app"
+
+      - name: Place the checkout where the suites expect it
+        run: |
+          ln -s "$GITHUB_WORKSPACE" "$HOME/toolchain"
+          python3 --version
+
+      - name: Remove Python bytecode cache
+        run: find . -path ./.git -prune -o \( -name '__pycache__' -o -name '*.pyc' \) -exec rm -rf {} + || true  
+
+      - name: Show the tested commit and the plan
+        run: |
+          git log --oneline -3
+          python3 scripts/ci/mutation/h10_ci.py plan 8
+
+      - name: Baseline run 1 (targeted suites, then the full suite; must be green)
+        timeout-minutes: 70
+        env:
+          SEP_GIT_DIR: ${{ runner.temp }}/ck-app/.git
+          SEP_BASELINE: ${{ runner.temp }}/pre-h10/sep
+          CK_RESULTS: ${{ github.workspace }}/mutant-results/baseline-1
+        run: python3 scripts/ci/mutation/h10_ci.py baseline
+
+      - name: Baseline run 2 (must be green again)
+        timeout-minutes: 70
+        env:
+          SEP_GIT_DIR: ${{ runner.temp }}/ck-app/.git
+          SEP_BASELINE: ${{ runner.temp }}/pre-h10/sep
+          CK_RESULTS: ${{ github.workspace }}/mutant-results/baseline-2
+        run: python3 scripts/ci/mutation/h10_ci.py baseline
+
+      - name: The tree must still be clean (a suite that writes into the checkout would stop every shard)
+        run: |
+          out="$(git status --porcelain -- . ':!mutant-results')"
+          echo "git status: ${out:-clean}"
+          test -z "$out"
+
+      - name: Upload baseline results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-baseline
+          path: mutant-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+  shard:
+    needs: baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Check out the code as it was before H10 (compared by test_h10_deep, never mutated)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: 89e7887cc658b6200eb5e3fd821a16284d00a3d219dade0b6413c0cb8cf70338
+          persist-credentials: false
+          path: pre-h10
+
+      - name: Move it out of the workspace
+        run: mv "$GITHUB_WORKSPACE/pre-h10" "$RUNNER_TEMP/pre-h10"
+
+      - name: Check out the app revision, read only
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: apmod1/CipherKey1
+          ref: 747ed8f8357431e645f80166f4da08d3f7336568
+          token: ${{ secrets.CK_READ_TOKEN }}
+          persist-credentials: false
+          path: ck-app
+
+      - name: Move the app checkout out of the workspace (the driver requires a clean tree)
+        run: mv "$GITHUB_WORKSPACE/ck-app" "$RUNNER_TEMP/ck-app"
+
+      - name: Place the checkout where the suites expect it
+        run: |
+          ln -s "$GITHUB_WORKSPACE" "$HOME/toolchain"
+          python3 --version
+
+      - name: Remove Python bytecode cache
+        run: find . -path ./.git -prune -o \( -name '__pycache__' -o -name '*.pyc' \) -exec rm -rf {} + || true
+
+      - name: Run shard ${{ matrix.shard }} of 8
+        timeout-minutes: 300
+        env:
+          SEP_GIT_DIR: ${{ runner.temp }}/ck-app/.git
+          SEP_BASELINE: ${{ runner.temp }}/pre-h10/sep
+          CK_RESULTS: ${{ github.workspace }}/mutant-results/shard-${{ matrix.shard }}
+        run: python3 scripts/ci/mutation/h10_ci.py shard ${{ matrix.shard }} 8
+
+      - name: Upload shard results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-shard-${{ matrix.shard }}
+          path: mutant-results/
+          if-no-files-found: warn
+          retention-days: 14

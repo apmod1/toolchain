@@ -1,0 +1,18 @@
+# Frozen inputs of the H10 run on the MERGED tree (owner 2026-12-25), checked by the first job before any suite.
+# sha256 of the files named; `blob` lines are git object ids (blob or tree) of the target files and of sep/.
+524e4bc2cfcdb2ecdb98bf6cbd996c9d6240ee1b311d1c74a90cc0f8e5420c7f  sep/runner/ck_run.py
+1d7c128c02ff023a1bfa5ec6056858de10497e1823588e94eae1743585b735af  sep/test_h10_round3.py
+a6499d3c355ea236f53fbdb91841da92a85b5c6ba56e5358fc7f9b6eb9b8600f  sep/test_h10_blind.py
+95faec59d34a4a7b01ce13dd37fe287265d07697d75a17ae405f0dc0d97e1663  sep/test_h10_deep.py
+e70e06dc4457da6570b38c90fbe930bc107822d44701f8c3845ce0c83f300cdb  sep/test_ck_names.py
+ec03e1a897a23a49a1f9b7b8e833da7a3563890f59d225115644dbc0f2e25735  sep/test_ck_run.py
+b6b50ae108b867d44b1c7c2ba89f1fe640835976e3bc127e619e559c27529322  sep/test_frames.py
+7fdea82afee17dab8114bc07e8806b764c3a506116fa5302987a4fc0f3b8654b  sep/test_h10_round3_gaps.py
+cae115b5546f0ffc45b818c20ee3b8af783b60534fec59790536b2e285a5c0c5  scripts/ci/mutation/MUTANTS.json
+82b2d52a63a1a0dc4c68da1a5de7260b4994f71943f854aceb034b4ca2904b2d  scripts/ci/mutation/h10_ci.py
+e0b8a9fb4a0369d7a12a1ccace4cd8ed242ceace3c9620ffc32edc1beed22877  scripts/ci/mutation/h10_suites.py
+blob sep f371993cb3d00905400cbe53684fdda449f68ee5c86c0946a1fa7aa1ec64a89e
+blob sep/runner/ck_run.py 13e95bb7e4652e65f04a1e0cadd4e08e622f09c51527735b885bd8a8e8fbfd6f
+blob sep/sb_ws.py b8a1817297dca0a55486261d1fa8e2614869cf1562404754ffdd9a361a805ff9
+blob sep/runner/redact.py 36b30445d58e63c155a8609e7645b226313ad2b8696524847195ceaa7d88b064
+blob sep/role_hook.py 698f49100bb33e2cc93b8506dd8e6de360277bc481b296eca4b0292237382523
