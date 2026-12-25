@@ -1,6 +1,6 @@
 # Advisor agent: report-level vs driver-level mutants and options A, B, C (2026-12-25)
 
-Owner ruling made after reading this report (2026-12-25, the owner's words): "Okay let's go with A with B applied per mutant to survivors the designer argues are unobservable. Reject C. Yes, triage fixes 3, 4, 5." The owner's own wording of options A, B and C is in the follow-up message below (pasted by the owner and relayed verbatim). The agent recommended A with the owner's per-mutant B and rejecting C; the ruling follows that.
+Owner ruling made after reading this report (2026-12-25, the owner's words): "Okay let's lets go with A with B applied per mutant to survivors the designer argues are unobservable. Reject C. Yes, triage fixes 3, 4, 5." The owner's own wording of options A, B and C is in the follow-up message below (pasted by the owner and relayed verbatim). The agent recommended A with the owner's per-mutant B and rejecting C; the ruling follows that.
 
 Provenance: extracted by script from the agent's own transcript (session of 2026-12-25); nothing reworded. Harness boilerplate (system reminders) was removed. It is MODEL OUTPUT: not an owner ruling, and not independently verified except where the coordinator's record says so.
 

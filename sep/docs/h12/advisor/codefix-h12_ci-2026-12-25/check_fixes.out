@@ -1,0 +1,57 @@
+== 1 empty edits
+PASS apply_edits([]) raises AnchorError
+PASS problems_of refuses empty edits
+PASS problems_of still refuses unknown area / foreign file
+PASS a real mutant still applies
+PASS bad anchor still refused
+PASS no-change edit still refused
+== 2 classification handling
+PASS (a) list -> rc 2 with message
+PASS (a) string -> rc 2
+PASS invalid JSON -> rc 2
+PASS missing file still rc 2
+PASS (b) unknown ids warned on stdout
+PASS (b) unknown ids warned in summary.md
+PASS (c) malformed entries warned on stdout and in md
+PASS (c) malformed entries do not count as equivalent
+PASS a good entry still leaves the bar
+PASS (c) examined_by null no longer counts as examined
+PASS (d) {} gives classification_given true
+PASS (d) triage header with {} has no 'no classification file yet'
+PASS (d) triage without a file still says 'no classification file yet'
+PASS no warning lines when clean
+== 3 CLI
+PASS usage error rc 2, one line: --classification
+PASS usage error rc 2, one line: --out
+PASS usage error rc 2, one line: --out
+PASS usage error rc 2, one line: --classification
+PASS usage error rc 2, one line: --final --outt x
+PASS usage error rc 2, one line: --final
+PASS usage error rc 2, one line: --out --final
+PASS workflow call: triage DIR --out X --final works
+PASS workflow call: triage DIR --out X works
+PASS option before positional works
+PASS list still works
+PASS no args -> doc, rc 2
+PASS unknown command -> rc 2
+== 4 shared bar helper
+PASS bar_ok(0.9) and tolerance
+PASS a_ok agrees with bar_ok
+PASS no raw '>= 0.9' left
+== 5 proj / EMPTIED
+PASS area emptied by examined equivalence: EMPTIED shown under BM, flag no_mutant absent
+PASS same area under A is 0 killed and NOT MET (not hidden)
+PASS argued but unexamined: no EMPTIED, stays in bar
+PASS area with no mutant at all: NO MUTANT IN THE LIST, not EMPTIED
+PASS elsewhere under C says (N moved in) with N = driver-level critical mutants
+PASS elsewhere before = non-critical count
+== CI path identical (no classification), original vs fixed
+PASS triage: summary.json byte-identical
+PASS triage: summary.md byte-identical
+PASS triage: triage.json byte-identical
+PASS triage: rc, stdout and GITHUB_OUTPUT identical
+PASS summarize: summary.json byte-identical
+PASS summarize: summary.md byte-identical
+PASS summarize: rc, stdout and GITHUB_OUTPUT identical
+
+ALL CHECKS PASSED

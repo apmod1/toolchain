@@ -1,0 +1,15 @@
+# h12_ci.py fixes (scratch copy; nothing under /home/vboxuser/toolchain touched)
+Files: h12_ci.py (fixed), h12_ci.orig.py, fix.diff (68 changed lines: +/-), check_fixes.py, check_fixes.out (49 checks, all PASS).
+Verdict logic (kind_of, judge, T0, retry selection, exit codes, GITHUB_OUTPUT) untouched. On the CI path (no classification file) triage and summarize give byte-identical summary.json, summary.md, triage.json, stdout, exit code and GITHUB_OUTPUT on /media/temp_storage/h12-check/tt/res.
+
+1. FIXED. Confirmed: empty edits returned {} with no error. apply_edits line 101 raises AnchorError("mutant has no edits"); problems_of line 91 also refuses it. All earlier refusals kept (anchor count, no-change, area, file) and re-tested.
+2. FIXED (lines ~398-420 and the summary.json/summary.md code).
+ (a) non-object JSON -> message and return 2; also invalid JSON -> return 2 (added, same crash family).
+ (b) unknown ids -> "WARNING: classification ids that match no mutant: ..." on stdout, at the top of summary.md, and in summary.json key classification_warnings (only when a file was given).
+ (c) equivalent not a bool, examined_by not a non-empty string: warning naming the id; they do not count as equivalent. Extras I found and fixed: examined_by null counted as examined (str(None) is "None"), argument null counted as argued, a non-object entry crashed. Argument and examined_by must now be real strings; non-string argument is warned too.
+ (d) classification_given is now "file given and read" (true for {}). No file given: unchanged (false).
+3. FIXED. New parse_args helper (line 604) used by triage and summarize. Missing value, a value starting with "--", or an unknown "--x" prints one "usage error: ..." line and returns 2; "--final" is accepted only for triage. All workflow calls (triage DIR --out X [--final], list, plan, check, baseline, shard i n [--dry]) behave as before (tested); shard/list/plan/check/baseline code not changed. Behaviour changes on invalid lines only: an option value beginning with "--" is refused; with duplicated options the last one now wins (was first).
+4. FIXED. bar_ok(share, need=0.9) at line 365 (same epsilon as a_ok); used by a_ok, elsewhere_bar_met and the proj elsewhere "met".
+5. Verified, one small fix. "(N moved in)" and "(N of M left)" are correct (before is the pre-filter count of native non-critical rows; moved in = driver-level critical mutants under C; tested). no_mutant is computed from the whole list, so BM removal never sets it; an area emptied by examined equivalence shows EMPTIED (tested with a synthetic area whose records are absent), an argued-but-unexamined one stays in the bar (tested), an area absent from the list shows NO MUTANT IN THE LIST (tested). Only change: EMPTIED now requires before > 0 (line 586), so elsewhere with zero mutants at all (before = 0) under B/BM prints 0/0, not EMPTIED. No effect on real data (elsewhere has 103 mutants).
+
+Not done / notes: the `missing` question left alone. A mutant killed-but-"equivalent" logic untouched. The "last --out wins" and "--value refused" changes are the only edge-case differences on valid-looking lines.

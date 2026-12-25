@@ -1,0 +1,157 @@
+--- h12_ci.orig.py	2026-12-25 05:30:27.217699165 +0000
++++ h12_ci.py	2026-12-25 05:31:12.743875730 +0000
+@@ -89,6 +89,7 @@
+ def problems_of(m):
+     """Why a mutant cannot be used (None when it can). Edits apply in order, each anchor must match exactly once in the text as edited so far."""
+     if m.get("area") not in AREAS + [OTHER]: return "unknown area %r" % m.get("area")
++    if not m.get("edits"): return "mutant has no edits"
+     for e in m["edits"]:
+         if e["file"] not in ALLOWED: return "file %r is not an H12 production file" % e["file"]
+         if not os.path.isfile(os.path.join(ROOT, e["file"])): return "file %r is missing in the checkout" % e["file"]
+@@ -97,6 +98,7 @@
+ 
+ def apply_edits(origs, edits):
+     cur = dict(origs); touched = []
++    if not edits: raise AnchorError("mutant has no edits")
+     for e in edits:
+         key, old, new = e["file"], e["old"], e["new"]
+         n = cur[key].count(old)
+@@ -360,8 +362,12 @@
+     return row
+ 
+ 
++def bar_ok(share, need=0.9):
++    return share >= need - 1e-9              # ONE comparison for every 90 percent bar (the area rows, elsewhere, the projection)
++
++
+ def a_ok(a, v):
+-    return v["share"] >= 0.9 - 1e-9
++    return bar_ok(v["share"])
+ 
+ 
+ def edited_file(mid):
+@@ -391,7 +397,23 @@
+             if line.strip():
+                 r = json.loads(line); recs.setdefault(r["id"], {})[r.get("run", 1)] = r
+     if cls_path and not os.path.isfile(cls_path): print("the classification file %s does not exist" % cls_path); return 2
+-    cls = json.load(open(cls_path)) if cls_path else {}
++    cls, cls_given, cls_warns = {}, False, []
++    if cls_path:
++        try: cls = json.load(open(cls_path, encoding="utf-8"))
++        except ValueError as e: print("the classification file %s is not valid JSON: %s" % (cls_path, e)); return 2
++        if not isinstance(cls, dict): print("the classification file %s must hold a JSON object (mutant id -> entry), not a %s" % (cls_path, type(cls).__name__)); return 2
++        cls_given = True                                  # a file was given and read (an empty object {} counts)
++        stray = sorted(k for k in cls if k not in BY_ID)
++        if stray: cls_warns.append("classification ids that match no mutant: " + " ".join(stray))
++        odd = []
++        for k in sorted(cls):
++            c = cls[k]
++            if not isinstance(c, dict): odd.append("%s (entry is not a JSON object)" % k); continue
++            if "equivalent" in c and not isinstance(c["equivalent"], bool): odd.append("%s (equivalent is not a JSON boolean)" % k)
++            if "examined_by" in c and not (isinstance(c["examined_by"], str) and c["examined_by"].strip()): odd.append("%s (examined_by is not a non-empty string)" % k)
++            if "argument" in c and not isinstance(c["argument"], str): odd.append("%s (argument is not a string)" % k)
++        if odd: cls_warns.append("classification entries with a malformed field (they do not count as equivalent): " + "; ".join(odd))
++        for w in cls_warns: print("WARNING: " + w)
+     for r_ in [x for k in recs.values() for x in k.values()]: stamps.add((r_.get("git_sha"), r_.get("run_id"), r_.get("run_attempt")))
+     invalid_run = len(stamps) != 1
+     if invalid_run: baseline_ok = False; why_base.append("RUN INVALID: results come from different trees, runs or attempts (a UI re-run does this; start a new run): %s" % sorted(map(str, stamps)))
+@@ -401,10 +423,11 @@
+             if r["verdict"] in ("killed", "string_only"): r["verdict"] = "unclear"; r["kinds"] = r["kinds"] + ["no passing baseline"]
+     for r in rows:
+         c = cls.get(r["id"])
++        if not isinstance(c, dict): c = None             # a missing or malformed entry (warned about above)
+         # Owner 2026-12-25 (later): NO mutant leaves the bar because the designer argued it equivalent. Each one needs an INDIVIDUAL examination by the owner or by an
+         # agent, recorded in the entry as `examined_by` (who) next to `equivalent: true` (a real JSON true) and a non-empty `argument`. An argued-but-unexamined entry stays in the bar.
+-        r["claimed_equivalent"] = bool(c and c.get("equivalent") is True and str(c.get("argument", "")).strip())
+-        r["examined"] = bool(c and str(c.get("examined_by", "")).strip())
++        r["claimed_equivalent"] = bool(c and c.get("equivalent") is True and isinstance(c.get("argument"), str) and c["argument"].strip())
++        r["examined"] = bool(c and isinstance(c.get("examined_by"), str) and c["examined_by"].strip())
+         # Owner 2026-12-25: a KILLED mutant never leaves the bar. A test failed on it, so the difference IS observable and the designer's argument is contradicted by evidence
+         # (it is listed below for the owner to check). Only a mutant that was NOT killed (survived, unclear, string_only, missing) can leave the denominator, and only with the written argument.
+         r["equivalent"] = r["claimed_equivalent"] and r["examined"] and r["verdict"] != "killed"
+@@ -436,18 +459,20 @@
+         if r["verdict"] == "killed": a["killed"] += 1
+         else: a["not_killed"].append(r["id"])
+     summary = {"invalid_run": invalid_run, "red_shard_baselines": red_shards, "subset_run": bool(ONLY), "per_level": lv, "baseline_passed": baseline_ok, "per_area": per, "bar": verdict, "critical_bar_met": crit_ok, "elsewhere_share": round(oth_share, 3),
+-               "elsewhere_bar_met": oth_share >= 0.9, "classification_given": bool(cls), "rows": rows}
++               "elsewhere_bar_met": bar_ok(oth_share), "classification_given": cls_given, "rows": rows}
++    if cls_given: summary["classification_warnings"] = cls_warns
+     write(os.path.join(outdir, "summary.json"), json.dumps(summary, indent=1))
+     md = ["# H12 mutation results", "",
+           "Baselines of the same run and tree (two in the baseline job, one per shard): **%s**%s" % ("PASSED" if baseline_ok else "NOT PASSED, missing or mixed: NO KILL COUNTS", "" if baseline_ok else " (OD7.5): " + "; ".join(why_base)), "",
+           "A kill counts only when a real (non string-search) case failed. `string_only`, `survived`, `unclear` (timeouts, infrastructure, compile, disagreeing runs) and `missing` count as NOT killed. "
+-          "Equivalence needs a written argument from the designer (OD7.8) AND an individual examination by the owner or an agent (`examined_by`; owner 2026-12-25): an argued but unexamined mutant stays in the bar; %s." % ("a classification file was read" if cls else "no classification file was given: every mutant counts as non-equivalent"), "",
++          "Equivalence needs a written argument from the designer (OD7.8) AND an individual examination by the owner or an agent (`examined_by`; owner 2026-12-25): an argued but unexamined mutant stays in the bar; %s." % ("a classification file was read" if cls_given else "no classification file was given: every mutant counts as non-equivalent"), "",
+           "| area | critical | mutants | killed | string_only | survived | unclear | missing | equivalent | killed share of non-equivalent | bar |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+     for area in AREAS + [OTHER]:
+         if area in per:
+             a, v = per[area], verdict[area]
+             md.append("| %s | %s | %d | %d | %d | %d | %d | %d | %d | %.3f | %.2f %s |" % (area, "yes" if area in AREAS else "no", a["total"], a["killed"], a["string_only"], a["survived"],
+                       a["unclear"], a["missing"], a["equivalent"], v["share"], v["bar"] if area in AREAS else 0.9, "MET" if (v["met"] if area in AREAS else a_ok(a, v)) else "NOT MET"))
++    if cls_warns: md[2:2] = ["**WARNING: " + w + "**" for w in cls_warns] + [""]
+     if missing_areas: md += ["", "**Critical areas with NO mutant (the bar cannot be met): %s**" % ", ".join(missing_areas)]
+     if red_shards: md += ["", "Shards whose own unmutated baseline was red (they ran no mutant; their mutants are missing and are retried): " + ", ".join(red_shards)]
+     if ONLY: md += ["", "**SUBSET RUN (CK_ONLY_IDS, %d mutants): the bar is NOT judged by this summary.**" % len(IDS)]
+@@ -519,7 +544,7 @@
+         oth = [r for r in rows if r["area"] not in AREAS] + ([r for r in crit if r["level"] == "driver"] if kind == "C" else [])
+         if kind == "B": oth = [r for r in oth if not (r["level"] == "driver" and r["verdict"] == "survived")]
+         if kind == "BM": oth = [r for r in oth if not r["equivalent"]]
+-        ok = sum(1 for r in oth if r["verdict"] == "killed"); out_["elsewhere"] = {"mutants": len(oth), "killed": ok, "met": (ok / len(oth) >= 0.9) if oth else True, "empty": not oth,
++        ok = sum(1 for r in oth if r["verdict"] == "killed"); out_["elsewhere"] = {"mutants": len(oth), "killed": ok, "met": bar_ok(ok / len(oth)) if oth else True, "empty": not oth,
+                                                                                  "before": sum(1 for r in rows if r["area"] not in AREAS)}
+         # an area that has NO mutant at all under A is NOT met (the bar cannot be shown); an area emptied by the B or C filter is vacuously met
+         for area in AREAS:                         # an area with NO mutant in the whole list can never be shown to meet the bar (A, B and C alike)
+@@ -558,7 +583,7 @@
+             if k not in pj: return "not given (levels missing)"
+             p = pj[k][area]
+             if p.get("no_mutant"): return "NO MUTANT IN THE LIST"
+-            if p["empty"] and k != "A": return "EMPTIED (0 of %d left: vacuously met, nothing shown)" % p["before"]
++            if p["empty"] and k != "A" and p["before"]: return "EMPTIED (0 of %d left: vacuously met, nothing shown)" % p["before"]
+             return "%d/%d%s%s" % (p["killed"], p["mutants"], "" if p["met"] else " NOT MET", "" if p["mutants"] == p["before"] else " (%d moved in)" % (p["mutants"] - p["before"]) if p["mutants"] > p["before"] else " (%d of %d left)" % (p["mutants"], p["before"]))
+         for area in AREAS + ["elsewhere"]:
+             md.append("| %s | %s | %s | %s | %s |" % (area, cell("A", area), cell("B", area), cell("C", area), cell("BM", area) if "BM" in pj else "-"))
+@@ -576,6 +601,20 @@
+     return rc if (t0_ok or not final) else 1
+ 
+ 
++def parse_args(a, valued, flags):
++    """-> (options, positionals), or (None, None) after a one-line usage error (the caller returns 2): a valued option with no value, or a flag starting with -- that is not known."""
++    opts, pos, i = {}, [], 0
++    while i < len(a):
++        x = a[i]
++        if x in valued:
++            if i + 1 >= len(a) or a[i + 1].startswith("--"): print("usage error: %s needs a value" % x); return None, None
++            opts[x] = a[i + 1]; i += 2
++        elif x in flags: opts[x] = True; i += 1
++        elif x.startswith("--"): print("usage error: unknown option %s" % x); return None, None
++        else: pos.append(x); i += 1
++    return opts, pos
++
++
+ def main():
+     a = sys.argv[1:]
+     if not a: print(__doc__); return 2
+@@ -591,16 +630,13 @@
+     if a[0] == "shard":
+         i, n = int(a[1]), int(a[2]); assert 0 <= i < n
+         return mode_shard(i, n, "--dry" in a)
+-    if a[0] == "triage":
+-        out = os.path.abspath(a[a.index("--out") + 1]) if "--out" in a else None
+-        cls = os.path.abspath(a[a.index("--classification") + 1]) if "--classification" in a else None
+-        rest = [x for i, x in enumerate(a[1:], 1) if x not in ("--out", "--final", "--classification") and not (i > 1 and a[i - 1] in ("--out", "--classification"))]
+-        return mode_triage(os.path.abspath(rest[0]) if rest else RESULTS, out, "--final" in a, cls)
+-    if a[0] == "summarize":
+-        out = os.path.abspath(a[a.index("--out") + 1]) if "--out" in a else None
+-        cls = os.path.abspath(a[a.index("--classification") + 1]) if "--classification" in a else None
+-        rest = [x for i, x in enumerate(a[1:], 1) if x not in ("--out", "--classification") and not (i > 1 and a[i - 1] in ("--out", "--classification"))]
+-        return mode_summarize(os.path.abspath(rest[0]) if rest else RESULTS, out, cls)
++    if a[0] in ("triage", "summarize"):
++        opts, pos = parse_args(a[1:], ("--out", "--classification"), ("--final",) if a[0] == "triage" else ())
++        if opts is None: return 2
++        out = os.path.abspath(opts["--out"]) if "--out" in opts else None
++        cls = os.path.abspath(opts["--classification"]) if "--classification" in opts else None
++        d = os.path.abspath(pos[0]) if pos else RESULTS
++        return mode_triage(d, out, "--final" in opts, cls) if a[0] == "triage" else mode_summarize(d, out, cls)
+     print(__doc__); return 2
+ 
+ 
