@@ -337,11 +337,11 @@ def mode_shard(i, n, dry):
 
 def judge(mid, recs):
     kinds = [kind_of(r) for r in recs]
-    retried = False
+    retried = False; first_kind = None
     if len(kinds) > 1 and kinds[0] == "unclear":      # the decision tree retried an unclear first result: the retry stands, the first is kept in `first_kind`
         retried = True; first_kind = kinds[0]; kinds = kinds[1:]; recs = recs[1:]
     row = {"id": mid, "area": BY_ID[mid]["area"], "description": BY_ID[mid]["description"], "expected_effect": BY_ID[mid]["expected_effect"],
-           "level": BY_ID[mid].get("level", ""), "retried": retried, "runs": len(recs), "kinds": kinds, "verdict": "", "failing": [], "real_failing": [], "gross": False}
+           "level": BY_ID[mid].get("level", ""), "retried": retried, "first_kind": first_kind, "runs": len(recs), "kinds": kinds, "verdict": "", "failing": [], "real_failing": [], "gross": False}
     if not recs: row["verdict"] = "missing"; return row
     if len(set(kinds)) > 1: row["verdict"] = "unclear"; return row          # two runs that disagree
     row["verdict"] = kinds[0]
@@ -367,9 +367,10 @@ def mode_summarize(d, outdir, cls_path):
         j = json.load(open(b))
         if j.get("status") != "PASSED": baseline_ok = False; why_base.append("%s: status %s" % (b, j.get("status")))
         stamps.add((j.get("git_sha"), j.get("run_id"), j.get("run_attempt")))
+    red_shards = []
     for sb in sorted(glob.glob(os.path.join(d, "**", "shard-baseline.json"), recursive=True)):
         j = json.load(open(sb))
-        if j.get("status") != "PASSED": baseline_ok = False; why_base.append("%s: status %s" % (sb, j.get("status")))
+        if j.get("status") != "PASSED": red_shards.append(os.path.relpath(sb, d))     # that shard ran NO mutant: its mutants have no record (missing) and are retried
         stamps.add((j.get("git_sha"), j.get("run_id"), j.get("run_attempt")))
     recs = {}
     for f in sorted(glob.glob(os.path.join(d, "**", "shard-*.jsonl"), recursive=True)):
@@ -379,7 +380,8 @@ def mode_summarize(d, outdir, cls_path):
     if cls_path and not os.path.isfile(cls_path): print("the classification file %s does not exist" % cls_path); return 2
     cls = json.load(open(cls_path)) if cls_path else {}
     for r_ in [x for k in recs.values() for x in k.values()]: stamps.add((r_.get("git_sha"), r_.get("run_id"), r_.get("run_attempt")))
-    if len(stamps) != 1: baseline_ok = False; why_base.append("results come from different trees or runs: %s" % sorted(map(str, stamps)))
+    invalid_run = len(stamps) != 1
+    if invalid_run: baseline_ok = False; why_base.append("RUN INVALID: results come from different trees, runs or attempts (a UI re-run does this; start a new run): %s" % sorted(map(str, stamps)))
     rows = [judge(mid, [recs.get(mid, {})[k] for k in sorted(recs.get(mid, {}))]) for mid in IDS]
     if not baseline_ok:      # OD7.5: without a passing baseline of the same run nothing counts as a kill
         for r in rows:
@@ -414,7 +416,7 @@ def mode_summarize(d, outdir, cls_path):
         a["mutants"] += 1
         if r["verdict"] == "killed": a["killed"] += 1
         else: a["not_killed"].append(r["id"])
-    summary = {"subset_run": bool(ONLY), "per_level": lv, "baseline_passed": baseline_ok, "per_area": per, "bar": verdict, "critical_bar_met": crit_ok, "elsewhere_share": round(oth_share, 3),
+    summary = {"invalid_run": invalid_run, "red_shard_baselines": red_shards, "subset_run": bool(ONLY), "per_level": lv, "baseline_passed": baseline_ok, "per_area": per, "bar": verdict, "critical_bar_met": crit_ok, "elsewhere_share": round(oth_share, 3),
                "elsewhere_bar_met": oth_share >= 0.9, "classification_given": bool(cls), "rows": rows}
     write(os.path.join(outdir, "summary.json"), json.dumps(summary, indent=1))
     md = ["# H12 mutation results", "",
@@ -428,6 +430,7 @@ def mode_summarize(d, outdir, cls_path):
             md.append("| %s | %s | %d | %d | %d | %d | %d | %d | %d | %.3f | %.2f %s |" % (area, "yes" if area in AREAS else "no", a["total"], a["killed"], a["string_only"], a["survived"],
                       a["unclear"], a["missing"], a["equivalent"], v["share"], v["bar"] if area in AREAS else 0.9, "MET" if (v["met"] if area in AREAS else a_ok(a, v)) else "NOT MET"))
     if missing_areas: md += ["", "**Critical areas with NO mutant (the bar cannot be met): %s**" % ", ".join(missing_areas)]
+    if red_shards: md += ["", "Shards whose own unmutated baseline was red (they ran no mutant; their mutants are missing and are retried): " + ", ".join(red_shards)]
     if ONLY: md += ["", "**SUBSET RUN (CK_ONLY_IDS, %d mutants): the bar is NOT judged by this summary.**" % len(IDS)]
     md += ["", "## By the level at which the designer says the difference first shows (kill map)", "", "| level | mutants | killed | not killed |", "|---|---|---|---|"]
     for k in sorted(lv): md.append("| %s | %d | %d | %s |" % (k, lv[k]["mutants"], lv[k]["killed"], " ".join(lv[k]["not_killed"]) or "-"))
@@ -452,27 +455,33 @@ def mode_summarize(d, outdir, cls_path):
 
 
 def mode_triage(d, outdir):
-    """The decision tree of the CI run (automatic part): reads the wave-1 results, decides what the next automatic wave is, classifies the
-    survivors by the level the designer gave them, and projects the bar under the owner's options A, B, C (the owner decides; nothing here does).
-      T0  baseline missing or red, or results of mixed trees: stop, no kill counts (the summary says so)
-      T1  mutants with no record (a shard lost): retry
+    """The decision tree of the CI run (automatic part): reads the results so far, decides what the next automatic wave is, classifies the
+    survivors by the level the designer gave them, and projects the bar under the owner's options A, B, C. NOTHING here rules on A, B or C or on
+    equivalence: those are the owner's.
+      T0  a baseline red or missing, or results of mixed trees, runs or attempts: no kill counts; no retry, no projection
+      T1  mutants with no record (a shard lost, or a shard whose own baseline was red): retry
       T2  unclear (timeout, infrastructure, compile, unnamed failure): retry ONCE (wave 2); still unclear afterwards: reported, counts as survived
-      T3  killed by a real case: done
-      T4  string_only: a text pin is the only thing that notices it: a behavioural check is missing (path A)
-      T5  survived at level report or files: probably a missing check (path A); survived at level driver: the owner chooses A, B or C
-      T6  projection of the bar under A (as it is), B (every driver-level survivor proves equivalent, an upper bound), C (driver-level mutants move to the 90 percent group)"""
+      T3  killed by a real case          T4  string_only: only a text pin notices it
+      T5  survived, split by the level the designer gave (report, files, driver)
+      T6  projection of the bar: A as it is, B every driver-level survivor proves equivalent (an upper bound), C driver-level mutants move to the 90 percent group"""
     rc = mode_summarize(d, outdir, None)
     sj = json.load(open(os.path.join(outdir or d, "summary.json")))
     rows = sj["rows"]
-    retry = [r["id"] for r in rows if r["verdict"] in ("missing", "unclear") and not r.get("retried")]
-    groups = {"killed": [], "string_only": [], "survived_report_files": [], "survived_driver": [], "unclear_after_retry": [], "missing": []}
+    t0_ok = sj["baseline_passed"] and not sj["invalid_run"]
+    retry = [r["id"] for r in rows if r["verdict"] in ("missing", "unclear") and not r.get("retried")] if t0_ok else []
+    groups = {"killed": [], "string_only": [], "survived_report_files": [], "survived_driver": [], "survived_no_level": [], "unclear_after_retry": [], "missing_after_retry": [], "to_retry": list(retry), "void": []}
     for r in rows:
-        v = r["verdict"]
-        if v == "killed": groups["killed"].append(r["id"])
-        elif v == "string_only": groups["string_only"].append(r["id"])
-        elif v == "survived": groups["survived_driver" if r["level"] == "driver" else "survived_report_files"].append(r["id"])
-        elif v == "missing": groups["missing"].append(r["id"])
-        elif v == "unclear" and r.get("retried"): groups["unclear_after_retry"].append(r["id"])
+        v = r["verdict"]; ids = None
+        if not t0_ok: ids = "void"
+        elif v == "killed": ids = "killed"
+        elif v == "string_only": ids = "string_only"
+        elif v == "survived": ids = "survived_driver" if r["level"] == "driver" else "survived_report_files" if r["level"] in ("report", "files") else "survived_no_level"
+        elif r["id"] in retry: ids = None                              # listed under to_retry
+        elif v == "unclear": ids = "unclear_after_retry"
+        else: ids = "missing_after_retry"
+        if ids: groups[ids].append(r["id"])
+    assert sum(len(v) for v in groups.values()) == len(rows), "every mutant must land in exactly one group"
+    have_levels = all(r["level"] in ("report", "files", "driver") for r in rows)
     def proj(kind):
         out_ = {}
         crit = [r for r in rows if r["area"] in AREAS]
@@ -481,30 +490,42 @@ def mode_triage(d, outdir):
             if kind == "C": ar = [r for r in ar if r["level"] != "driver"]
             if kind == "B": ar = [r for r in ar if not (r["level"] == "driver" and r["verdict"] == "survived")]
             k = sum(1 for r in ar if r["verdict"] == "killed")
-            out_[area] = {"mutants": len(ar), "killed": k, "met": (k == len(ar)) if ar else False}
+            out_[area] = {"mutants": len(ar), "killed": k, "met": (k == len(ar)) if ar else True, "empty": not ar}
         oth = [r for r in rows if r["area"] not in AREAS] + ([r for r in crit if r["level"] == "driver"] if kind == "C" else [])
-        ok = sum(1 for r in oth if r["verdict"] == "killed"); out_["elsewhere"] = {"mutants": len(oth), "killed": ok, "met": (ok / len(oth) >= 0.9) if oth else True}
+        if kind == "B": oth = [r for r in oth if not (r["level"] == "driver" and r["verdict"] == "survived")]
+        ok = sum(1 for r in oth if r["verdict"] == "killed"); out_["elsewhere"] = {"mutants": len(oth), "killed": ok, "met": (ok / len(oth) >= 0.9) if oth else True, "empty": not oth}
+        # an area that has NO mutant at all under A is NOT met (the bar cannot be shown); an area emptied by the B or C filter is vacuously met
+        if kind == "A":
+            for area in AREAS:
+                if out_[area]["empty"]: out_[area]["met"] = False
         out_["all_met"] = all(v["met"] for k, v in out_.items() if k != "all_met")
         return out_
-    pj = {k: proj(k) for k in "ABC"}
-    tri = {"baseline_passed": sj["baseline_passed"], "retry_ids": retry, "groups": groups, "projection": pj}
+    pj = {k: proj(k) for k in "ABC"} if (t0_ok and have_levels) else {}
+    tri = {"t0_ok": t0_ok, "invalid_run": sj["invalid_run"], "levels_present": have_levels, "retry_ids": retry, "groups": groups, "projection": pj}
     write(os.path.join(outdir or d, "triage.json"), json.dumps(tri, indent=1))
-    md = ["", "# Decision tree result (automatic part)", "", "- T0 baselines and tree: **%s**" % ("ok" if sj["baseline_passed"] else "NOT ok: no kill counts"),
-          "- T1/T2 next automatic wave: **%s**" % (("retry %d mutants once: %s" % (len(retry), " ".join(retry))) if retry else "none (nothing missing or unclear)")]
-    for k, t in (("killed", "T3 killed"), ("string_only", "T4 only a text pin notices: a behavioural check is missing (path A)"), ("survived_report_files", "T5 survived at level report or files: probably a missing check (path A)"),
-                 ("survived_driver", "T5 survived at level driver: the owner chooses A, B or C"), ("unclear_after_retry", "unclear after the retry (a hang or infrastructure problem; counts as survived)"), ("missing", "missing")):
+    md = ["", "# Decision tree result (automatic part; it rules on nothing: A, B, C and equivalence are the owner's)", "",
+          "- T0 baselines, trees and attempts: **%s**" % ("ok" if t0_ok else "NOT ok: no kill counts, no retry, no projection" + (" (RUN INVALID: start a new run, never use Re-run)" if sj["invalid_run"] else ""))]
+    if t0_ok: md.append("- T1/T2 next automatic wave: **%s**" % (("retry %d mutants once: %s" % (len(retry), " ".join(retry))) if retry else "none (nothing missing or unclear that has not been retried)"))
+    titles = (("killed", "T3 killed"), ("string_only", "T4 only a text pin notices it (a behavioural check may be missing; owner decides)"),
+              ("survived_report_files", "T5 survived, level report or files"), ("survived_driver", "T5 survived, level driver"),
+              ("survived_no_level", "T5 survived, NO level given (the designer must give one)"), ("unclear_after_retry", "unclear after the retry (hang or infrastructure; counts as survived)"),
+              ("missing_after_retry", "no record after the retry"), ("void", "void (T0 not ok)"))
+    for k, t in titles:
         md.append("- %s: **%d** %s" % (t, len(groups[k]), (" ".join(groups[k]) if groups[k] and k != "killed" else "")))
-    md += ["", "Projection of the bar (T6; A = as it is, B = every driver-level survivor proves equivalent (an upper bound), C = driver-level mutants move to the 90 percent group; the owner chooses):", "",
-           "| area | A killed/mutants | B killed/mutants | C killed/mutants |", "|---|---|---|---|"]
-    for area in AREAS + ["elsewhere"]:
-        md.append("| %s | %s | %s | %s |" % (area, *("%d/%d%s" % (pj[k][area]["killed"], pj[k][area]["mutants"], "" if pj[k][area]["met"] else " NOT MET") for k in "ABC")))
-    md += ["", "Bar met under: " + ", ".join("%s %s" % (k, "yes" if pj[k]["all_met"] else "no") for k in "ABC")]
+    if not have_levels: md += ["", "**Levels are missing on some mutants: the projection under B and C is NOT given.**"]
+    if pj:
+        md += ["", "Projection of the bar (A = as it is, B = every driver-level survivor proves equivalent (an upper bound), C = driver-level mutants move to the 90 percent group; `-` = no mutant left in the area; the owner chooses):", "",
+               "| area | A killed/mutants | B killed/mutants | C killed/mutants |", "|---|---|---|---|"]
+        for area in AREAS + ["elsewhere"]:
+            md.append("| %s | %s | %s | %s |" % (area, *(("-" if pj[k][area]["empty"] and k != "A" else "%d/%d%s" % (pj[k][area]["killed"], pj[k][area]["mutants"], "" if pj[k][area]["met"] else " NOT MET")) for k in "ABC")))
+        md += ["", "Bar met under: " + ", ".join("%s %s" % (k, "yes" if pj[k]["all_met"] else "no") for k in "ABC")]
     open(os.path.join(outdir or d, "summary.md"), "a").write("\n".join(md) + "\n")
     print("\n".join(md))
+    n2 = max(1, min(4, (len(retry) + 2) // 3))
     go = os.environ.get("GITHUB_OUTPUT")
     if go:
         with open(go, "a") as fh:
-            fh.write("retry_ids=%s\nretry_count=%d\nbaseline_ok=%s\n" % (" ".join(retry), len(retry), "true" if sj["baseline_passed"] else "false"))
+            fh.write("retry_ids=%s\nretry_count=%d\nbaseline_ok=%s\nwave2_n=%d\nwave2_matrix=%s\n" % (" ".join(retry), len(retry), "true" if t0_ok else "false", n2, json.dumps({"shard": list(range(n2))})))
     return rc
 
 

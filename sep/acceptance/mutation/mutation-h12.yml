@@ -10,6 +10,7 @@ name: Mutation H12
 # DECISION TREE (automatic part, owner 2026-12-25): baseline gate (T0) -> wave 1: every mutant (T3 to T5 verdicts) -> `triage`: reads the results, lists the mutants
 # to RETRY (missing or unclear, T1/T2), splits the survivors by level and projects the bar under the owner options A, B, C (T6) -> wave 2: ONLY the retry set,
 # once (CK_ONLY_IDS, CK_RUN_NO=2) -> `final`: the same triage on everything. The owner rulings (A, B or C), the designer arguments and new checks are NOT automatic.
+# NEVER use "Re-run jobs" in the Actions UI: a second attempt mixes run_attempt stamps and the triage then declares the run invalid (start a new push or dispatch).
 on:
   push:
     branches: [ "ci/mutation-h12" ]
@@ -185,7 +186,7 @@ jobs:
 
   triage:
     needs: [baseline, shard]
-    if: always() && needs.baseline.result == 'success'
+    if: ${{ !cancelled() && needs.baseline.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -194,6 +195,9 @@ jobs:
     outputs:
       retry_ids: ${{ steps.tri.outputs.retry_ids }}
       retry_count: ${{ steps.tri.outputs.retry_count }}
+      baseline_ok: ${{ steps.tri.outputs.baseline_ok }}
+      wave2_n: ${{ steps.tri.outputs.wave2_n }}
+      wave2_matrix: ${{ steps.tri.outputs.wave2_matrix }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -219,15 +223,14 @@ jobs:
 
   wave2:
     needs: triage
-    if: needs.triage.outputs.retry_count != '' && needs.triage.outputs.retry_count != '0'
+    if: ${{ !cancelled() && needs.triage.result == 'success' && needs.triage.outputs.baseline_ok == 'true' && needs.triage.outputs.retry_count != '' && needs.triage.outputs.retry_count != '0' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     permissions:
       contents: read
     strategy:
       fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3]
+      matrix: ${{ fromJSON(needs.triage.outputs.wave2_matrix) }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -255,14 +258,14 @@ jobs:
           . sep/acceptance/structured/select_java.sh
           echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
           echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
-      - name: Retry wave, shard ${{ matrix.shard }} of 4 (only the mutants the triage listed, once)
+      - name: Retry wave, shard ${{ matrix.shard }} of ${{ needs.triage.outputs.wave2_n }} (only the mutants the triage listed, once)
         timeout-minutes: 330
         env:
           CK_PRE_H10: ${{ runner.temp }}/pre-h10/sep
           CK_RESULTS: ${{ github.workspace }}/mutant-results/retry-${{ matrix.shard }}
           CK_ONLY_IDS: ${{ needs.triage.outputs.retry_ids }}
           CK_RUN_NO: "2"
-        run: python3 -I sep/acceptance/mutation/h12_ci.py shard ${{ matrix.shard }} 4
+        run: python3 -I sep/acceptance/mutation/h12_ci.py shard ${{ matrix.shard }} ${{ needs.triage.outputs.wave2_n }}
       - name: Upload retry results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -274,7 +277,7 @@ jobs:
 
   final:
     needs: [triage, wave2]
-    if: always() && needs.triage.result == 'success'
+    if: ${{ !cancelled() && needs.triage.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
