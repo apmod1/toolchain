@@ -4,7 +4,8 @@
 #
 # usage: build_branch.sh --repo ~/toolchain --list /path/to/MUTANTS.json --checked-sha256 <sha256 of that exact list> [--worktree DIR] [--branch ci/mutation-h12]
 #
-# What it refuses (each is a stop, nothing is changed before the last check passes):
+# What it refuses (each is a stop; the first group of checks runs before anything is created; the worktree and branch are created after them, and an EXIT trap
+# removes both again if any later step fails):
 #   - a dirty repo (the driver and workflow must be COMMITTED first, so that FROZEN.txt hashes what the branch really holds)
 #   - the repo is not on `main`
 #   - the branch already exists locally or on origin (a second push to it would mix run attempts)
@@ -56,6 +57,17 @@ PY
 
 # ---- assemble ----
 git worktree add -b "$branch" "$wt" HEAD >/dev/null
+done_ok=0
+cleanup() {      # any failure after this point removes the local worktree and branch (never pushed), so a retry is not blocked by a leftover
+  if [ "$done_ok" != 1 ]; then
+    cd "$repo" || true
+    git worktree remove --force "$wt" 2>/dev/null || true
+    git branch -D "$branch" >/dev/null 2>&1 || true
+    git worktree prune
+    echo "assembly failed: the local worktree $wt and the local branch $branch were removed (nothing was pushed)" >&2
+  fi
+}
+trap cleanup EXIT
 cd "$wt"
 cp "$list" sep/acceptance/mutation/MUTANTS.json
 mkdir -p .github/workflows
@@ -70,7 +82,7 @@ missing = [a for a in h12_ci.AREAS if a not in have]
 assert not missing, "critical areas with no mutant: %s" % missing
 print("runner loads the list: %d mutants, all %d critical areas present" % (len(h12_ci.RAW), len(h12_ci.AREAS)))
 PY
-CK_ROOT="$wt" python3 -I sep/acceptance/mutation/h12_ci.py plan 16 | head -2 | cut -c1-80
+CK_ROOT="$wt" python3 -I sep/acceptance/mutation/h12_ci.py plan 16 | sed -n 1,2p | cut -c1-80    # sed reads all input (a `head` that exits early could kill the pipeline under pipefail)
 # FROZEN.txt AFTER every file it hashes is final
 python3 -I sep/acceptance/mutation/h12_freeze.py "$wt" > sep/acceptance/mutation/FROZEN.txt
 ! grep -q FILL_ME_IN sep/acceptance/mutation/FROZEN.txt || die "FROZEN.txt contains FILL_ME_IN"
@@ -99,6 +111,7 @@ echo "secrets scan: clean"
 # ---- one commit, no trailers (owner rule) ----
 git -c user.name="apmod1" -c user.email="87587380+apmod1@users.noreply.github.com" commit -q -m "ci/mutation-h12: the H12 mutation run (the designer's list, the workflow copy, FROZEN.txt); throw-away branch, never merge, no pull request"
 echo "committed $(git rev-parse --short HEAD) on $branch in $wt"
+done_ok=1
 
 # ---- what a push would publish (the script does NOT push) ----
 cd "$repo"
