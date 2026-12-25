@@ -10,7 +10,7 @@ usage:
   h12_ci.py plan <n>                       per-shard mutant counts and estimated cost
   h12_ci.py baseline                       every suite on the UNMUTATED tree; non-zero exit on any failure (OD7.5: kills count only when this passed in the same run)
   h12_ci.py shard <i> <n> [--dry]          run shard i (0-based) of n; --dry checks the anchors and builds nothing
-  h12_ci.py triage <results-dir> [--out dir] [--final]   summarize, then the decision tree of the CI run (what to retry, how survivors split, the bar under options A, B, C)
+  h12_ci.py triage <results-dir> [--out dir] [--final] [--classification FILE]   summarize, then the decision tree of the CI run (what to retry, how survivors split, the bar: A, and with the designer's FILE the owner's B per mutant)
   h12_ci.py summarize <results-dir> [--out dir] [--classification classification.json]
                                            read baseline.json and shard-*.jsonl, write summary.md and summary.json
 
@@ -25,7 +25,7 @@ Verdict per mutant (a "real" failing case is one that is NOT a string-search cas
 """
 import sys
 sys.dont_write_bytecode = True
-import glob, hashlib, json, os, re, signal, subprocess, tempfile, time
+import collections, glob, hashlib, json, os, re, signal, subprocess, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.environ.get("CK_ROOT", os.getcwd()))
@@ -364,6 +364,12 @@ def a_ok(a, v):
     return v["share"] >= 0.9 - 1e-9
 
 
+def edited_file(mid):
+    """The base name of the production file a mutant edits (listener, ck_run.py or handoff.py): a listener mutant can only be seen through the
+    stub harness in this CI, a renderer mutant through the Python suites, so the owner needs it next to every survivor."""
+    return ",".join(sorted(set(e["file"].rsplit("/", 1)[-1] for e in BY_ID[mid]["edits"])))
+
+
 def mode_summarize(d, outdir, cls_path):
     outdir = outdir or d; os.makedirs(outdir, exist_ok=True)
     bases = sorted(glob.glob(os.path.join(d, "**", "baseline.json"), recursive=True))
@@ -395,7 +401,10 @@ def mode_summarize(d, outdir, cls_path):
             if r["verdict"] in ("killed", "string_only"): r["verdict"] = "unclear"; r["kinds"] = r["kinds"] + ["no passing baseline"]
     for r in rows:
         c = cls.get(r["id"])
-        r["equivalent"] = bool(c and c.get("equivalent") and str(c.get("argument", "")).strip())
+        r["claimed_equivalent"] = bool(c and c.get("equivalent") and str(c.get("argument", "")).strip())
+        # Owner 2026-12-25: a KILLED mutant never leaves the bar. A test failed on it, so the difference IS observable and the designer's argument is contradicted by evidence
+        # (it is listed below for the owner to check). Only a mutant that was NOT killed (survived, unclear, string_only, missing) can leave the denominator, and only with the written argument.
+        r["equivalent"] = r["claimed_equivalent"] and r["verdict"] != "killed"
         r["classification"] = c
     per = {}
     for r in rows:
@@ -443,14 +452,14 @@ def mode_summarize(d, outdir, cls_path):
     for k in sorted(lv): md.append("| %s | %d | %d | %s |" % (k, lv[k]["mutants"], lv[k]["killed"], " ".join(lv[k]["not_killed"]) or "-"))
     md += ["", "Critical areas: every non-equivalent mutant killed: **%s**. Elsewhere (all non-critical together): killed share %.3f, bar 0.90: **%s**." % (
         "MET" if crit_ok else "NOT MET", oth_share, "MET" if summary["elsewhere_bar_met"] else "NOT MET"), "",
-        "## Mutants that are not killed (the designer classifies these, never the coordinator)", "", "| id | area | level | verdict | retry (information only) | description | expected effect | designer's equivalence argument | owner spot-check |", "|---|---|---|---|---|---|---|---|---|"]
+        "## Mutants that are not killed (the designer classifies these, never the coordinator)", "", "| id | area | edited file | level | verdict | retry (information only) | description | expected effect | designer's equivalence argument | owner spot-check |", "|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         if r["verdict"] != "killed":
             c = r["classification"] or {}
-            md.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (r["id"], r["area"], r["level"], r["verdict"], r.get("retry_kind") or "-", r["description"].replace("|", "/"), r["expected_effect"].replace("|", "/"),
+            md.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (r["id"], r["area"], edited_file(r["id"]), r["level"], r["verdict"], r.get("retry_kind") or "-", r["description"].replace("|", "/"), r["expected_effect"].replace("|", "/"),
                       str(c.get("argument", "-")).replace("|", "/")[:300], "yes" if c.get("owner_checked") else "NOT YET" if r["equivalent"] else "-"))
-    odd = [r["id"] for r in rows if r["verdict"] == "killed" and r["equivalent"]]
-    if odd: md += ["", "**Killed mutants that the designer called equivalent (check the argument): %s**" % " ".join(odd)]
+    odd = [r["id"] for r in rows if r["verdict"] == "killed" and r["claimed_equivalent"]]
+    if odd: md += ["", "**Killed mutants that the designer called equivalent (the kill stands and they are NOT removed from the bar; the argument is contradicted, check it): %s**" % " ".join(odd)]
     md += ["", "## Kills (all)", "", "| id | area | level | gross | failing real cases (up to 5) |", "|---|---|---|---|---|"]
     for r in rows:
         if r["verdict"] == "killed":
@@ -461,9 +470,9 @@ def mode_summarize(d, outdir, cls_path):
     return 0
 
 
-def mode_triage(d, outdir, final=False):
+def mode_triage(d, outdir, final=False, cls_path=None):
     """The decision tree of the CI run (automatic part): reads the results so far, decides what the next automatic wave is, classifies the
-    survivors by the level the designer gave them, and projects the bar under the owner's options A, B, C. NOTHING here rules on A, B or C or on
+    survivors by the level the designer gave them, and projects the bar (A; B per mutant with the designer's file; the runner's own B and C for information; C was rejected). NOTHING here rules on A, B or C or on
     equivalence: those are the owner's.
       T0  a baseline red or missing, or results of mixed trees, runs or attempts: no kill counts; no retry, no projection
       T1  mutants with no record (a shard lost, or a shard whose own baseline was red): retry
@@ -471,8 +480,12 @@ def mode_triage(d, outdir, final=False):
           One diagnostic retry (wave 2) is run for information only: its result is shown next to the mutant (retry_kind), nothing is decided by it.
       T3  killed by a real case          T4  string_only: only a text pin notices it
       T5  survived, split by the level the designer gave (report, files, driver)
-      T6  projection of the bar: A as it is, B every driver-level survivor proves equivalent (an upper bound), C driver-level mutants move to the 90 percent group"""
-    rc = mode_summarize(d, outdir, None)
+      T6  projection of the bar. OWNER RULING 2026-12-25: A (the bar as written), with B applied PER MUTANT to survivors the blind designer argues are unobservable
+          (column BM, needs `--classification FILE`; it removes every NOT-killed mutant that has a written designer argument, as `summarize --classification` does (a killed
+          mutant is never removed), and does not check the owner's spot-check), C REJECTED. The runner's own B (every driver-level survivor dropped, no argument) and C (driver-level mutants move to the 90 percent group)
+          are printed as information only and labelled so. A later manual run: `triage RESULTS --final --out NEWDIR --classification FILE`."""
+    rc = mode_summarize(d, outdir, cls_path)       # the CI triage has no classification yet (the designer writes it after the run); a later `triage --classification F` passes the designer's file
+    if rc: return rc                               # e.g. the classification file does not exist: summarize wrote no summary.json, never read an old one
     sj = json.load(open(os.path.join(outdir or d, "summary.json")))
     rows = sj["rows"]
     t0_ok = sj["baseline_passed"] and not sj["invalid_run"]
@@ -497,11 +510,14 @@ def mode_triage(d, outdir, final=False):
             ar = [r for r in crit if r["area"] == area]
             if kind == "C": ar = [r for r in ar if r["level"] != "driver"]
             if kind == "B": ar = [r for r in ar if not (r["level"] == "driver" and r["verdict"] == "survived")]
+            if kind == "BM": ar = [r for r in ar if not r["equivalent"]]    # the owner's B (2026-12-25): only a mutant with a written designer argument leaves, mutant by mutant, at any level
             k = sum(1 for r in ar if r["verdict"] == "killed")
-            out_[area] = {"mutants": len(ar), "killed": k, "met": (k == len(ar)) if ar else True, "empty": not ar}
+            out_[area] = {"mutants": len(ar), "killed": k, "met": (k == len(ar)) if ar else True, "empty": not ar, "before": sum(1 for r in crit if r["area"] == area)}
         oth = [r for r in rows if r["area"] not in AREAS] + ([r for r in crit if r["level"] == "driver"] if kind == "C" else [])
         if kind == "B": oth = [r for r in oth if not (r["level"] == "driver" and r["verdict"] == "survived")]
-        ok = sum(1 for r in oth if r["verdict"] == "killed"); out_["elsewhere"] = {"mutants": len(oth), "killed": ok, "met": (ok / len(oth) >= 0.9) if oth else True, "empty": not oth}
+        if kind == "BM": oth = [r for r in oth if not r["equivalent"]]
+        ok = sum(1 for r in oth if r["verdict"] == "killed"); out_["elsewhere"] = {"mutants": len(oth), "killed": ok, "met": (ok / len(oth) >= 0.9) if oth else True, "empty": not oth,
+                                                                                 "before": sum(1 for r in rows if r["area"] not in AREAS)}
         # an area that has NO mutant at all under A is NOT met (the bar cannot be shown); an area emptied by the B or C filter is vacuously met
         for area in AREAS:                         # an area with NO mutant in the whole list can never be shown to meet the bar (A, B and C alike)
             if not any(r["area"] == area for r in rows): out_[area]["met"] = False; out_[area]["no_mutant"] = True
@@ -510,7 +526,11 @@ def mode_triage(d, outdir, final=False):
                 if out_[area]["empty"]: out_[area]["met"] = False
         out_["all_met"] = all(v["met"] for k, v in out_.items() if k != "all_met")
         return out_
-    pj = {k: proj(k) for k in "ABC"} if (t0_ok and have_levels) else {}
+    # A and BM use no level; only the runner's own B and C (which filter by level) need the levels. BM = the owner's B, mutant by mutant: needs the designer's written arguments.
+    kinds = ["A"] + (["B", "C"] if have_levels else []) + (["BM"] if sj["classification_given"] else [])
+    pj = {k: proj(k) for k in kinds} if t0_ok else {}
+    removed_eq = [r for r in rows if r["equivalent"]]
+    unchecked_eq = [r["id"] for r in removed_eq if not (r["classification"] or {}).get("owner_checked")]
     tri = {"t0_ok": t0_ok, "invalid_run": sj["invalid_run"], "levels_present": have_levels, "retry_ids": retry, "groups": groups, "projection": pj}
     write(os.path.join(outdir or d, "triage.json"), json.dumps(tri, indent=1))
     md = ["", "# Decision tree result (automatic part; it rules on nothing: A, B, C and equivalence are the owner's)", "",
@@ -523,13 +543,26 @@ def mode_triage(d, outdir, final=False):
               ("missing_after_retry", "no record after the retry"), ("void", "void (T0 not ok)"))
     for k, t in titles:
         md.append("- %s: **%d** %s" % (t, len(groups[k]), (" ".join(groups[k]) if groups[k] and k != "killed" else "")))
-    if not have_levels: md += ["", "**Levels are missing on some mutants: the projection under B and C is NOT given.**"]
+    if not have_levels: md += ["", "**Levels are missing on some mutants: the runner's own B and C columns (which filter by level) are NOT given; A and BM use no level.**"]
     if pj:
-        md += ["", "Projection of the bar (A = as it is, B = every driver-level survivor proves equivalent (an upper bound), C = driver-level mutants move to the 90 percent group; `-` = no mutant left in the area; the owner chooses):", "",
-               "| area | A killed/mutants | B killed/mutants | C killed/mutants |", "|---|---|---|---|"]
+        md += ["", "Projection of the bar. The owner's ruling of 2026-12-25 is: A (the bar as written), with B applied PER MUTANT to survivors the blind designer argues are unobservable (column BM, which needs the designer's written arguments: `triage --classification FILE`); C is REJECTED. "
+               "BM removes from its area every mutant that was NOT killed and that the designer called equivalent with a written argument (owner 2026-12-25: a killed mutant is never removed, whatever the designer wrote; it is listed in the summary for checking), exactly as the `bar` block of `summarize --classification` does; "
+               "it does not check the owner's spot-check (OD7.8): %d mutants removed so far, %d of them not yet marked `owner_checked`. "
+               "The columns B and C below are the RUNNER's own versions, kept as information only: B-runner = every driver-level SURVIVOR is dropped with no argument at all (NOT what the owner permits, and not a bound on BM); C-runner = every driver-level mutant moves to the 90 percent group (REJECTED by the owner). "
+               "`EMPTIED` = the filter removed every mutant of the area, so the area counts as met with nothing killed (vacuous); read it as 'not shown', never as 'fine'." % (len(removed_eq), len(unchecked_eq)), "",
+               "| area | A killed/mutants | B-runner (no argument) | C-runner (rejected) |" + (" BM (owner's B, per mutant) |" if "BM" in pj else " BM (owner's B): no classification file yet |"), "|---|---|---|---|---|"]
+        def cell(k, area):
+            if k not in pj: return "not given (levels missing)"
+            p = pj[k][area]
+            if p.get("no_mutant"): return "NO MUTANT IN THE LIST"
+            if p["empty"] and k != "A": return "EMPTIED (0 of %d left: vacuously met, nothing shown)" % p["before"]
+            return "%d/%d%s%s" % (p["killed"], p["mutants"], "" if p["met"] else " NOT MET", "" if p["mutants"] == p["before"] else " (%d moved in)" % (p["mutants"] - p["before"]) if p["mutants"] > p["before"] else " (%d of %d left)" % (p["mutants"], p["before"]))
         for area in AREAS + ["elsewhere"]:
-            md.append("| %s | %s | %s | %s |" % (area, *(("NO MUTANT IN THE LIST" if pj[k][area].get("no_mutant") else "-" if pj[k][area]["empty"] and k != "A" else "%d/%d%s" % (pj[k][area]["killed"], pj[k][area]["mutants"], "" if pj[k][area]["met"] else " NOT MET")) for k in "ABC")))
-        md += ["", "Bar met under: " + ", ".join("%s %s" % (k, "yes" if pj[k]["all_met"] else "no") for k in "ABC")]
+            md.append("| %s | %s | %s | %s | %s |" % (area, cell("A", area), cell("B", area), cell("C", area), cell("BM", area) if "BM" in pj else "-"))
+        names = {"A": "A", "B": "B-runner", "C": "C-runner (rejected)", "BM": "BM (owner's B)"}
+        md += ["", "Bar met under: " + ", ".join("%s %s" % (names[k], "yes" if pj[k]["all_met"] else "no") for k in pj) + ". (An area shown as EMPTIED counts as met without any kill: check the table.)", "",
+               "Not killed, by the production file the mutant edits (a listener mutant is seen in this CI only through the stub harness, a renderer or hand-off mutant through the Python suites): " +
+               ", ".join("%s %d" % (f, n) for f, n in sorted(collections.Counter(edited_file(r["id"]) for r in rows if r["verdict"] != "killed").items())) + "."]
     open(os.path.join(outdir or d, "summary.md"), "a").write("\n".join(md) + "\n")
     print("\n".join(md))
     n2 = max(1, min(16, (len(retry) + 9) // 10))      # about 10 mutants per leg, as in wave 1
@@ -557,8 +590,9 @@ def main():
         return mode_shard(i, n, "--dry" in a)
     if a[0] == "triage":
         out = os.path.abspath(a[a.index("--out") + 1]) if "--out" in a else None
-        rest = [x for i, x in enumerate(a[1:], 1) if x not in ("--out", "--final") and not (i > 1 and a[i - 1] == "--out")]
-        return mode_triage(os.path.abspath(rest[0]) if rest else RESULTS, out, "--final" in a)
+        cls = os.path.abspath(a[a.index("--classification") + 1]) if "--classification" in a else None
+        rest = [x for i, x in enumerate(a[1:], 1) if x not in ("--out", "--final", "--classification") and not (i > 1 and a[i - 1] in ("--out", "--classification"))]
+        return mode_triage(os.path.abspath(rest[0]) if rest else RESULTS, out, "--final" in a, cls)
     if a[0] == "summarize":
         out = os.path.abspath(a[a.index("--out") + 1]) if "--out" in a else None
         cls = os.path.abspath(a[a.index("--classification") + 1]) if "--classification" in a else None
