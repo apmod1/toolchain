@@ -15,7 +15,7 @@ usage:
 
 Environment: CK_ROOT = the checkout (default: current directory); CK_RESULTS = results directory (default <CK_ROOT>/mutant-results);
 CK_SUITE_TIMEOUT = seconds per suite (default 1500); CK_PRE_H10 = the pre-H10 sep folder (SEP_BASELINE of the suites that compare with it);
-GROOVY_JARS = the Gradle lib folder for the listener harness (set by the workflow).
+GROOVY_JARS = the Gradle lib folder for the listener harness and for the compile check of the Groovy mutants (set by the workflow); JAVA_HOME or java on PATH.
 Verdict per mutant (a "real" failing case is one that is NOT a string-search case):
   killed          at least one real case failed in a suite that reached its TOTAL line, and the baseline of the same run passed
   string_only     only string-search cases failed (a text pin on the source): reported separately, does NOT count as a kill (OD7.4)
@@ -44,7 +44,7 @@ RENDERER_S = ["test_h12_report_line", "test_h12_h10_compat", "test_ck_structured
 HANDOFF_S = ["test_handoff", "test_h12_h10_compat", "test_ck_structured", "test_ck_run"]
 FULL = ["test_h12_listener_harness", "test_h12_report_line", "test_h12_h10_compat", "test_ck_structured", "test_handoff", "test_ck_run", "test_ck_names",
         "test_sb_ws", "test_ck_diag", "test_h10_round3", "test_h10_round3_gaps", "test_h10_blind", "test_h10_deep", "test_redact", "test_h7_ab",
-        "test_h8_blind", "test_o1_blind", "test_o1_followup"]
+        "test_h8_blind", "test_o1_blind", "test_o1_followup", "test_sandbox", "test_spec_gate", "test_repo_hygiene"]
 NEEDS_PRE_H10 = {"test_h10_deep", "test_h12_h10_compat"}
 STAGE1 = {"sep/runner/ck_run.py": RENDERER_S, "sep/runner/handoff.py": HANDOFF_S, "sep/ckrunner/ck-structured-failures.init.gradle": LISTENER_S}
 
@@ -153,6 +153,9 @@ def run_suites(names, tag, limit=None):
     with open(os.path.join(RESULTS, "logs", tag + ".log"), "w") as lf:
         for n in names:
             r = run_suite(n, lf, limit or LIMIT)
+            if r["status"] == "INVALID_INFRA":                      # one more try; the second result stands, the first is kept
+                first = r; r = run_suite(n, lf, limit or LIMIT); r["infra_rerun_of"] = first["reason"]
+                res.setdefault("infra_reruns", []).append({"suite": n, "first": first["reason"]})
             res["suites"][n] = {"status": r["status"], "passed": r["passed"], "total": r["total"]}
             res["total"] += r["total"]
             if r["status"] in ("HANG", "INVALID_INFRA"):
@@ -165,16 +168,45 @@ def run_suites(names, tag, limit=None):
 
 
 def git_dirty():
-    r = subprocess.run(["git", "status", "--short"], cwd=ROOT, capture_output=True, text=True)
+    """git status --short, ignoring the results directory when it lies inside the checkout (H10: a pathspec exclude, because git shows an
+    untracked parent folder, not the file inside it) and untracked __pycache__ paths."""
+    cmd = ["git", "status", "--short"]
     rel = os.path.relpath(RESULTS, ROOT)
-    return "\n".join(l for l in (r.stdout + r.stderr).splitlines()
-                     if not (l.startswith("??") and ("__pycache__" in l or (not rel.startswith("..") and rel in l)))).strip()
+    if not rel.startswith(".."): cmd += ["--", ".", ":(exclude)" + rel]
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    return "\n".join(l for l in (r.stdout + r.stderr).splitlines() if not (l.startswith("??") and "__pycache__" in l)).strip()
+
+
+def git_sha():
+    r = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True)
+    return r.stdout.strip()
+
+
+def stamp():
+    """What ties a result to one CI run and one tree (OD7.5: the baseline must be of the SAME run)."""
+    return {"git_sha": git_sha(), "run_id": os.environ.get("GITHUB_RUN_ID", ""), "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT", "")}
+
+
+def groovy_ok(path):
+    """True when the Groovy file parses (GroovyShell.parse with the Gradle jars); None when it cannot be tried (no jars or no java)."""
+    jars = os.environ.get("GROOVY_JARS", "")
+    if not jars or not os.path.isdir(jars): return None
+    java = os.path.join(os.environ["JAVA_HOME"], "bin", "java") if os.environ.get("JAVA_HOME") else "java"
+    drv = tempfile.NamedTemporaryFile("w", suffix=".groovy", delete=False)
+    drv.write("def f = new File(args[0]); try { new GroovyShell().parse(f); println 'OK' } catch (Throwable t) { println 'ERR ' + t.message.take(300); System.exit(2) }\n"); drv.close()
+    try:
+        r = subprocess.run([java, "-cp", os.pathsep.join([os.path.join(jars, "*"), os.path.join(jars, "plugins", "*")]), "groovy.ui.GroovyMain", drv.name, path],
+                           capture_output=True, text=True, timeout=300)
+        return r.returncode == 0 and "OK" in r.stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    finally:
+        os.unlink(drv.name)
 
 
 # ---------------------------------------------------------------- planning
 def cost(mid):
-    m = BY_ID[mid]
-    return 6.0 + 0.6 * 25.0 * (1.0 if m["edits"][0]["file"].endswith(".gradle") else 0.7)   # relative only
+    return 5.0 + 3.0 * len(stage1_for(BY_ID[mid]))        # relative only; hangs are not modelled
 
 
 def shard_plan(n):
@@ -198,17 +230,24 @@ def attempt(mid, run_no, origs, hashes):
             if key.endswith(".py"):
                 try: compile(text, key, "exec")
                 except (SyntaxError, ValueError) as e: compile_error = "%s: %s" % (key, e)
+        for key, text in mutated.items():
+            if key.endswith(".gradle") and not compile_error:
+                ok = groovy_ok(PATHS[key])
+                if ok is False: compile_error = "%s does not parse" % key
         if compile_error:
             rec["stage1"] = {"status": "INVALID_COMPILE", "reason": compile_error, "failing": [], "total": 0, "suites": {}}
         else:
             rec["stage1"] = run_suites(stage1_for(m), "%s-r%d-stage1" % (mid, run_no))
-            if rec["stage1"]["status"] == "PASSED":
+            s1 = rec["stage1"]
+            real1 = s1["status"] == "FAILED" and any(f[1] != "(unnamed case)" and not is_string_search(f[0], f[1]) for f in s1["failing"])
+            if s1["status"] in ("PASSED", "FAILED") and not real1:    # a string-search-only failure must not hide a real kill of another suite
                 rec["stage2"] = run_suites([s for s in FULL if s not in stage1_for(m)], "%s-r%d-stage2" % (mid, run_no))
     finally:
         for key in mutated: write(PATHS[key], origs[key])
         for key, h in hashes.items(): assert sha(read(PATHS[key])) == h, "file %s not restored after %s" % (key, mid)
     rec["seconds"] = int(time.time() - t0)
     rec["git_status"] = git_dirty()
+    rec.update(stamp())
     return rec
 
 
@@ -218,14 +257,17 @@ def kind_of(rec):
     if rec.get("error"): return "unclear"
     if any(b["status"] in ("HANG", "INVALID_INFRA", "INVALID_COMPILE") for b in runs): return "unclear"
     failing = [f for b in runs for f in b["failing"]]
-    if failing:
-        return "killed" if any(not is_string_search(s, n) for s, n in failing) else "string_only"
+    named = [f for f in failing if f[1] != "(unnamed case)"]
+    if failing and not named: return "unclear"                  # OD7.5: a kill needs a NAMED check
+    if named:
+        return "killed" if any(not is_string_search(s, n) for s, n in named) else "string_only"
     return "survived" if rec.get("stage2") and rec["stage2"]["status"] == "PASSED" else "unclear"
 
 
-def mode_check():
-    bad = 0; per = {}
+def mode_check(ids=None, groovy=True):
+    bad = 0; per = {}; skipped_groovy = 0
     for m in RAW:
+        if ids is not None and m["id"] not in ids: continue
         why = problems_of(m); ok = why is None
         if ok:
             try:
@@ -233,11 +275,17 @@ def mode_check():
                     if key.endswith(".py"):
                         try: compile(text, key, "exec")
                         except (SyntaxError, ValueError) as e: raise AnchorError("mutated %s does not compile: %s" % (key, e))
+                    elif groovy:
+                        tmp = tempfile.NamedTemporaryFile("w", suffix=".gradle", delete=False, encoding="utf-8"); tmp.write(text); tmp.close()
+                        g = groovy_ok(tmp.name); os.unlink(tmp.name)
+                        if g is False: raise AnchorError("mutated %s does not parse (Groovy)" % key)
+                        if g is None: skipped_groovy += 1
             except AnchorError as e:
                 why, ok = str(e), False
         if not ok: bad += 1; print("FAIL %s: %s" % (m["id"], why))
         per.setdefault(m["area"], [0, 0])[0 if ok else 1] += 1
-    print("check: %d mutants, %d ok, %d failing; per area (ok, failing): %s" % (len(RAW), len(RAW) - bad, bad, per))
+    print("check: %d mutants, %d failing; per area (ok, failing): %s%s" % (sum(a + b for a, b in per.values()), bad, per,
+          ("; the Groovy parse was NOT tried for %d edits (no GROOVY_JARS)" % skipped_groovy) if skipped_groovy else ""))
     return 1 if bad else 0
 
 
@@ -246,33 +294,37 @@ def mode_baseline():
     r = run_suites(FULL, "baseline")
     problems = [] if (r["status"] == "PASSED") else ["status %s %s failing %s" % (r["status"], r["reason"], r["failing"])]
     r["problems"] = problems
+    r.update(stamp())
     write(os.path.join(RESULTS, "baseline.json"), json.dumps(r, indent=1))
     print("baseline: %s, %d cases in %d suites, %d s, problems: %s" % (r["status"], r["total"], len(r["suites"]), r["seconds"], problems or "none"))
     return 1 if problems else 0
 
 
 def mode_shard(i, n, dry):
-    if mode_check(): print("check failed: the run is aborted (OD7.6)"); return 3
     ids = shard_plan(n)[i]
+    if mode_check(set(ids), groovy=False): print("check failed: the run is aborted (OD7.6)"); return 3
     print("shard %d of %d: %d mutants: %s" % (i, n, len(ids), " ".join(ids)), flush=True)
     origs = load_origs(); hashes = dict((k, sha(v)) for k, v in origs.items())
     if dry: print("dry run: all anchors apply; nothing built"); return 0
     os.makedirs(RESULTS, exist_ok=True)
     st = git_dirty()
     if st: print("checkout is not clean before the run:\n" + st); return 1
+    # an unmutated pass on THIS machine first: a shard whose environment is broken (no Java, no jars) must not produce kills
+    base = run_suites(FULL, "shard-baseline"); base.update(stamp())
+    write(os.path.join(RESULTS, "shard-baseline.json"), json.dumps(base, indent=1))
+    print("shard baseline: %s (%d cases)" % (base["status"], base["total"]), flush=True)
+    if base["status"] != "PASSED": print("the unmutated shard baseline did not pass: no mutant is run"); return 1
     out = os.path.join(RESULTS, "shard-%d.jsonl" % i)
     for mid in ids:
-        first = None
-        for run_no in (1, 2):
-            rec = attempt(mid, run_no, origs, hashes)
-            with open(out, "a") as fh:
-                fh.write(json.dumps(rec) + "\n"); fh.flush(); os.fsync(fh.fileno())
-            k = kind_of(rec)
-            print("%s run %d: %s (%ds)" % (mid, run_no, k, rec["seconds"]), flush=True)
-            if rec["git_status"]:
-                print("git status is not empty after %s, stopping this shard:\n%s" % (mid, rec["git_status"])); return 1
-            if run_no == 1 and k in ("killed", "string_only", "survived"): break     # a second run only for an unclear first result
-            first = k
+        try:
+            rec = attempt(mid, 1, origs, hashes)
+        except AnchorError as e:
+            rec = {"id": mid, "area": BY_ID[mid]["area"], "run": 1, "stage1": None, "stage2": None, "error": str(e), "seconds": 0, "git_status": ""}; rec.update(stamp())
+        with open(out, "a") as fh:
+            fh.write(json.dumps(rec) + "\n"); fh.flush(); os.fsync(fh.fileno())
+        print("%s: %s (%ds)" % (mid, kind_of(rec), rec["seconds"]), flush=True)
+        if rec["git_status"]:
+            print("git status is not empty after %s, stopping this shard:\n%s" % (mid, rec["git_status"])); return 1
     print("git status after shard:", git_dirty() or "clean")
     return 0
 
@@ -292,19 +344,33 @@ def judge(mid, recs):
     return row
 
 
+def a_ok(a, v):
+    return v["share"] >= 0.9 - 1e-9
+
+
 def mode_summarize(d, outdir, cls_path):
     outdir = outdir or d; os.makedirs(outdir, exist_ok=True)
-    base_p = os.path.join(d, "baseline.json")
-    if not os.path.isfile(base_p):
-        cand = glob.glob(os.path.join(d, "**", "baseline.json"), recursive=True); base_p = cand[0] if cand else None
-    base = json.load(open(base_p)) if base_p else None
-    baseline_ok = bool(base) and base.get("status") == "PASSED"
+    bases = sorted(glob.glob(os.path.join(d, "**", "baseline.json"), recursive=True))
+    baseline_ok, why_base = True, []
+    if len(bases) < 2: baseline_ok = False; why_base.append("fewer than two baseline.json files found (%d)" % len(bases))
+    stamps = set()
+    for b in bases:
+        j = json.load(open(b))
+        if j.get("status") != "PASSED": baseline_ok = False; why_base.append("%s: status %s" % (b, j.get("status")))
+        stamps.add((j.get("git_sha"), j.get("run_id"), j.get("run_attempt")))
+    for sb in sorted(glob.glob(os.path.join(d, "**", "shard-baseline.json"), recursive=True)):
+        j = json.load(open(sb))
+        if j.get("status") != "PASSED": baseline_ok = False; why_base.append("%s: status %s" % (sb, j.get("status")))
+        stamps.add((j.get("git_sha"), j.get("run_id"), j.get("run_attempt")))
     recs = {}
     for f in sorted(glob.glob(os.path.join(d, "**", "shard-*.jsonl"), recursive=True)):
         for line in read(f).splitlines():
             if line.strip():
                 r = json.loads(line); recs.setdefault(r["id"], {})[r.get("run", 1)] = r
-    cls = json.load(open(cls_path)) if cls_path and os.path.isfile(cls_path) else {}
+    if cls_path and not os.path.isfile(cls_path): print("the classification file %s does not exist" % cls_path); return 2
+    cls = json.load(open(cls_path)) if cls_path else {}
+    for r_ in [x for k in recs.values() for x in k.values()]: stamps.add((r_.get("git_sha"), r_.get("run_id"), r_.get("run_attempt")))
+    if len(stamps) != 1: baseline_ok = False; why_base.append("results come from different trees or runs: %s" % sorted(map(str, stamps)))
     rows = [judge(mid, [recs.get(mid, {})[k] for k in sorted(recs.get(mid, {}))]) for mid in IDS]
     if not baseline_ok:      # OD7.5: without a passing baseline of the same run nothing counts as a kill
         for r in rows:
@@ -318,6 +384,7 @@ def mode_summarize(d, outdir, cls_path):
         a = per.setdefault(r["area"], dict(total=0, killed=0, string_only=0, survived=0, unclear=0, missing=0, equivalent=0))
         a["total"] += 1; a["equivalent"] += 1 if r["equivalent"] else 0
         a[{"killed": "killed", "string_only": "string_only", "survived": "survived", "unclear": "unclear", "missing": "missing"}[r["verdict"]]] += 1
+    assert sum(a["killed"] + a["string_only"] + a["survived"] + a["unclear"] + a["missing"] for a in per.values()) == len(IDS), "every mutant must be counted exactly once"
     verdict = {}
     for area, a in per.items():
         non_eq_total = a["total"] - a["equivalent"]
@@ -326,7 +393,8 @@ def mode_summarize(d, outdir, cls_path):
         # string_only, survived, unclear and missing all count as NOT killed
         share = (killed_ne / non_eq_total) if non_eq_total else 1.0
         verdict[area] = dict(non_equivalent=non_eq_total, killed=killed_ne, share=round(share, 3), bar=need, met=share >= need - 1e-9)
-    crit_ok = all(verdict[a]["met"] for a in verdict if a in AREAS)
+    crit_ok = all(verdict[a]["met"] for a in verdict if a in AREAS) and all(a in per for a in AREAS)
+    missing_areas = [a for a in AREAS if a not in per]
     # "elsewhere": everything outside the critical areas together
     oth = [r for r in rows if r["area"] not in AREAS]
     oth_ne = [r for r in oth if not r["equivalent"]]
@@ -335,7 +403,7 @@ def mode_summarize(d, outdir, cls_path):
                "elsewhere_bar_met": oth_share >= 0.9, "classification_given": bool(cls), "rows": rows}
     write(os.path.join(outdir, "summary.json"), json.dumps(summary, indent=1))
     md = ["# H12 mutation results", "",
-          "Baseline of the same run: **%s**%s" % ("PASSED" if baseline_ok else "NOT PASSED or missing: NO KILL COUNTS", "" if baseline_ok else " (OD7.5)"), "",
+          "Baselines of the same run and tree (two in the baseline job, one per shard): **%s**%s" % ("PASSED" if baseline_ok else "NOT PASSED, missing or mixed: NO KILL COUNTS", "" if baseline_ok else " (OD7.5): " + "; ".join(why_base)), "",
           "A kill counts only when a real (non string-search) case failed. `string_only`, `survived`, `unclear` (timeouts, infrastructure, compile, disagreeing runs) and `missing` count as NOT killed. "
           "Equivalence needs a written argument from the designer (OD7.8); %s." % ("a classification file was read" if cls else "no classification file was given: every mutant counts as non-equivalent"), "",
           "| area | critical | mutants | killed | string_only | survived | unclear | missing | equivalent | killed share of non-equivalent | bar |", "|---|---|---|---|---|---|---|---|---|---|---|"]
@@ -343,13 +411,18 @@ def mode_summarize(d, outdir, cls_path):
         if area in per:
             a, v = per[area], verdict[area]
             md.append("| %s | %s | %d | %d | %d | %d | %d | %d | %d | %.3f | %.2f %s |" % (area, "yes" if area in AREAS else "no", a["total"], a["killed"], a["string_only"], a["survived"],
-                      a["unclear"], a["missing"], a["equivalent"], v["share"], v["bar"] if area in AREAS else 0.9, "MET" if (v["met"] if area in AREAS else True) else "NOT MET"))
+                      a["unclear"], a["missing"], a["equivalent"], v["share"], v["bar"] if area in AREAS else 0.9, "MET" if (v["met"] if area in AREAS else a_ok(a, v)) else "NOT MET"))
+    if missing_areas: md += ["", "**Critical areas with NO mutant (the bar cannot be met): %s**" % ", ".join(missing_areas)]
     md += ["", "Critical areas: every non-equivalent mutant killed: **%s**. Elsewhere (all non-critical together): killed share %.3f, bar 0.90: **%s**." % (
         "MET" if crit_ok else "NOT MET", oth_share, "MET" if summary["elsewhere_bar_met"] else "NOT MET"), "",
-        "## Mutants that are not killed (the designer classifies these, never the coordinator)", "", "| id | area | verdict | description | expected effect | failing real cases |", "|---|---|---|---|---|---|"]
+        "## Mutants that are not killed (the designer classifies these, never the coordinator)", "", "| id | area | verdict | description | expected effect | designer's equivalence argument | owner spot-check |", "|---|---|---|---|---|---|---|"]
     for r in rows:
         if r["verdict"] != "killed":
-            md.append("| %s | %s | %s | %s | %s | %s |" % (r["id"], r["area"], r["verdict"], r["description"].replace("|", "/"), r["expected_effect"].replace("|", "/"), "; ".join(r["real_failing"][:3]).replace("|", "/") or "-"))
+            c = r["classification"] or {}
+            md.append("| %s | %s | %s | %s | %s | %s | %s |" % (r["id"], r["area"], r["verdict"], r["description"].replace("|", "/"), r["expected_effect"].replace("|", "/"),
+                      str(c.get("argument", "-")).replace("|", "/")[:300], "yes" if c.get("owner_checked") else "NOT YET" if r["equivalent"] else "-"))
+    odd = [r["id"] for r in rows if r["verdict"] == "killed" and r["equivalent"]]
+    if odd: md += ["", "**Killed mutants that the designer called equivalent (check the argument): %s**" % " ".join(odd)]
     md += ["", "## Kills (all)", "", "| id | area | gross | first failing real cases |", "|---|---|---|---|"]
     for r in rows:
         if r["verdict"] == "killed":
