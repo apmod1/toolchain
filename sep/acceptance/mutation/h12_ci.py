@@ -337,12 +337,15 @@ def mode_shard(i, n, dry):
 
 def judge(mid, recs):
     kinds = [kind_of(r) for r in recs]
-    retried = False; first_kind = None
-    if len(kinds) > 1 and kinds[0] == "unclear":      # the decision tree retried an unclear first result: the retry stands, the first is kept in `first_kind`
-        retried = True; first_kind = kinds[0]; kinds = kinds[1:]; recs = recs[1:]
+    # A retry NEVER changes a verdict (owner 2026-12-25: unclear is a red flag, section 8 does not let it become a kill): an unclear first result stays
+    # unclear and counts as survived; the retry's own result is kept in `retry_kind` as information. (A mutant with NO first record has only the run-2
+    # record: that one is its result, there is nothing to replace.)
+    retried = len(kinds) > 1 and kinds[0] == "unclear"; first_kind = kinds[0] if retried else None
+    retry_kind = kinds[-1] if retried else None
     row = {"id": mid, "area": BY_ID[mid]["area"], "description": BY_ID[mid]["description"], "expected_effect": BY_ID[mid]["expected_effect"],
-           "level": BY_ID[mid].get("level", ""), "retried": retried, "first_kind": first_kind, "runs": len(recs), "kinds": kinds, "verdict": "", "failing": [], "real_failing": [], "gross": False}
+           "level": BY_ID[mid].get("level", ""), "retried": retried, "first_kind": first_kind, "retry_kind": retry_kind, "runs": len(recs), "kinds": kinds, "verdict": "", "failing": [], "real_failing": [], "gross": False}
     if not recs: row["verdict"] = "missing"; return row
+    if retried: row["verdict"] = "unclear"; return row                       # the first result stands: unclear, counts as survived
     if len(set(kinds)) > 1: row["verdict"] = "unclear"; return row          # two runs that disagree
     row["verdict"] = kinds[0]
     fails = sorted({"%s > %s" % tuple(f) for r in recs for b in (r.get("stage1"), r.get("stage2")) if b for f in b["failing"]})
@@ -436,11 +439,11 @@ def mode_summarize(d, outdir, cls_path):
     for k in sorted(lv): md.append("| %s | %d | %d | %s |" % (k, lv[k]["mutants"], lv[k]["killed"], " ".join(lv[k]["not_killed"]) or "-"))
     md += ["", "Critical areas: every non-equivalent mutant killed: **%s**. Elsewhere (all non-critical together): killed share %.3f, bar 0.90: **%s**." % (
         "MET" if crit_ok else "NOT MET", oth_share, "MET" if summary["elsewhere_bar_met"] else "NOT MET"), "",
-        "## Mutants that are not killed (the designer classifies these, never the coordinator)", "", "| id | area | level | verdict | description | expected effect | designer's equivalence argument | owner spot-check |", "|---|---|---|---|---|---|---|---|"]
+        "## Mutants that are not killed (the designer classifies these, never the coordinator)", "", "| id | area | level | verdict | retry (information only) | description | expected effect | designer's equivalence argument | owner spot-check |", "|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         if r["verdict"] != "killed":
             c = r["classification"] or {}
-            md.append("| %s | %s | %s | %s | %s | %s | %s | %s |" % (r["id"], r["area"], r["level"], r["verdict"], r["description"].replace("|", "/"), r["expected_effect"].replace("|", "/"),
+            md.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (r["id"], r["area"], r["level"], r["verdict"], r.get("retry_kind") or "-", r["description"].replace("|", "/"), r["expected_effect"].replace("|", "/"),
                       str(c.get("argument", "-")).replace("|", "/")[:300], "yes" if c.get("owner_checked") else "NOT YET" if r["equivalent"] else "-"))
     odd = [r["id"] for r in rows if r["verdict"] == "killed" and r["equivalent"]]
     if odd: md += ["", "**Killed mutants that the designer called equivalent (check the argument): %s**" % " ".join(odd)]
@@ -460,7 +463,8 @@ def mode_triage(d, outdir):
     equivalence: those are the owner's.
       T0  a baseline red or missing, or results of mixed trees, runs or attempts: no kill counts; no retry, no projection
       T1  mutants with no record (a shard lost, or a shard whose own baseline was red): retry
-      T2  unclear (timeout, infrastructure, compile, unnamed failure): retry ONCE (wave 2); still unclear afterwards: reported, counts as survived
+      T2  unclear (timeout, infrastructure, compile, unnamed failure): a red flag. It COUNTS AS SURVIVED and the verdict never changes (owner 2026-12-25).
+          One diagnostic retry (wave 2) is run for information only: its result is shown next to the mutant (retry_kind), nothing is decided by it.
       T3  killed by a real case          T4  string_only: only a text pin notices it
       T5  survived, split by the level the designer gave (report, files, driver)
       T6  projection of the bar: A as it is, B every driver-level survivor proves equivalent (an upper bound), C driver-level mutants move to the 90 percent group"""
@@ -505,10 +509,10 @@ def mode_triage(d, outdir):
     write(os.path.join(outdir or d, "triage.json"), json.dumps(tri, indent=1))
     md = ["", "# Decision tree result (automatic part; it rules on nothing: A, B, C and equivalence are the owner's)", "",
           "- T0 baselines, trees and attempts: **%s**" % ("ok" if t0_ok else "NOT ok: no kill counts, no retry, no projection" + (" (RUN INVALID: start a new run, never use Re-run)" if sj["invalid_run"] else ""))]
-    if t0_ok: md.append("- T1/T2 next automatic wave: **%s**" % (("retry %d mutants once: %s" % (len(retry), " ".join(retry))) if retry else "none (nothing missing or unclear that has not been retried)"))
+    if t0_ok: md.append("- T1/T2 next automatic wave: **%s**" % (("%d mutants missing or unclear, one retry for information (an unclear verdict is never changed by it): %s" % (len(retry), " ".join(retry))) if retry else "none (nothing missing or unclear that has not been retried)"))
     titles = (("killed", "T3 killed"), ("string_only", "T4 only a text pin notices it (a behavioural check may be missing; owner decides)"),
               ("survived_report_files", "T5 survived, level report or files"), ("survived_driver", "T5 survived, level driver"),
-              ("survived_no_level", "T5 survived, NO level given (the designer must give one)"), ("unclear_after_retry", "unclear after the retry (hang or infrastructure; counts as survived)"),
+              ("survived_no_level", "T5 survived, NO level given (the designer must give one)"), ("unclear_after_retry", "UNCLEAR (a red flag; counts as survived; the retry result is information only, see the table)"),
               ("missing_after_retry", "no record after the retry"), ("void", "void (T0 not ok)"))
     for k, t in titles:
         md.append("- %s: **%d** %s" % (t, len(groups[k]), (" ".join(groups[k]) if groups[k] and k != "killed" else "")))

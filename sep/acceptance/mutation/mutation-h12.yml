@@ -8,8 +8,9 @@ name: Mutation H12
 # checkout (test_frames.py is not run), no third-party action beyond checkout and upload-artifact. Real Gradle's jars are only the Groovy runtime of the
 # listener harness (GROOVY_JARS).
 # DECISION TREE (automatic part, owner 2026-12-25): baseline gate (T0) -> wave 1: every mutant (T3 to T5 verdicts) -> `triage`: reads the results, lists the mutants
-# to RETRY (missing or unclear, T1/T2), splits the survivors by level and projects the bar under the owner options A, B, C (T6) -> wave 2: ONLY the retry set,
-# once (CK_ONLY_IDS, CK_RUN_NO=2) -> `final`: the same triage on everything. The owner rulings (A, B or C), the designer arguments and new checks are NOT automatic.
+# that are MISSING or UNCLEAR (T1/T2), splits the survivors by level and projects the bar under the owner options A, B, C (T6) -> wave 2: ONLY that set, once,
+# FOR INFORMATION (CK_ONLY_IDS, CK_RUN_NO=2): an unclear verdict is a red flag, counts as survived and is NEVER changed by a retry; a mutant with no record at all
+# takes its retry as its result -> `final`: the same triage on everything. Nothing here fails the whole run because a mutant is unclear. The owner rulings (A, B or C), the designer arguments and new checks are NOT automatic.
 # NEVER use "Re-run jobs" in the Actions UI: a second attempt mixes run_attempt stamps and the triage then declares the run invalid (start a new push or dispatch).
 on:
   push:
