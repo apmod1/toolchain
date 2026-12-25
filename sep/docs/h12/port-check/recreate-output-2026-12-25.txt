@@ -1,0 +1,107 @@
+6e5df1d ck_run.py e308e5f4e43b1f5d
+b7a06a7 ck_run.py e308e5f4e43b1f5d
+2ce8fc6 ck_run.py e308e5f4e43b1f5d
+commit base: 4 conflict(s)
+round-3 base: clean
+96559aaeb8d74458
+96559aaeb8d74458
+96559aaeb8d74458
+96559aaeb8d74458
+96559aaeb8d74458
+M parses
+13
+CHANGED  <import 0>
+CHANGED  collect_outputs
+CHANGED  SF_MAX_BYTES
+CHANGED  load_structured
+CHANGED  sf_rows
+CHANGED  filter_results
+CHANGED  main
+ONLY-B   COPY_OUTCOME
+ONLY-B   SF_COPY_WHY
+ONLY-B   SF_MAX_BYTES_COPY
+ONLY-B   copy_refusal_why
+ONLY-B   SF_TASK
+ONLY-B   SF_FILE_RE
+ONLY-B   SF_STOPS
+ONLY-B   SF_DEFAULT_TIMEOUT_S
+ONLY-B   SF_MAX_CAUSE_ROWS
+ONLY-B   SF_CAUSE_CHARS
+ONLY-B   SF_SENTENCE_TIMEOUT
+ONLY-B   SF_SENTENCE_EXIT
+ONLY-B   SF_SENTENCE_GENERIC
+ONLY-B   SF_SENTENCE_RUNNER
+ONLY-B   did_not_finish_line
+same top-level order of common names: False
+  first names whose position differs: ['SF_NAME', 'SF_VERSION', 'SF_MAX_BYTES', 'SF_MAX_DEPTH', 'SF_MAX_LINE', 'SF_MAX_FRAMES_TOTAL', 'SF_MIN_MTIME', 'SF_TYPE_RE']
+counts: SAME 98, CHANGED 7, ONLY-A 0, ONLY-B 15
+STRICT           side   12+2   base   12-2   removed-but-in-target 0 | scratch tree on the build disk from `git archive` of the manifest revision (for ck-code an
+STRICT           side   47+4   base   46-0   removed-but-in-target 0 | # O1: the ONLY tracked paths a ck-test build gets, matched by path component; a constant,
+STRICT           side  142+25  base  137-0   removed-but-in-target 0 | def refuse_tree(why):
+STRICT           side  186+3   base  157-9   removed-but-in-target 0 | """H8: hidden tests must not take part in ck-test's build. Removes every source file u
+STRICT           side  216+1   base  192-0   removed-but-in-target 0 | if role == "ck-test": check_source_sets(rev)        # O1 T9: before any scratch folder
+STRICT           side  220+9   base  196-2   removed-but-in-target 0 | if role == "ck-test":                               # O1: only the fixed list; the mod
+STRICT           side  236+24  base  205-18  removed-but-in-target 0 | try:
+SUMMARY {'STRICT': 7}
+ABSENT           side   23+1   base   23-1   removed-but-in-target 0 | import sys, os, re, json, subprocess, shutil, datetime, tempfile, glob, fcntl, time, hashl
+BLOCK            side  116+1   base  116-1   removed-but-in-target 0 | def collect_outputs(clog, blog, resdir, rundir, since=0):
+ABSENT           side  124+1   base  124-1   removed-but-in-target 0 | handoff.copy_results(M, os.path.relpath(resdir, M), os.path.join(rundir, "results"
+PARTIAL 141/165  side  376+165 base  375-0   removed-but-in-target 0 | # Structured failures (H12): ck-structured-failures.init.gradle writes this file next to t
+ABSENT           side  551+1   base  386-1   removed-but-in-target 0 | def filter_results(resdir, ws, guard, ref, prod_names, rule=None, paths=None):
+PARTIAL 2/3      side  554+3   base  389-1   removed-but-in-target 0 | they depend on neither guard nor deny list. Raises UnreadableResults when any result f
+PARTIAL 2/9      side  560+9   base  392-0   removed-but-in-target 0 | sf_flags = {}
+PARTIAL 6/8      side  598+8   base  421-0   removed-but-in-target 0 | top, pick_why = None, sf_why
+ABSENT           side  607+1   base  423-1   removed-but-in-target 1 | while top is None and pos < len(body):          # a usable record: the trace t
+STRICT           side  632+4   base  447-0   removed-but-in-target 0 | if top is not None: frames, causes, dropped = sf_rows(top, names, clean)
+BLOCK            side  768+2   base  579-0   removed-but-in-target 0 | global SF_MIN_MTIME
+ABSENT           side  771+1   base  581-1   removed-but-in-target 0 | scratch = None; work = None; failure_paths = []
+STRICT           side  780+1   base  590-1   removed-but-in-target 0 | clog, blog = collect_outputs(clog, blog, None if rc == 124 else resdir, rundir, SF
+ABSENT           side  803+1   base  613-1   removed-but-in-target 0 | lines, run, failed, skipped = filter_results(os.path.join(rundir, "results
+PARTIAL 1/2      side  813+2   base  623-1   removed-but-in-target 0 | json.dump({"run": runid, "role": role, "cmd": cmd, "class": cls, "rev": man["rev"]
+SUMMARY {'ABSENT': 6, 'BLOCK': 2, 'PARTIAL': 5, 'STRICT': 2}
+CHANGED  <import 0>
+CHANGED  collect_outputs
+CHANGED  filter_results
+CHANGED  main
+ONLY-B   COPY_OUTCOME
+ONLY-B   SF_COPY_WHY
+ONLY-B   SF_MAX_BYTES_COPY
+ONLY-B   copy_refusal_why
+ONLY-B   SF_NAME
+ONLY-B   SF_VERSION
+ONLY-B   SF_MAX_BYTES
+ONLY-B   SF_MAX_DEPTH
+ONLY-B   SF_MAX_LINE
+ONLY-B   SF_MAX_FRAMES_TOTAL
+ONLY-B   SF_MIN_MTIME
+ONLY-B   SF_TASK
+ONLY-B   SF_FILE_RE
+ONLY-B   SF_TYPE_RE
+ONLY-B   LINE_BREAK_RE
+ONLY-B   SF_NO_RECORDS_WHY
+ONLY-B   SF_STOPS
+ONLY-B   SF_DEFAULT_TIMEOUT_S
+ONLY-B   SF_MAX_CAUSE_ROWS
+ONLY-B   SF_CAUSE_CHARS
+ONLY-B   SF_SENTENCE_TIMEOUT
+ONLY-B   SF_SENTENCE_EXIT
+ONLY-B   SF_SENTENCE_GENERIC
+ONLY-B   SF_SENTENCE_RUNNER
+ONLY-B   _is_int
+ONLY-B   sf_str_ok
+ONLY-B   sf_node_ok
+ONLY-B   sf_record_ok
+ONLY-B   load_structured
+ONLY-B   sf_norm
+ONLY-B   sf_digest
+ONLY-B   sf_fold
+ONLY-B   sf_full
+ONLY-B   sf_same
+ONLY-B   sf_pick
+ONLY-B   sf_partial
+ONLY-B   sf_frames
+ONLY-B   sf_rows
+ONLY-B   did_not_finish_line
+same top-level order of common names: True
+counts: SAME 77, CHANGED 4, ONLY-A 0, ONLY-B 39
+handoff: port == merge == branch
