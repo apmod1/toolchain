@@ -16,7 +16,7 @@ in the same folder. A test run of it is in `.../mergeadvice/run1/` and reproduce
 - **handoff.py: full assurance.** The port, the trivial merge and the branch are the same bytes.
 - **Listener: only two-way assurance is possible.** There is no main-side history. Code changes map to rulings, but several factual caveats in the comments were silently lost.
 
-## 2. The merge base: why `git merge-base` is the wrong damn base here
+## 2. The merge base: why `git merge-base` is the wrong base here
 
 - `git merge-base 1d9f19f 102eb4d` = `9543e08` [ran].
 - Between that commit and the branch, ck_run.py changed in only two commits on the branch side [ran]:
