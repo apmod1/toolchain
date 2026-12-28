@@ -900,3 +900,9 @@ Pending-item wording in `O3_SPEC.md` was updated under the owner's ruling of 202
 **Reminder for the live runs (owner).** Check whether Gradle can report a failing suite with a null class name; if so the whole run takes the text path.
 
 **Records after the approval.** The sheet is committed (`53d67f0`). The box for its writer (role `w6`) is prepared but not yet independently reviewed or approved (`~/ck-h12/w6-prep-2026-12-28/NOTES.md`); no writer is launched.
+
+## Session of 2026-12-28 (O3_SPEC amendments for H12: final wording approved; SUPPLEMENTS the sections above)
+
+Revision 2 of the amendments is in `~/ck-h12/o3-amend-2026-12-25/` (outside git). Owner, verbatim: "I approve this exact amendment text and these two diffs as the final wording, dated 2026-12-28". It covers `O3_SPEC.amendments.v2.diff` (apply first, sha256 `e84604f12810ce02...`) and `O3_SPEC.line201.v2.diff` (apply second, sha256 `4ace621bceda6eea...`). Applied later the same day by another session: commit `e0c9876` (`O3_SPEC.md` and decision 53 in `H11_DECISIONS.md`). The notes there record that the amendments are to be applied before the root install. Source: `NOTES.md` in that folder; recorded here from that file, not fact-checked separately.
+
+**Sheet 6, G19 (later the same day, owner approved).** The reason now has to BEGIN with `record is partial`, not equal it (G19 and the two passages that name it). The writer `w6` ran once on the earlier sheet (audit: clean; `~/ck-h12/w6-audit-2026-12-28/REPORT.md`; four should-fix findings S1 to S4); one blind fix round is approved and waits for the owner's approval of the new input hash.
