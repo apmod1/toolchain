@@ -101,7 +101,7 @@ allprojects {
         def node
         node = { Throwable t, StackTraceElement[] enclosing, Set seen, int[] budget, int depth, int[] frameBudget ->
             if (t == null) return null
-            if (depth > MAX_DEPTH || budget[0]-- <= 0 || !seen.add(t))
+            if (depth > MAX_DEPTH || budget[0]-- <= 0 || !seen.add(t))   // depth counts exceptions, the top one is 1: MAX_DEPTH are kept, the next is cut (sheet 1 L9)
                 return [type: '<cut>', message: null, frames: [], frames_total: 0, in_common: 0, suppressed_total: 0, partial: true, cause: null, suppressed: []]
             boolean partial = false
             String type
@@ -171,7 +171,7 @@ allprojects {
                     putText(one, 'ts', raw == null ? null : guarded { raw.toString() })
                     int[] fb = [Math.min(MAX_FAILURE_FRAMES, taskFrames[0])]
                     int fbStart = fb[0]
-                    one.top = node(raw, null, java.util.Collections.newSetFromMap(new java.util.IdentityHashMap()), [MAX_NODES] as int[], 0, fb)
+                    one.top = node(raw, null, java.util.Collections.newSetFromMap(new java.util.IdentityHashMap()), [MAX_NODES] as int[], 1, fb)
                     taskFrames[0] -= (fbStart - fb[0])
                     if (one.top == null) { droppedRecords[0]++; continue }
                     fails << one
