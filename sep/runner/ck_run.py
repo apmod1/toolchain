@@ -299,11 +299,7 @@ def script_for(role, cmd, cls, scratch):
 
 def run_build(role, cmd, cls, scratch, runid):
     env = dict(os.environ, M=M)
-    if STUB:
-        p = subprocess.run([STUB, role, cmd, cls or "-", scratch, M], capture_output=True, text=True, env=env, timeout=TIMEOUT)
-        name = os.path.basename(scratch)
-        return p.returncode, os.path.join(M, "compile-%s.log" % name), os.path.join(M, "build-%s.log" % name), os.path.join(M, "results", name)
-    script = script_for(role, cmd, cls, scratch)
+    script = [STUB, role, cmd, cls or "-", scratch, M] if STUB else script_for(role, cmd, cls, scratch)
     try:
         p = subprocess.run(script, capture_output=True, text=True, env=env, timeout=TIMEOUT, pass_fds=tuple(LOCK_FDS))
         rc = p.returncode                      # the script exits with the build's own status; its stdout is never parsed for it
@@ -500,7 +496,7 @@ def sf_record_ok(r):
     if not (isinstance(r, dict) and r.get("kind") in ("test", "suite") and isinstance(r.get("class"), str) and isinstance(r.get("test"), str)
             and isinstance(r.get("failures"), list)): return False
     for f in r["failures"]:
-        if not (isinstance(f, dict) and isinstance(f.get("dtype"), (str, type(None))) and sf_str_ok(f, "dmsg") and sf_str_ok(f, "xm") and sf_str_ok(f, "ts") and sf_node_ok(f.get("top"))): return False
+        if not (isinstance(f, dict) and "dtype" in f and isinstance(f["dtype"], (str, type(None))) and sf_str_ok(f, "dmsg") and sf_str_ok(f, "xm") and sf_str_ok(f, "ts") and sf_node_ok(f.get("top"))): return False
     return True
 
 
