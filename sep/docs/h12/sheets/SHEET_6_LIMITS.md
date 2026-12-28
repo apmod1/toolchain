@@ -148,7 +148,7 @@ These rules, and the paragraphs marked **Rules** in the groups below, are alread
 **Which path a failure takes (spec 5, C2 to C5, C13, C14).**
 - Each failed XML case takes exactly one path, reported in `paths`: `structured` (the rows come from the record) or `text` (the rows come from the XML body, as in H10). The FAIL line, the `TESTS:` line and the exit status come from the XML and the build on both paths.
 - **The whole file is refused**, and every failure of the run takes the text path, when there is no file; when it is a link, a folder or a FIFO, larger than 8,388,608 bytes, or older than the run start; when it is not JSON, not valid UTF-8 or not an object; when `v` is not 2, `complete` is not true or `records` is not a list; when any record, failure entry or node has a wrong shape (one field of a wrong type is enough, and so is a missing `dtype` key, F1); or when its `task` is not the expected one. The report is then the same as without the file, and nothing in the file is used. A null file name `f` in a frame is a valid value.
-- The reason in `paths` is `no file` when there is no file and `incomplete` when `complete` is not true. Other reasons have no fixed wording.
+- The reason in `paths` is `no file` when there is no file and `incomplete` when `complete` is not true. Other reasons have no fixed wording, except `record is partial` in G19.
 - **In a file that is accepted**, a failure is structured when all of these hold; otherwise it alone takes the text path, and the others keep theirs:
   1. The key (class, test) has exactly one record of kind `test` and exactly one failed XML case. So give every failure of a run its own test name, unless a statement says otherwise.
   2. The XML `type` equals the entry's `dtype` or the type of its `top` node.
@@ -426,7 +426,7 @@ A printed sentence is exactly one of the four texts, with nothing added. After e
 - **V9.** Where the reason for a refused `ck-failures.json` is kept when no test failed: `failure_paths` has one entry per failed test, so it has none then (owner, 2026-12-28: a review item).
 
 ## 5. Not required here
-The exact wording of reasons other than `no file` and `incomplete`; counts that belong to one JVM or Gradle version; the order of `failure_paths`; how the listener formats its JSON; the wording of the log line of G58, and whether it also appears when a bad property value meets a task that has its own timeout; frame file names with parentheses other than the one in G47; a fractional age bound given to `copy_results`; Android; the background rules and the **Rules** paragraphs beyond what a statement asks.
+The exact wording of reasons other than `no file`, `incomplete` and, in G19, `record is partial`; counts that belong to one JVM or Gradle version; the order of `failure_paths`; how the listener formats its JSON; the wording of the log line of G58; frame file names with parentheses other than the one in G47; a fractional age bound given to `copy_results`; Android; the background rules and the **Rules** paragraphs beyond what a statement asks.
 
 ## 6. Questions for the owner: all answered on 2026-12-28
 - **S6-Q1 (F1).** ANSWERED: one missing key makes the whole file unusable, so the whole run takes the text path (the coordinator's reading of the owner's agreement that one missing key rejects the whole file).
