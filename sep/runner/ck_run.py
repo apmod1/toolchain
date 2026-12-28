@@ -578,7 +578,7 @@ def sf_pick(rec, bad):
     typed = False
     for f in rec["failures"]:
         top = f["top"]
-        if xml_type is not None and xml_type not in (f["dtype"], top["type"]): continue
+        if xml_type is None or xml_type not in (f["dtype"], top["type"]): continue
         typed = True
         built = None                                    # dtype + ": " + dmsg, only when the record has no xm and dmsg is whole
         if f.get("xm") is None and f["dtype"] is not None and sf_full(f, "dmsg") is not None: built = f["dtype"] + ": " + sf_norm(f["dmsg"])
