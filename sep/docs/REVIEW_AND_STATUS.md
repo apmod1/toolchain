@@ -884,3 +884,17 @@ Pending-item wording in `O3_SPEC.md` was updated under the owner's ruling of 202
 **For mutant list v2** (never to a writer): `COORDINATOR_MAP.md` line 48 uses G36 to catch `match_missing_xml_type`, which now describes the approved behaviour; the list needs the reverse fault (a failure without `type` is accepted).
 
 **Not covered by departure (e).** A file name with a `(` and no later `)` of its own (such as `Fo(o.kt`): the text path counts the frame like the record path, or, if a file named after the part after the `(` is also visible, shows a frame that the record path counts as omitted. Seen by the fact check on invented data; very rare; no ruling.
+
+## Session of 2026-12-28 (sheet 6 approved; SUPPLEMENTS the sections above)
+
+**Status.** H12 is NOT installed and NOT closed. Sheet 6 is rewritten and APPROVED by the owner: `sep/docs/h12/sheets/SHEET_6_LIMITS.md` (sha256 `c898e86fcf8b5b55...`, the copy of `SHEET_6_GAPS_REV2.md`). This replaces "not yet rewritten or approved" above. No writer is launched; nothing in the sheet has been run.
+
+**How it was made.** Opus agents rewrote the draft twice (revision 1, then revision 2 with the borrowed rules written in), each checked by another agent, with the findings applied. The later additions (G60, G61, the new G19) were not independently checked as sheet text; a second agent confirmed G61 and recommended the G19 design.
+
+**Owner rulings on the revisions.** The equal-block-count clause of G53(d) stays. The borrowed rules are written into the sheet. G58 also covers a failing `convention` call, at warn level, not the configuration cache. A throwing `logger.warn` and a bad value on a task with its own timeout are asserted (G60, G61). A failed `afterTask` leaving the first file is accepted. A failure whose `getRawFailure` returns null is recorded with a cut node and is not dropped (G19); a THROWING `getRawFailure` still counts as dropped (L13b). All other points under "Changes to approved text" are approved.
+
+**Code the sheet expects and the listener does not yet have.** G19 (placeholder node), G58/G60/G61 (the warn line), G59 (do not create a missing output folder).
+
+**Before the next writer starts.** Data contract and interface note changes (`~/ck-h12/sheet-gaps-2026-12-25/CHANGES_REV2.md` part 4, `CONTRACT.diff`, and the G19 sentence, which also belongs in spec section 3); copy only the two shared notes, never the `shared` folder; cut the listed lines from the writer's copies of the H10 files.
+
+**Reminder for the live runs (owner).** Check whether Gradle can report a failing suite with a null class name; if so the whole run takes the text path.
