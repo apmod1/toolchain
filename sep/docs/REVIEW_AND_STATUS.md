@@ -913,7 +913,7 @@ Revision 2 of the amendments is in `~/ck-h12/o3-amend-2026-12-25/` (outside git)
 
 **A real race, older than these changes.** Case G22b (a record lost on one thread while the root `afterSuite` runs on another) failed intermittently: 6 of 20 runs on the listener as first changed and 7 of 20 on the unchanged one. Cause (from reading the code): the lock was released before the loss was counted, so the root `afterSuite` could write `complete: true` in between, against approved sheet 1 L13b. After the fix it passed 30 of 30.
 
-**Results (offline sandbox, candidate listener):** `test_h12_limits` 96/96, `test_h12_listener_harness` 172/172, `test_ck_structured` 209/209. `test_h12_h10_compat` was 124/126 there for lack of `SEP_BASELINE` and `~/toolchain`; its result on the real tree is in the commit message.
+**Results (offline sandbox, the listener now on `main`):** `test_h12_limits` 96/96, `test_h12_listener_harness` 172/172, `test_ck_structured` 209/209. `test_h12_h10_compat` was 124/126 there for lack of `SEP_BASELINE` and `~/toolchain`; its result on the real tree is in the commit message. [Added 2026-12-29: `test_h12_report_line` 92/92 and `test_handoff` 52/52 were then run on the real tree (logs in `~/ck-h12/landing-logs-2026-12-29/real-tree/`). `test_ck_run` and five H10 and name suites ran inside the compat suite. The tracked-file hygiene query was repeated after the commit: no tracked file matches an ignore rule.]
 
 **Not shown.** No mutation run on the new code or suite, no real Gradle build. To check in the live runs: `ck-failures.json` still appears after a clean build (the listener no longer creates the folder), and `outputLocation.get()` under the lock does not block.
 
