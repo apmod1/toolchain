@@ -1,0 +1,44 @@
+name: Frames H12
+
+# One-off run of sep/test_frames.py on current main (merged-h12 skips it). Throw-away branch `ci/frames-h12`, never merged, no pull request.
+# One secret: CK_READ_TOKEN, a read-only token for apmod1/CipherKey1; the suite reads the file names of that revision.
+on:
+  push:
+    branches: [ "ci/frames-h12" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  frames:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Check out the app revision, read only
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: apmod1/CipherKey1
+          ref: 747ed8f8357431e645f80166f4da08d3f7336568
+          token: ${{ secrets.CK_READ_TOKEN }}
+          persist-credentials: false
+          path: ck-app
+
+      - name: Move the app checkout out of the workspace
+        run: |
+          mv "$GITHUB_WORKSPACE/ck-app" "$RUNNER_TEMP/ck-app"
+          ln -s "$GITHUB_WORKSPACE" "$HOME/toolchain"
+
+      - name: Run test_frames
+        env:
+          SEP_GIT_DIR: ${{ runner.temp }}/ck-app/.git
+        run: |
+          sha256sum sep/runner/ck_run.py sep/test_frames.py
+          python3 -B sep/test_frames.py
