@@ -18,7 +18,7 @@ rc_all=0
 } > "$out/suites/summary.md"
 # the Groovy/Gradle jars for the listener harness come from the downloaded Gradle (GRADLE_BIN is set by the workflow); Java is the runner's
 if [ -n "${GRADLE_BIN:-}" ]; then export GROOVY_JARS="$(dirname "$(dirname "$GRADLE_BIN")")/lib"; fi
-for s in test_ck_structured.py test_handoff.py test_ck_run.py test_ck_names.py test_sb_ws.py test_ck_diag.py test_h10_round3.py test_h10_round3_gaps.py test_h10_blind.py test_h10_deep.py test_h12_listener_harness.py test_h12_report_line.py test_h12_h10_compat.py test_redact.py test_h7_ab.py test_h8_blind.py test_o1_blind.py test_o1_followup.py; do
+for s in test_ck_structured.py test_handoff.py test_ck_run.py test_ck_names.py test_sb_ws.py test_ck_diag.py test_h10_round3.py test_h10_round3_gaps.py test_h10_blind.py test_h10_deep.py test_h12_listener_harness.py test_h12_report_line.py test_h12_h10_compat.py test_h12_limits.py test_redact.py test_h7_ab.py test_h8_blind.py test_o1_blind.py test_o1_followup.py; do
   if [ ! -f "$repo/sep/$s" ]; then
     echo "| $s | ABSENT (not in this checkout; not counted as a failure) |" >> "$out/suites/summary.md"; continue
   fi
@@ -27,8 +27,10 @@ for s in test_ck_structured.py test_handoff.py test_ck_run.py test_ck_names.py t
     if [ -z "$pre" ] || [ ! -d "$pre" ]; then echo "| $s | NOT RUN: no pre-H10 baseline folder was given |" >> "$out/suites/summary.md"; continue; fi
     base="$pre"
   fi
+  limit=15m
+  if [ "$s" = test_h12_limits.py ]; then limit=40m; fi     # a full run of this suite has taken about 19 minutes; one of its cases alone is allowed 1500 s
   tmp="$(mktemp -d)"
-  ( cd "$repo/sep" && TMPDIR="$tmp" SEP_BASELINE="$base" timeout 15m python3 -B "$s" ) > "$out/suites/$s.log" 2>&1
+  ( cd "$repo/sep" && TMPDIR="$tmp" SEP_BASELINE="$base" timeout "$limit" python3 -B "$s" ) > "$out/suites/$s.log" 2>&1
   rc=$?
   rm -rf "$tmp"
   last="$(tail -n 2 "$out/suites/$s.log" | tr '\n' ' ' | cut -c1-200)"
