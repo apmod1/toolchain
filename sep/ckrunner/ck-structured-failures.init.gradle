@@ -67,8 +67,15 @@ allprojects {
         final long DEFAULT_TIMEOUT_SECONDS = 1200L
         long ckTimeout = DEFAULT_TIMEOUT_SECONDS
         try { String t = System.getProperty('ck.testTimeoutSeconds'); if (t != null) ckTimeout = Long.parseLong(t.trim()) } catch (Throwable e) { ckTimeout = 0L }
+        boolean ckTimeoutSet = false
         if (ckTimeout > 0L && ckTimeout <= 86400L) {
-            try { testTask.timeout.convention(java.time.Duration.ofSeconds(ckTimeout)) } catch (Throwable e) { }
+            try { testTask.timeout.convention(java.time.Duration.ofSeconds(ckTimeout)); ckTimeoutSet = true } catch (Throwable e) { }
+        }
+        // One fixed line for both causes (a value that sets no default, a convention call that threw). It names neither the value nor the exception.
+        // OPEN: what the line says and must not say is fixed, its wording is not; it speaks of the DEFAULT only (the task may have a timeout of its own).
+        // OPEN: the level (logger.warn) is fixed, the logger is not named; the test task's logger is used, as for the other log line of this block.
+        if (!ckTimeoutSet) {
+            try { testTask.logger.warn('ck-structured-failures: no DEFAULT test timeout was set') } catch (Throwable e) { }
         }
         // ONE lock for: records, droppedRecords, taskFrames, usedBytes and budgetExhausted (also the root afterSuite's read of droppedRecords).
         final Object ckLock = new Object()
@@ -171,7 +178,9 @@ allprojects {
                     putText(one, 'ts', raw == null ? null : guarded { raw.toString() })
                     int[] fb = [Math.min(MAX_FAILURE_FRAMES, taskFrames[0])]
                     int fbStart = fb[0]
-                    one.top = node(raw, null, java.util.Collections.newSetFromMap(new java.util.IdentityHashMap()), [MAX_NODES] as int[], 1, fb)
+                    // no exception object (getRawFailure returned null): the entry is kept, its top is a cut node (a getRawFailure that throws never gets here)
+                    one.top = raw == null ? [type: '<cut>', message: null, frames: [], frames_total: 0, in_common: 0, suppressed_total: 0, partial: true, cause: null, suppressed: []] :
+                        node(raw, null, java.util.Collections.newSetFromMap(new java.util.IdentityHashMap()), [MAX_NODES] as int[], 1, fb)
                     taskFrames[0] -= (fbStart - fb[0])
                     if (one.top == null) { droppedRecords[0]++; continue }
                     fails << one
@@ -192,7 +201,6 @@ allprojects {
         // The XML files are group-readable, so the JSON gets rw-r--r-- (createTempFile makes it owner-only, and the runner's owner must read it).
         def writeDoc = { Map doc ->
             File dir = testTask.reports.junitXml.outputLocation.get().asFile
-            dir.mkdirs()
             java.nio.file.Path tmp = java.nio.file.Files.createTempFile(dir.toPath(), '.ck-failures-', '.tmp')
             try {
                 java.nio.file.Files.write(tmp, groovy.json.JsonOutput.toJson(doc).getBytes(java.nio.charset.StandardCharsets.UTF_8))
@@ -243,30 +251,38 @@ allprojects {
                 void beforeSuite(org.gradle.api.tasks.testing.TestDescriptor d) { }
                 void beforeTest(org.gradle.api.tasks.testing.TestDescriptor d) { }
                 void afterTest(org.gradle.api.tasks.testing.TestDescriptor d, org.gradle.api.tasks.testing.TestResult r) {
-                    try {
-                        if (r.resultType == org.gradle.api.tasks.testing.TestResult.ResultType.FAILURE) record(d, r, 'test')
-                    } catch (Throwable e) { noteDropped() }          // a lost record: dropped, complete false; the build goes on
+                    synchronized (ckLock) {                          // the work and the counting of its loss: one locked step
+                        try {
+                            if (r.resultType == org.gradle.api.tasks.testing.TestResult.ResultType.FAILURE) record(d, r, 'test')
+                        } catch (Throwable e) { noteDropped() }      // a lost record: dropped, complete false; the build goes on
+                    }
                 }
                 void afterSuite(org.gradle.api.tasks.testing.TestDescriptor d, org.gradle.api.tasks.testing.TestResult r) {
                     boolean root
-                    try { root = (d.parent == null) } catch (Throwable e) { noteDropped(); return }
+                    synchronized (ckLock) {
+                        try { root = (d.parent == null) } catch (Throwable e) { noteDropped(); return }
+                    }
                     if (!root) {
-                        try { if (r.resultType == org.gradle.api.tasks.testing.TestResult.ResultType.FAILURE && r.failures) record(d, r, 'suite') } catch (Throwable e) { noteDropped() }
+                        synchronized (ckLock) {
+                            try { if (r.resultType == org.gradle.api.tasks.testing.TestResult.ResultType.FAILURE && r.failures) record(d, r, 'suite') } catch (Throwable e) { noteDropped() }
+                        }
                         return
                     }
                     // The root suite ends the task: write once. Never fail the build.
-                    try {
-                        Map doc
-                        synchronized (ckLock) {
+                    // The copy, the first write and the count of a failed write are one locked step; the log call comes after it.
+                    Throwable notWritten = null
+                    synchronized (ckLock) {
+                        try {
                             List snapshot = new java.util.ArrayList(records)
                             int dropped = droppedRecords[0]
-                            doc = [v: 2, task: testTask.path, complete: dropped == 0]
+                            Map doc = [v: 2, task: testTask.path, complete: dropped == 0]
                             if (snapshot.isEmpty() && dropped == 0 && r.resultType == org.gradle.api.tasks.testing.TestResult.ResultType.FAILURE) doc.no_records_for_failed_task = true
                             doc.records = snapshot
-                        }
-                        writeDoc(doc)
-                        docHolder.set(doc)         // OPEN: held only after the first write succeeded (spec: "if afterSuite never fired, afterTask writes nothing"; a failed first write is not retried by the hook)
-                    } catch (Throwable e) { noteDropped(); logNotWritten(e) }
+                            writeDoc(doc)
+                            docHolder.set(doc)         // OPEN: held only after the first write succeeded (spec: "if afterSuite never fired, afterTask writes nothing"; a failed first write is not retried by the hook)
+                        } catch (Throwable e) { noteDropped(); notWritten = e }
+                    }
+                    if (notWritten != null) logNotWritten(notWritten)
                 }
             })
         } catch (Throwable e) { }

@@ -906,3 +906,13 @@ Pending-item wording in `O3_SPEC.md` was updated under the owner's ruling of 202
 Revision 2 of the amendments is in `~/ck-h12/o3-amend-2026-12-25/` (outside git). Owner, verbatim: "I approve this exact amendment text and these two diffs as the final wording, dated 2026-12-28". It covers `O3_SPEC.amendments.v2.diff` (apply first, sha256 `e84604f12810ce02...`) and `O3_SPEC.line201.v2.diff` (apply second, sha256 `4ace621bceda6eea...`). Applied later the same day by another session: commit `e0c9876` (`O3_SPEC.md` and decision 53 in `H11_DECISIONS.md`). The notes there record that the amendments are to be applied before the root install. Source: `NOTES.md` in that folder; recorded here from that file, not fact-checked separately.
 
 **Sheet 6, G19 (later the same day, owner approved).** The reason now has to BEGIN with `record is partial`, not equal it (G19 and the two passages that name it). The writer `w6` ran once on the earlier sheet (audit: clean; `~/ck-h12/w6-audit-2026-12-28/REPORT.md`; four should-fix findings S1 to S4); one blind fix round is approved and waits for the owner's approval of the new input hash.
+
+## Session of 2026-12-29 (sheet 6 suite and listener changes landed; SUPPLEMENTS the sections above)
+
+**Status.** H12 is NOT installed and NOT closed. Added: `sep/test_h12_limits.py` (blind boxed writer, two rounds) and listener changes by a blind boxed code agent in two rounds: a failure whose `getRawFailure` returns null is recorded with a cut node; one warn line when no default timeout is set; a missing XML output folder is no longer created; every loss is counted before the lock is released. Each box run was audited.
+
+**A real race, older than these changes.** Case G22b (a record lost on one thread while the root `afterSuite` runs on another) failed intermittently: 6 of 20 runs on the listener as first changed and 7 of 20 on the unchanged one. Cause (from reading the code): the lock was released before the loss was counted, against approved sheet 1 L15. After the fix it passed 30 of 30.
+
+**Results (offline sandbox, candidate listener):** `test_h12_limits` 96/96, `test_h12_listener_harness` 172/172, `test_ck_structured` 209/209. `test_h12_h10_compat` was 124/126 there for lack of `SEP_BASELINE` and `~/toolchain`; its result on the real tree is in the commit message.
+
+**Not shown.** No mutation run on the new code or suite, no real Gradle build. To check in the live runs: `ck-failures.json` still appears after a clean build (the listener no longer creates the folder), and `outputLocation.get()` under the lock does not block.
