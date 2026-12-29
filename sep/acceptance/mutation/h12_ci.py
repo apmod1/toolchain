@@ -14,8 +14,14 @@ usage:
   h12_ci.py summarize <results-dir> [--out dir] [--classification classification.json]
                                            read baseline.json and shard-*.jsonl, write summary.md and summary.json
 
+Run inputs: every baseline record carries `run_inputs`, the sha256 of MUTANTS.json and of the three production files before any mutant. Baselines that disagree on it
+make the run invalid. A classification FILE must carry the same object under its top-level key "_run_inputs" (copy `run_inputs` from summary.json), else the command stops.
+CHANGE_RECORD.json (optional, beside MUTANTS.json; see compare_lists.py): its v2_sha256 must be the sha256 of MUTANTS.json, and summary.md and summary.json then give
+the bar a second time, over the ids of list v1 that are still in the list.
+
 Environment: CK_ROOT = the checkout (default: current directory); CK_RESULTS = results directory (default <CK_ROOT>/mutant-results);
-CK_SUITE_TIMEOUT = seconds per suite (default 1500); CK_PRE_H10 = the pre-H10 sep folder (SEP_BASELINE of the suites that compare with it);
+CK_SUITE_TIMEOUT = seconds per suite (default 1500; test_h12_limits has at least 2400); CK_PRE_H10 = the pre-H10 sep folder (SEP_BASELINE of the suites that compare with it);
+CK_APP_GIT = the .git folder of the CipherKey1 checkout at the manifest revision (test_frames reads its file names);
 GROOVY_JARS = the Gradle lib folder for the listener harness and for the compile check of the Groovy mutants (set by the workflow); JAVA_HOME or java on PATH.
 Verdict per mutant (a "real" failing case is one that is NOT a string-search case):
   killed          at least one real case failed in a suite that reached its TOTAL line, and the baseline of the same run passed
@@ -31,7 +37,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.environ.get("CK_ROOT", os.getcwd()))
 RESULTS = os.path.abspath(os.environ.get("CK_RESULTS", os.path.join(ROOT, "mutant-results")))
 LIMIT = int(os.environ.get("CK_SUITE_TIMEOUT", "1500"))
+SUITE_LIMITS = {"test_h12_limits": 2400}       # 40 minutes, as in run_suites.sh; every other suite has LIMIT
 PRE_H10 = os.environ.get("CK_PRE_H10", "")
+APP_GIT = os.environ.get("CK_APP_GIT", "")
 RUN_NO = int(os.environ.get("CK_RUN_NO", "1"))      # 2 for the retry wave: its records are separate from wave 1 (the retry replaces an unclear first result)
 
 ALLOWED = {"sep/runner/ck_run.py", "sep/runner/handoff.py", "sep/ckrunner/ck-structured-failures.init.gradle"}
@@ -40,13 +48,13 @@ AREAS = ["cycle_depth_node_guard", "partial_sites", "frame_budgets", "complete_d
 OTHER = "other"
 
 # suites per file (stage 1, fast), then every suite (stage 2, only for mutants that survived stage 1)
-LISTENER_S = ["test_h12_listener_harness", "test_ck_structured"]
+LISTENER_S = ["test_h12_listener_harness", "test_ck_structured", "test_h12_limits"]
 RENDERER_S = ["test_h12_report_line", "test_h12_h10_compat", "test_ck_structured", "test_h10_round3", "test_h10_round3_gaps", "test_h10_blind", "test_ck_run",
-              "test_ck_names", "test_ck_diag"]
-HANDOFF_S = ["test_handoff", "test_h12_h10_compat", "test_ck_structured", "test_ck_run"]
+              "test_ck_names", "test_ck_diag", "test_h12_limits", "test_frames"]
+HANDOFF_S = ["test_handoff", "test_h12_h10_compat", "test_ck_structured", "test_ck_run", "test_h12_limits"]
 FULL = ["test_h12_listener_harness", "test_h12_report_line", "test_h12_h10_compat", "test_ck_structured", "test_handoff", "test_ck_run", "test_ck_names",
         "test_sb_ws", "test_ck_diag", "test_h10_round3", "test_h10_round3_gaps", "test_h10_blind", "test_h10_deep", "test_redact", "test_h7_ab",
-        "test_h8_blind", "test_o1_blind", "test_o1_followup", "test_sandbox", "test_spec_gate", "test_repo_hygiene"]
+        "test_h8_blind", "test_o1_blind", "test_o1_followup", "test_sandbox", "test_spec_gate", "test_repo_hygiene", "test_h12_limits", "test_frames"]
 NEEDS_PRE_H10 = {"test_h10_deep", "test_h12_h10_compat"}
 STAGE1 = {"sep/runner/ck_run.py": RENDERER_S, "sep/runner/handoff.py": HANDOFF_S, "sep/ckrunner/ck-structured-failures.init.gradle": LISTENER_S}
 
@@ -55,6 +63,7 @@ INFRA_PATTERNS = ["No space left on device", "Cannot allocate memory", "MemoryEr
 STRING_SEARCH = [
     (r"^test_ck_structured$", r"^listener"),                          # every `listener ...` case of the old suite reads the listener text
     (r"^test_h12_report_line$", r"^R18"),                             # the text pin on the listener's timeout constant
+    (r"^test_h12_report_line$", r"^R24:"),                            # relays all of test_ck_structured, text pins included; that suite also runs directly wherever this one does
     (r"^test_h12_listener_harness$", r"^L16: the file has no line starting with import"),
 ]
 
@@ -74,7 +83,50 @@ class AnchorError(Exception):
     pass
 
 
-RAW = json.load(open(os.path.join(HERE, "MUTANTS.json"), encoding="utf-8"))
+with open(os.path.join(HERE, "MUTANTS.json"), "rb") as _fh: _list_bytes = _fh.read()
+RAW = json.loads(_list_bytes.decode("utf-8"))
+LIST_SHA = hashlib.sha256(_list_bytes).hexdigest()
+
+
+def record_problem(j, ids):
+    """Why the record cannot belong to a list with these ids (None when it can), judged without list v1. build_branch.sh applies the same rules."""
+    if not re.fullmatch(r"[0-9a-f]{64}", str(j.get("v1_sha256"))): return "v1_sha256 is not a sha256"
+    changes = j.get("changes", [])
+    if not isinstance(changes, list) or not all(isinstance(c, dict) and isinstance(c.get("id"), str) and isinstance(c.get("kind"), str) for c in changes):
+        return "changes must be a list of objects with an id and a kind"
+    pairs = [(c["id"], c["kind"]) for c in changes]
+    want = {"new": (False, True), "retired": (True, False), "reanchored": (True, True), "text": (True, True)}      # kind -> (in v1_ids, in the list)
+    for i, k in pairs:
+        if k not in want: return "unknown kind %s for %s" % (k, i)
+        if (i in j["v1_ids"], i in ids) != want[k]: return "the %s entry for %s contradicts v1_ids or the list" % (k, i)
+    for label, seq in (("v1_ids", j["v1_ids"]), ("list ids", ids), ("changes (id, kind)", pairs)):
+        twice = sorted(str(x) for x, n in collections.Counter(seq).items() if n > 1)
+        if twice: return "duplicates in %s: %s" % (label, " ".join(twice))
+    unknown = sorted(i for i in set(ids) - set(j["v1_ids"]) if (i, "new") not in pairs)
+    if unknown: return "these list ids are not in v1_ids and have no new entry: " + " ".join(unknown)
+    gone = sorted(i for i in set(j["v1_ids"]) - set(ids) if (i, "retired") not in pairs)
+    if gone: return "these v1_ids are not in the list and have no retired entry: " + " ".join(gone)
+    return None
+
+
+def load_change_record():
+    """CHANGE_RECORD.json beside MUTANTS.json, or None when there is none. A record that does not belong to this list stops the runner."""
+    p = os.path.join(HERE, "CHANGE_RECORD.json")
+    if not os.path.lexists(p): return None
+    try:
+        with open(p, encoding="utf-8") as fh: j = json.load(fh)
+    except (OSError, ValueError) as e:
+        sys.exit("STOP: CHANGE_RECORD.json cannot be read: %s" % " ".join(str(e).split()))
+    if not isinstance(j, dict) or not isinstance(j.get("v1_ids"), list) or not j["v1_ids"] or not all(isinstance(x, str) for x in j["v1_ids"]):
+        sys.exit("STOP: CHANGE_RECORD.json must be a JSON object with a non-empty list of strings v1_ids")
+    if j.get("v2_sha256") != LIST_SHA:
+        sys.exit("STOP: CHANGE_RECORD.json v2_sha256 %s is not the sha256 of MUTANTS.json (%s)" % (j.get("v2_sha256"), LIST_SHA))
+    why = record_problem(j, [m["id"] for m in RAW])
+    if why: sys.exit("STOP: CHANGE_RECORD.json " + why)
+    return j
+
+
+CHANGES = load_change_record()
 IDS = [m["id"] for m in RAW]
 assert len(set(IDS)) == len(IDS), "duplicate mutant ids"
 BY_ID = dict((m["id"], m) for m in RAW)
@@ -129,6 +181,9 @@ def run_suite(name, logf, limit):
     if name in NEEDS_PRE_H10:
         if not PRE_H10: return {"status": "INVALID_INFRA", "reason": "CK_PRE_H10 is not set", "failing": [], "total": 0, "passed": 0}
         env["SEP_BASELINE"] = PRE_H10
+    if name == "test_frames":                      # the only suite that reads the app revision; no other suite gets SEP_GIT_DIR from here
+        if not APP_GIT: return {"status": "INVALID_INFRA", "reason": "CK_APP_GIT is not set", "failing": [], "total": 0, "passed": 0}
+        env["SEP_GIT_DIR"] = APP_GIT
     pr = subprocess.Popen([sys.executable, "-B", os.path.join(ROOT, "sep", name + ".py")], cwd=os.path.join(ROOT, "sep"), env=env,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True)
     hung = False
@@ -160,9 +215,9 @@ def run_suites(names, tag, limit=None):
     t0 = time.time()
     with open(os.path.join(RESULTS, "logs", tag + ".log"), "w") as lf:
         for n in names:
-            r = run_suite(n, lf, limit or LIMIT)
+            r = run_suite(n, lf, limit or max(LIMIT, SUITE_LIMITS.get(n, 0)))
             if r["status"] == "INVALID_INFRA":                      # one more try; the second result stands, the first is kept
-                first = r; r = run_suite(n, lf, limit or LIMIT); r["infra_rerun_of"] = first["reason"]
+                first = r; r = run_suite(n, lf, limit or max(LIMIT, SUITE_LIMITS.get(n, 0))); r["infra_rerun_of"] = first["reason"]
                 res.setdefault("infra_reruns", []).append({"suite": n, "first": first["reason"]})
             res["suites"][n] = {"status": r["status"], "passed": r["passed"], "total": r["total"]}
             res["total"] += r["total"]
@@ -193,6 +248,17 @@ def git_sha():
 def stamp():
     """What ties a result to one CI run and one tree (OD7.5: the baseline must be of the SAME run)."""
     return {"git_sha": git_sha(), "run_id": os.environ.get("GITHUB_RUN_ID", ""), "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT", "")}
+
+
+def run_inputs():
+    """sha256 of the list this runner loaded and of the three production files (raw bytes). Call it only while nothing is mutated; None: the file is missing."""
+    out = {"MUTANTS.json": LIST_SHA}
+    for f in sorted(ALLOWED):
+        try:
+            with open(os.path.join(ROOT, f), "rb") as fh: out[f] = hashlib.sha256(fh.read()).hexdigest()
+        except FileNotFoundError:
+            out[f] = None
+    return out
 
 
 def groovy_ok(path):
@@ -299,10 +365,11 @@ def mode_check(ids=None, groovy=True):
 
 def mode_baseline():
     os.makedirs(RESULTS, exist_ok=True)
+    inputs = run_inputs()
     r = run_suites(FULL, "baseline")
     problems = [] if (r["status"] == "PASSED") else ["status %s %s failing %s" % (r["status"], r["reason"], r["failing"])]
     r["problems"] = problems
-    r.update(stamp())
+    r.update(stamp()); r["run_inputs"] = inputs
     write(os.path.join(RESULTS, "baseline.json"), json.dumps(r, indent=1))
     print("baseline: %s, %d cases in %d suites, %d s, problems: %s" % (r["status"], r["total"], len(r["suites"]), r["seconds"], problems or "none"))
     return 1 if problems else 0
@@ -318,7 +385,8 @@ def mode_shard(i, n, dry):
     st = git_dirty()
     if st: print("checkout is not clean before the run:\n" + st); return 1
     # an unmutated pass on THIS machine first: a shard whose environment is broken (no Java, no jars) must not produce kills
-    base = run_suites(FULL, "shard-baseline"); base.update(stamp())
+    inputs = run_inputs()
+    base = run_suites(FULL, "shard-baseline"); base.update(stamp()); base["run_inputs"] = inputs
     write(os.path.join(RESULTS, "shard-baseline.json"), json.dumps(base, indent=1))
     print("shard baseline: %s (%d cases)" % (base["status"], base["total"]), flush=True)
     if base["status"] != "PASSED": print("the unmutated shard baseline did not pass: no mutant is run"); return 1
@@ -376,19 +444,55 @@ def edited_file(mid):
     return ",".join(sorted(set(e["file"].rsplit("/", 1)[-1] for e in BY_ID[mid]["edits"])))
 
 
+def bar_of(rows):
+    """The bar over these rows -> (counts per area, verdict per area, every critical area met, critical areas with no row, killed share elsewhere)."""
+    per = {}
+    for r in rows:
+        a = per.setdefault(r["area"], dict(total=0, killed=0, string_only=0, survived=0, unclear=0, missing=0, equivalent=0))
+        a["total"] += 1; a["equivalent"] += 1 if r["equivalent"] else 0
+        a[{"killed": "killed", "string_only": "string_only", "survived": "survived", "unclear": "unclear", "missing": "missing"}[r["verdict"]]] += 1
+    assert sum(a["killed"] + a["string_only"] + a["survived"] + a["unclear"] + a["missing"] for a in per.values()) == len(rows), "every mutant must be counted exactly once"
+    verdict = {}
+    for area, a in per.items():
+        non_eq_total = a["total"] - a["equivalent"]
+        killed_ne = sum(1 for r in rows if r["area"] == area and r["verdict"] == "killed" and not r["equivalent"])
+        need = 1.0 if area in AREAS else 0.9
+        # string_only, survived, unclear and missing all count as NOT killed
+        share = (killed_ne / non_eq_total) if non_eq_total else 1.0
+        verdict[area] = dict(non_equivalent=non_eq_total, killed=killed_ne, share=round(share, 3), bar=need, met=share >= need - 1e-9)
+    crit_ok = all(verdict[a]["met"] for a in verdict if a in AREAS) and all(a in per for a in AREAS)
+    missing_areas = [a for a in AREAS if a not in per]
+    # "elsewhere": everything outside the critical areas together
+    oth = [r for r in rows if r["area"] not in AREAS]
+    oth_ne = [r for r in oth if not r["equivalent"]]
+    oth_share = (sum(1 for r in oth_ne if r["verdict"] == "killed") / len(oth_ne)) if oth_ne else 1.0
+    return per, verdict, crit_ok, missing_areas, oth_share
+
+
+def bar_table(per, verdict):
+    md = ["| area | critical | mutants | killed | string_only | survived | unclear | missing | equivalent | killed share of non-equivalent | bar |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for area in AREAS + [OTHER]:
+        if area in per:
+            a, v = per[area], verdict[area]
+            md.append("| %s | %s | %d | %d | %d | %d | %d | %d | %d | %.3f | %.2f %s |" % (area, "yes" if area in AREAS else "no", a["total"], a["killed"], a["string_only"], a["survived"],
+                      a["unclear"], a["missing"], a["equivalent"], v["share"], v["bar"] if area in AREAS else 0.9, "MET" if (v["met"] if area in AREAS else a_ok(a, v)) else "NOT MET"))
+    return md
+
+
 def mode_summarize(d, outdir, cls_path):
     outdir = outdir or d; os.makedirs(outdir, exist_ok=True)
     bases = sorted(glob.glob(os.path.join(d, "**", "baseline.json"), recursive=True))
     baseline_ok, why_base = True, []
     if len(bases) < 2: baseline_ok = False; why_base.append("fewer than two baseline.json files found (%d)" % len(bases))
     stamps = set()
+    seen_inputs = set()                                       # one JSON text per distinct run_inputs; "null" = a baseline without them (a run older than them)
     for b in bases:
-        j = json.load(open(b))
+        j = json.load(open(b)); seen_inputs.add(json.dumps(j.get("run_inputs"), sort_keys=True))
         if j.get("status") != "PASSED": baseline_ok = False; why_base.append("%s: status %s" % (b, j.get("status")))
         stamps.add((j.get("git_sha"), j.get("run_id"), j.get("run_attempt")))
     red_shards = []
     for sb in sorted(glob.glob(os.path.join(d, "**", "shard-baseline.json"), recursive=True)):
-        j = json.load(open(sb))
+        j = json.load(open(sb)); seen_inputs.add(json.dumps(j.get("run_inputs"), sort_keys=True))
         if j.get("status") != "PASSED": red_shards.append(os.path.relpath(sb, d))     # that shard ran NO mutant: its mutants have no record (missing) and are retried
         stamps.add((j.get("git_sha"), j.get("run_id"), j.get("run_attempt")))
     recs = {}
@@ -397,11 +501,20 @@ def mode_summarize(d, outdir, cls_path):
             if line.strip():
                 r = json.loads(line); recs.setdefault(r["id"], {})[r.get("run", 1)] = r
     if cls_path and not os.path.isfile(cls_path): print("the classification file %s does not exist" % cls_path); return 2
+    inputs = json.loads(next(iter(seen_inputs))) if len(seen_inputs) == 1 else None      # what the run recorded; never read from the checkout that summarizes
+    if isinstance(inputs, dict) and inputs.get("MUTANTS.json") != LIST_SHA:              # the list only: the production files are never compared with this checkout
+        print("this run recorded MUTANTS.json %s, not the list being summarized (%s)" % (inputs.get("MUTANTS.json"), LIST_SHA)); return 2
     cls, cls_given, cls_warns = {}, False, []
     if cls_path:
         try: cls = json.load(open(cls_path, encoding="utf-8"))
         except ValueError as e: print("the classification file %s is not valid JSON: %s" % (cls_path, e)); return 2
         if not isinstance(cls, dict): print("the classification file %s must hold a JSON object (mutant id -> entry), not a %s" % (cls_path, type(cls).__name__)); return 2
+        given = cls.pop("_run_inputs", None)              # the reserved key: not a mutant id
+        if len(seen_inputs) > 1: print("the classification file %s cannot be checked: the baselines of this run disagree on run_inputs" % cls_path); return 2
+        if inputs is None: print("the classification file %s cannot be checked: this run recorded no run_inputs" % cls_path); return 2
+        if given != inputs:
+            diff = "no _run_inputs key" if given is None else "_run_inputs is not a JSON object" if not isinstance(given, dict) else "differs for: " + " ".join(sorted(k for k in set(given) | set(inputs) if given.get(k) != inputs.get(k)))
+            print("the classification file %s does not belong to this run (%s)" % (cls_path, diff)); return 2
         cls_given = True                                  # a file was given and read (an empty object {} counts)
         stray = sorted(k for k in cls if k not in BY_ID)
         if stray: cls_warns.append("classification ids that match no mutant: " + " ".join(stray))
@@ -417,6 +530,8 @@ def mode_summarize(d, outdir, cls_path):
     for r_ in [x for k in recs.values() for x in k.values()]: stamps.add((r_.get("git_sha"), r_.get("run_id"), r_.get("run_attempt")))
     invalid_run = len(stamps) != 1
     if invalid_run: baseline_ok = False; why_base.append("RUN INVALID: results come from different trees, runs or attempts (a UI re-run does this; start a new run): %s" % sorted(map(str, stamps)))
+    if len(seen_inputs) > 1:
+        invalid_run = True; baseline_ok = False; why_base.append("RUN INVALID: the baselines disagree on the sha256 of MUTANTS.json or of the production files (run_inputs): %s" % " / ".join(sorted(seen_inputs)))
     rows = [judge(mid, [recs.get(mid, {})[k] for k in sorted(recs.get(mid, {}))]) for mid in IDS]
     if not baseline_ok:      # OD7.5: without a passing baseline of the same run nothing counts as a kill
         for r in rows:
@@ -432,26 +547,7 @@ def mode_summarize(d, outdir, cls_path):
         # (it is listed below for the owner to check). Only a mutant that was NOT killed (survived, unclear, string_only, missing) can leave the denominator, and only with the written argument.
         r["equivalent"] = r["claimed_equivalent"] and r["examined"] and r["verdict"] != "killed"
         r["classification"] = c
-    per = {}
-    for r in rows:
-        a = per.setdefault(r["area"], dict(total=0, killed=0, string_only=0, survived=0, unclear=0, missing=0, equivalent=0))
-        a["total"] += 1; a["equivalent"] += 1 if r["equivalent"] else 0
-        a[{"killed": "killed", "string_only": "string_only", "survived": "survived", "unclear": "unclear", "missing": "missing"}[r["verdict"]]] += 1
-    assert sum(a["killed"] + a["string_only"] + a["survived"] + a["unclear"] + a["missing"] for a in per.values()) == len(IDS), "every mutant must be counted exactly once"
-    verdict = {}
-    for area, a in per.items():
-        non_eq_total = a["total"] - a["equivalent"]
-        killed_ne = sum(1 for r in rows if r["area"] == area and r["verdict"] == "killed" and not r["equivalent"])
-        need = 1.0 if area in AREAS else 0.9
-        # string_only, survived, unclear and missing all count as NOT killed
-        share = (killed_ne / non_eq_total) if non_eq_total else 1.0
-        verdict[area] = dict(non_equivalent=non_eq_total, killed=killed_ne, share=round(share, 3), bar=need, met=share >= need - 1e-9)
-    crit_ok = all(verdict[a]["met"] for a in verdict if a in AREAS) and all(a in per for a in AREAS)
-    missing_areas = [a for a in AREAS if a not in per]
-    # "elsewhere": everything outside the critical areas together
-    oth = [r for r in rows if r["area"] not in AREAS]
-    oth_ne = [r for r in oth if not r["equivalent"]]
-    oth_share = (sum(1 for r in oth_ne if r["verdict"] == "killed") / len(oth_ne)) if oth_ne else 1.0
+    per, verdict, crit_ok, missing_areas, oth_share = bar_of(rows)
     lv = {}
     for r in rows:
         a = lv.setdefault(r["level"] or "?", {"mutants": 0, "killed": 0, "not_killed": []})
@@ -461,17 +557,18 @@ def mode_summarize(d, outdir, cls_path):
     summary = {"invalid_run": invalid_run, "red_shard_baselines": red_shards, "subset_run": bool(ONLY), "per_level": lv, "baseline_passed": baseline_ok, "per_area": per, "bar": verdict, "critical_bar_met": crit_ok, "elsewhere_share": round(oth_share, 3),
                "elsewhere_bar_met": bar_ok(oth_share), "classification_given": cls_given, "rows": rows}
     if cls_given: summary["classification_warnings"] = cls_warns
+    if inputs is not None: summary["run_inputs"] = inputs
+    if CHANGES:
+        v1 = set(CHANGES["v1_ids"]); retired = [x for x in CHANGES["v1_ids"] if x not in BY_ID]     # BY_ID, not IDS: a subset run retires nothing
+        per1, verdict1, crit1, missing1, oth1 = bar_of([r for r in rows if r["id"] in v1])
+        summary["bar_v1"] = {"v1_sha256": CHANGES["v1_sha256"], "mutants": sum(a["total"] for a in per1.values()), "retired": retired, "per_area": per1, "bar": verdict1, "critical_bar_met": crit1,
+                             "elsewhere_share": round(oth1, 3), "elsewhere_bar_met": bar_ok(oth1)}
     write(os.path.join(outdir, "summary.json"), json.dumps(summary, indent=1))
     md = ["# H12 mutation results", "",
           "Baselines of the same run and tree (two in the baseline job, one per shard): **%s**%s" % ("PASSED" if baseline_ok else "NOT PASSED, missing or mixed: NO KILL COUNTS", "" if baseline_ok else " (OD7.5): " + "; ".join(why_base)), "",
           "A kill counts only when a real (non string-search) case failed. `string_only`, `survived`, `unclear` (timeouts, infrastructure, compile, disagreeing runs) and `missing` count as NOT killed. "
           "Equivalence needs a written argument from the designer (OD7.8) AND an individual examination by the owner or an agent (`examined_by`; owner 2026-12-25): an argued but unexamined mutant stays in the bar; %s." % ("a classification file was read" if cls_given else "no classification file was given: every mutant counts as non-equivalent"), "",
-          "| area | critical | mutants | killed | string_only | survived | unclear | missing | equivalent | killed share of non-equivalent | bar |", "|---|---|---|---|---|---|---|---|---|---|---|"]
-    for area in AREAS + [OTHER]:
-        if area in per:
-            a, v = per[area], verdict[area]
-            md.append("| %s | %s | %d | %d | %d | %d | %d | %d | %d | %.3f | %.2f %s |" % (area, "yes" if area in AREAS else "no", a["total"], a["killed"], a["string_only"], a["survived"],
-                      a["unclear"], a["missing"], a["equivalent"], v["share"], v["bar"] if area in AREAS else 0.9, "MET" if (v["met"] if area in AREAS else a_ok(a, v)) else "NOT MET"))
+          ] + bar_table(per, verdict)
     if cls_warns: md[2:2] = ["**WARNING: " + w + "**" for w in cls_warns] + [""]
     if missing_areas: md += ["", "**Critical areas with NO mutant (the bar cannot be met): %s**" % ", ".join(missing_areas)]
     if red_shards: md += ["", "Shards whose own unmutated baseline was red (they ran no mutant; their mutants are missing and are retried): " + ", ".join(red_shards)]
@@ -480,6 +577,11 @@ def mode_summarize(d, outdir, cls_path):
     for k in sorted(lv): md.append("| %s | %d | %d | %s |" % (k, lv[k]["mutants"], lv[k]["killed"], " ".join(lv[k]["not_killed"]) or "-"))
     md += ["", "Critical areas: every non-equivalent mutant killed: **%s**. Elsewhere (all non-critical together): killed share %.3f, bar 0.90: **%s**." % (
         "MET" if crit_ok else "NOT MET", oth_share, "MET" if summary["elsewhere_bar_met"] else "NOT MET"), "",
+        ] + ([] if not CHANGES else ["## The bar over the ids of list v1 (%d still in the list; the table and line above are over all mutants)" % summary["bar_v1"]["mutants"], "",
+             "Retired ids of list v1, not counted here: %s." % (" ".join(retired) or "none"), ""] + bar_table(per1, verdict1) +
+            (["", "**Critical areas with NO v1 mutant (the bar cannot be met): %s**" % ", ".join(missing1)] if missing1 else []) +
+            ["", "v1 ids, critical areas: every non-equivalent mutant killed: **%s**. Elsewhere: killed share %.3f, bar 0.90: **%s**." % (
+                "MET" if crit1 else "NOT MET", oth1, "MET" if bar_ok(oth1) else "NOT MET"), ""]) + [
         "## Mutants that are not killed (the designer classifies these, never the coordinator)", "", "| id | area | edited file | level | verdict | retry (information only) | description | expected effect | designer's equivalence argument | individual examination (owner or agent) |", "|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         if r["verdict"] != "killed":
@@ -593,7 +695,7 @@ def mode_triage(d, outdir, final=False, cls_path=None):
                ", ".join("%s %d" % (f, n) for f, n in sorted(collections.Counter(edited_file(r["id"]) for r in rows if r["verdict"] != "killed").items())) + "."]
     open(os.path.join(outdir or d, "summary.md"), "a").write("\n".join(md) + "\n")
     print("\n".join(md))
-    n2 = max(1, min(16, (len(retry) + 9) // 10))      # about 10 mutants per leg, as in wave 1
+    n2 = max(1, min(16, (len(retry) + 9) // 10))      # about 10 mutants per leg, at most 16 legs
     go = os.environ.get("GITHUB_OUTPUT")
     if go:
         with open(go, "a") as fh:
