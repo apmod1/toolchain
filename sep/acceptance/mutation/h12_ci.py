@@ -22,22 +22,53 @@ the bar a second time, over the ids of list v1 that are still in the list.
 Environment: CK_ROOT = the checkout (default: current directory); CK_RESULTS = results directory (default <CK_ROOT>/mutant-results);
 CK_SUITE_TIMEOUT = seconds per suite (default 1500; test_h12_limits has at least 2400); CK_PRE_H10 = the pre-H10 sep folder (SEP_BASELINE of the suites that compare with it);
 CK_APP_GIT = the .git folder of the CipherKey1 checkout at the manifest revision (test_frames reads its file names);
+CK_STEP_MINUTES = the timeout-minutes of the workflow step that runs `shard` (not set: no deadline);
 GROOVY_JARS = the Gradle lib folder for the listener harness and for the compile check of the Groovy mutants (set by the workflow); JAVA_HOME or java on PATH.
 Verdict per mutant (a "real" failing case is one that is NOT a string-search case):
-  killed          at least one real case failed in a suite that reached its TOTAL line, and the baseline of the same run passed
+  killed          at least one deciding case failed in a suite that reached its TOTAL line, and the baseline of the same run passed; a deciding case is named, real,
+                  not a "C21:" rerun case of test_h12_h10_compat, and it has no timeout or setup class (NOT_A_KILL, NOT_A_KILL_CASES, AFTER_A_FAILURE). Other cases that timed out do not take the kill away.
   string_only     only string-search cases failed (a text pin on the source): reported separately, does NOT count as a kill (OD7.4)
   survived        every suite passed
-  unclear         a timeout, a suite that did not reach its TOTAL line, an infrastructure problem, a mutant that does not compile, or two runs that disagree: counts as survived (OD7.3)
+  unclear         a timeout, a suite that did not reach its TOTAL line, an infrastructure problem, a mutant that does not compile, or two runs that disagree: counts as survived (OD7.3).
+                  Also, with no deciding case: any case that failed by a timeout or a setup failure (OD7.5), or only "C21:" cases.
+                  Also every killed or string_only result of a shard without a green closing baseline (below).
+"Setup failure" means a fault of the environment (owner, OD7.5, 2026-12-30). A named check that fails because the mutant broke the case's own setup is a kill, marked
+`setup_by_mutant` (MUTANT_SETUP); when stage 1 has only such cases, stage 2 runs too. A setup text that is not known here stays unclear.
+
+Closing baseline: after its last mutant every shard, and every leg of the retry wave, runs the unmutated suites again and writes shard-<i>[-run2]-closing.json beside
+its .jsonl. If that record is red, missing, unreadable, wrongly shaped or says the shard stopped early, no kill of that .jsonl counts; the same when a line of the .jsonl
+itself cannot be read, or when shard-baseline.json beside it is missing or cannot be read. A mutant that ran but has no readable record (it is named at the start of a
+cut line or in the closing record) is `unclear`, not `missing`. A baseline.json that cannot be read counts as red. A run made before this rule
+(2026-12-30) has no such records, so summarizing it with this file gives no kills.
+
+Started lines (owner 2026-12-30): before each mutant the runner writes the line {"started": id} into the .jsonl, and after it the mutant's record. A mutant with a
+started line and no record was running when the step was stopped: it is `unclear`, not `missing`, and a retry is information only.
+
+Deadline (owner 2026-12-30): with CK_STEP_MINUTES set, a shard or retry leg starts no new mutant unless reserve() seconds are left. Mutants not started are DEFERRED:
+they get no record (so they are `missing` and go to the retry wave), the closing record names them under `deferred`, and the closing baseline still runs for the
+finished ones, whose kills stand. A mutant deferred in the retry wave keeps what it had, `missing` or `unclear`; both count as survived.
+
+After each suite its process group and its leftover processes are killed (kill_leftovers). CK_MIN_FREE_MB (default 500): with less free disk space before or after a
+suite the suite is INVALID_INFRA.
+
+Known gap: if the reference run of test_ck_names, `harmless = out_of(lines_run(" "))`, hangs, the "lines: U+..." cases fail with ordinary text that no pattern
+can catch, and they count as a kill.
+
+kill_reasons.json and kill_reasons.md (written by summarize and triage into the output folder) list why each kill happened. They are for a separate auditor AFTER the
+run only: they are not part of summary.md and are NEVER given to the mutation designer (they quote check texts of the suites).
 """
 import sys
 sys.dont_write_bytecode = True
-import collections, glob, hashlib, json, os, re, signal, subprocess, tempfile, time
+import collections, glob, hashlib, json, os, re, shutil, signal, subprocess, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.environ.get("CK_ROOT", os.getcwd()))
 RESULTS = os.path.abspath(os.environ.get("CK_RESULTS", os.path.join(ROOT, "mutant-results")))
 LIMIT = int(os.environ.get("CK_SUITE_TIMEOUT", "1500"))
 SUITE_LIMITS = {"test_h12_limits": 2400}       # 40 minutes, as in run_suites.sh; every other suite has LIMIT
+AFTER_KILL = 30                                # seconds to read the rest of the output after a hung suite was killed
+MIN_FREE_MB = int(os.environ.get("CK_MIN_FREE_MB", "500"))      # less free disk space than this before or after a suite: INVALID_INFRA
+STEP_MINUTES = float(os.environ.get("CK_STEP_MINUTES") or 0)    # the time limit of the workflow step around `shard`; 0: no deadline. Text that is not a number stops the runner
 PRE_H10 = os.environ.get("CK_PRE_H10", "")
 APP_GIT = os.environ.get("CK_APP_GIT", "")
 RUN_NO = int(os.environ.get("CK_RUN_NO", "1"))      # 2 for the retry wave: its records are separate from wave 1 (the retry replaces an unclear first result)
@@ -70,6 +101,166 @@ STRING_SEARCH = [
 
 def is_string_search(suite, name):
     return any(re.search(s, suite) and re.search(n, name) for s, n in STRING_SEARCH)
+
+# OD7.5 (R4, 2026-12-29): a case that failed because of a timeout or a setup failure is not a kill. One entry per message a suite really prints: (suite, reason, class).
+# The reason is matched FROM ITS START (re.match), never by a bare keyword, so that a check which only talks about a time limit stays a kill.
+_LIMITS, _REPORT, _COMPAT = r"test_h12_limits$", r"test_h12_report_line$", r"test_h12_h10_compat$"
+_LISTENER, _H10, _BLIND = r"test_h12_listener_harness$", r"test_h10_(round3|round3_gaps|deep)$", r"test_h10_blind$"
+_STEPS, _O1, _H8 = r"test_(handoff|ck_structured)$", r"test_o1_blind$", r"test_h8_blind$"
+_CANNOT = r"""['"](?:CannotRun: )+"""                                   # ascii() of the text, and the prefix repeats when a cached run is re-raised
+_O1_RAN = r"(?:run did not happen normally: )?exit=124 stub_runs=\d+ roles=\[[^\]]*\] output=<timeout>"
+# The four SetupFailed texts of case G30 of test_h12_limits: it raises them only after the Groovy driver ended normally, about the sizes of the files the listener wrote.
+_G30 = (r"(?:one more letter in the cause message does not add exactly one byte: |could not place the last failure at the edge: |"
+        r"too many failures for the record cap: |\(a\) file size is [0-9]+, not 5,999,999 \(the edge was not placed exactly\))")
+NOT_A_KILL = [
+    (_LIMITS, r"time limit of [0-9.]+ s passed$", "timeout"),
+    (_LIMITS, r"(?:CheckFailed: )+subprocess did not end within [0-9.]+ s: ", "timeout"),
+    (_LIMITS, r"UnderTestRaised: TimeoutExpired: ", "timeout"),
+    # only when EVERY listed callback did not return in time: a status "raised X" in the list is a real failure
+    (_LIMITS, r"CheckFailed: run '\w+': callbacks did not return: \[(?:\{'op': '[^']*', 'status': 'did not return'\}(?:, )?)+\]$", "timeout"),
+    (_LIMITS, r"CheckFailed: thread A never reached getFailures$", "timeout"),   # owner 2026-12-30: unclear (case G22, a wait of 30 s expired)
+    (_LIMITS, r"(?:CheckFailed: SetupFailed: |SetupFailed: (?!" + _G30 + "))", "setup"),      # git, sb_ws.py, Java, jars, harness compile, and any text not known here
+    (_LIMITS, r"the case process died without a result$", "setup"),
+    (_LIMITS, r"CheckFailed: the Groovy driver died \(rc -9\)", "setup"),       # only a kill signal; rc 1 stays a kill
+    (_LIMITS, r"UnderTestRaised: direct call process ended without a result \(rc -9\)", "setup"),
+    (_LIMITS, r"case did not report$", "setup"),
+    (_LIMITS, r"CheckFailed: (?:\w+Error|BadZipFile): ", "setup"),              # any other failure of prepare_groovy, re-raised by every listener case
+    (_LIMITS, r"CheckFailed: Groovy harness was not prepared", "setup"),
+    (_LIMITS, r"CheckFailed: (?:SEP_UNDER_TEST is not |program under test is missing: )", "setup"),
+    (_REPORT, r"the runner did not finish within [0-9]+ s$", "timeout"),
+    (_REPORT, r"unexpected TimeoutExpired: ", "timeout"),
+    (_REPORT, r"cannot build the runner environment: ", "setup"),
+    (_COMPAT, r"a program did not finish in time: ", "timeout"),
+    (_COMPAT, r"suite \S+ did not finish within [0-9]+ seconds$", "timeout"),
+    (_COMPAT, r"copy_results did not return within [0-9]+ seconds", "timeout"),
+    (_COMPAT, r"environment setup failed", "setup"),
+    (_COMPAT, r"SEP_UNDER_TEST (?:is not set|missing)", "setup"),
+    (_LISTENER, r"""scenario '\w+' failed in the harness: scenario timed out after [0-9]+ s""", "timeout"),
+    (_LISTENER, r"the Groovy harness run timed out \([0-9]+ s\)$", "timeout"),
+    (_LISTENER, r"the threads did not finish$", "timeout"),
+    (_LISTENER, r"thread A never reached getFailures(?: \(the listener does not call it in afterTest\?\))?$", "timeout"),      # owner 2026-12-30: unclear (L15)
+    (_LISTENER, r"""scenario '\w+' produced no result; """, "setup"),            # the JVM died, as "the case process died without a result"
+    (_LISTENER, r"cannot start java: ", "setup"),
+    (_LISTENER, r"no java found ", "setup"),
+    (_LISTENER, r"Groovy/Gradle jars not found ", "setup"),
+    (_LISTENER, r"(?:SEP_UNDER_TEST is not set|listener not found: )", "setup"),
+    (_LISTENER, r"cannot inject a write failure ", "setup"),
+    (_H10, _CANNOT + r"timeout after [0-9]+s", "timeout"),
+    (_H10, _CANNOT + r"(?:fixture setup failed: |git [\w-]+: |build exit -?[0-9]+: |fixture files are not in the workspace: |\w+ is not set|\w+ is not a folder)", "setup"),
+    (_BLIND, r"""test could not run: ['"]TimeoutExpired: """, "timeout"),
+    (_BLIND, r"""(?:fixture world '\w+' unavailable: |fixture: (?:sb_ws\.py build |build made no workspace|hidden file is not in the workspace)|fixture git [\w-]+ failed: |SEP_UNDER_TEST (?:is not set|has no ))""", "setup"),
+    (_STEPS, r"(?:the step at line [0-9]+ |the note )?raised TimeoutExpired: ", "timeout"),
+    (r"test_ck_diag$", r"expect=.* got=HANG$", "timeout"),
+    (r"test_ck_diag$", r"raised TimeoutExpired: ", "timeout"),
+    (r"test_ck_names$", r"""(?:'HANG'|' HANG'|'NO LINE: HANG'|\('HANG', b'HANG', 'HANG'\))$""", "timeout"),
+    (r"test_sb_ws$", r"expect=.* got=HANG$", "timeout"),
+    (_H8, r"""(?:<timeout>|exit=124 (?:<timeout>|stub_runs=\d+ output=<timeout>)|(?:hidden=)?'exit=124\\n<timeout>)""", "timeout"),
+    (_H8, r"""hidden=.*ghost='exit=124\\n<timeout>""", "timeout"),                  # the timeout is the second report of the comparison
+    (_H8, r"""'exit=.*' != 'exit=124\\n<timeout>""", "timeout"),
+    (_H8, r"""RuntimeError\(['"]git """, "setup"),
+    (r"test_sandbox$", r"\(False, ", "timeout"),                                    # only the TERM case prints this: pr.wait expired
+    (_O1, _O1_RAN, "timeout"),
+    (_O1, r"exit 124 \(want 3\).*\| output=<timeout>$", "timeout"),
+    (_O1, r"prep failed: sb_ws build [\w-]+ exited 124: <timeout>", "timeout"),
+    (_O1, r"(?:CannotRun: |prep failed: |fixture could not be built: |fixture defect: |control failed|baseline run missing$|no run$)", "setup"),
+]
+# Cases whose only way to fail is an expired wait but which print no reason: (suite, case, reason).
+NOT_A_KILL_CASES = [(r"test_handoff$", r"lock: with the parent's descriptor the script runs$", r"$", "timeout"),
+                    # this case calls shown() twice: only a first run that hung makes it fail and then print the correct value
+                    (r"test_ck_names$", r"control: agent names are shown", r"'Probe > works'$", "timeout")]
+# Texts that a case prints BECAUSE an earlier run of the same suite timed out or was never set up, and that can also be a real failure on their own:
+# (suite, case, reason, cause). They take the class of a timeout or setup line of the same suite run whose reason matches `cause`; alone they count.
+# The listener rows accept only an error of the WHOLE harness run (and, for L5, of the one scenario those four cases read without checking it):
+# the mutated listener can itself time out or break the calibration of another scenario, which must not take a genuine failure away.
+_WHOLE_RUN = (r"the Groovy harness run timed out |cannot start java: |no java found |Groovy/Gradle jars not found |"
+              r"SEP_UNDER_TEST is not set|listener not found: ")
+_NO_HARNESS = r"unexpected TypeError: expected str, bytes or os\.PathLike object, not NoneType"
+AFTER_A_FAILURE = [
+    (r"test_ck_names$", r"class: ", r"'NO LI'$", r""),                                     # "NO LINE: HANG" cut by klass()
+    (r"test_sb_ws$", r"special: ", r"expect=.* got=no(?: REJECT line)?$", r""),
+    (_LISTENER, r"", r"no ck-failures\.json was written |" + _NO_HARNESS, _WHOLE_RUN),
+    (_LISTENER, r"L5: ", r"no ck-failures\.json was written \(basic|" + _NO_HARNESS,
+     r"""scenario 'status' (?:failed in the harness: |produced no result; )"""),
+    (_H8, r"", r"stub did not run$", r""),
+    (_O1, r"", r"(?:scratch|mode)=None$", r""),
+]
+# OD7.5 as ruled on 2026-12-30: a named check that fails because the mutant broke the case's own setup COUNTS as a kill and is marked for the auditor
+# (`setup_by_mutant` on the entry; `class` stays empty, because any class takes a case out of deciding()). (suite, reason), matched from the start.
+MUTANT_SETUP = [
+    (_LIMITS, r"SetupFailed: " + _G30),
+    (_LIMITS, r"CheckFailed: set-up: "),
+    (_LISTENER, r"scenario 'budget' failed in the harness: (?:calibration run produced no file|calibration: record size too small|calibration: would need [0-9]+ records)$"),
+    (_LISTENER, r"calibration drifted: "),
+    (_BLIND, r"fixture: fewer than 200 rejected changes: "),
+]
+# suites whose FAIL lines have no " -- " or " :: ": where their reason starts (the case name is left as it was)
+OWN_SPLIT = {"test_ck_diag": r"\s+(?=expect=)|\s+(?=raised \w+: )", "test_sb_ws": r"\s+(?=expect=)", "test_ck_run": r"\s+(?=expect=)",
+             "test_spec_gate": r"\s+(?=expect=)", "test_repo_hygiene": r"\s+(?=expect=)", "test_ck_names": r"  \| ", "test_sandbox": r"  "}
+
+
+def split_fail(suite, line):
+    """One FAIL line of a suite -> (case name, reason)."""
+    text = re.sub(r"^FAIL\s+", "", line)
+    if suite in OWN_SPLIT:
+        parts = re.split(OWN_SPLIT[suite], text, maxsplit=1)
+        return text.split(" -- ")[0].strip()[:160], (parts[1].strip() if len(parts) > 1 else "")
+    parts = re.split(r" -- | :: ", text, maxsplit=1)
+    return parts[0].strip()[:160], (parts[1].strip() if len(parts) > 1 else "")
+
+
+def not_a_kill(suite, reason, case=""):
+    """'timeout', 'setup' or '' (the failure counts)."""
+    return next((c for s, r, c in NOT_A_KILL if re.match(s, suite) and re.match(r, reason)),
+                next((c for s, n, r, c in NOT_A_KILL_CASES if re.match(s, suite) and re.match(n, case) and re.match(r, reason)), ""))
+
+
+def broken_setup(suite, reason):
+    """True for a text of MUTANT_SETUP: the case's own setup did not work out after the mutated code ran to its end. The one other known cause is a full
+    disk (the listener swallows a failed write, so its file is missing without a message): low_disk() is there for that."""
+    return any(re.match(s, suite) and re.match(r, reason) for s, r in MUTANT_SETUP)
+
+
+def failed_cases(suite, out):
+    """The FAIL lines of one suite's output as dicts (suite, case, reason, class, setup_by_mutant), in the order printed."""
+    lines, found = out.splitlines(), []
+    for i, l in enumerate(lines):
+        if not l.startswith("FAIL"): continue
+        case_name, why = split_fail(suite, l)
+        if suite == "test_h7_ab" and i + 1 < len(lines) and lines[i + 1].startswith(" "): why = lines[i + 1].strip()    # its note is on the next line
+        found.append({"suite": suite, "case": case_name, "reason": why, "class": not_a_kill(suite, why, case_name)})    # classify first, then cut
+    causes = [(e["reason"], e["class"]) for e in found if e["class"]]          # judged on the lines that have a class of their own
+    for e in found:
+        if e["class"]: continue
+        for s, n, r, cause in AFTER_A_FAILURE:
+            if re.match(s, suite) and re.match(n, e["case"]) and re.match(r, e["reason"]):
+                e["class"] = next((c for why, c in causes if re.match(cause, why)), "")
+                if e["class"]: break
+    for e in found:
+        e["setup_by_mutant"] = not e["class"] and broken_setup(suite, e["reason"])
+        e["reason"] = e["reason"][:300]
+    return found
+
+
+def is_rerun(suite, name):
+    """The C21 cases rerun six suites that all run directly (they are in FULL): they never decide a verdict."""
+    return suite == "test_h12_h10_compat" and name.startswith("C21:")
+
+
+def entries(run):
+    """The failed cases of one stage as dicts. A record without `reasons` (an older run, an unnamed failure) gives its cases with no reason and no class."""
+    return run.get("reasons") or [{"suite": s, "case": n, "reason": "", "class": ""} for s, n in run["failing"]]
+
+
+def deciding(runs):
+    """The cases that can make a kill: named, real, not a C21 rerun, not a timeout or setup failure. Every judgement uses this one function."""
+    return [e for b in runs for e in entries(b) if e["case"] != "(unnamed case)" and not e["class"]
+            and not is_rerun(e["suite"], e["case"]) and not is_string_search(e["suite"], e["case"])]
+
+
+def setup_only(runs):
+    """True when there is a deciding case and every one is marked setup_by_mutant: the mutant was noticed, but no ordinary check saw it. Still a kill."""
+    dec = deciding(runs)
+    return bool(dec) and all(e.get("setup_by_mutant") for e in dec)
 
 
 def sha(t): return hashlib.sha256(t.encode()).hexdigest()
@@ -174,8 +365,45 @@ def stage1_for(m):
 
 
 # ---------------------------------------------------------------- running the suites
+def low_disk(tmp):
+    """'' or why the disk is too full to trust a result. The free space is read before and after each suite, so a disk that is full only in between is not seen."""
+    free = min(shutil.disk_usage(p).free for p in (tmp, ROOT)) >> 20
+    return "only %d MB of disk space free (at least %d needed)" % (free, MIN_FREE_MB) if free < MIN_FREE_MB else ""
+
+
+def of_suite(pid, tmp):
+    """True when a process belongs to the suite whose own temporary folder is tmp: its working folder or a value in its environment is tmp or lies in it.
+    tmp has a random name that only that suite was given; a process name or command line is never looked at."""
+    roots = {os.fsencode(tmp), os.fsencode(os.path.realpath(tmp))}
+    def inside(p): return any(p in (r, r + b" (deleted)") or p.startswith(r + b"/") for r in roots)
+    try:
+        if inside(os.readlink(b"/proc/%d/cwd" % pid)): return True
+    except OSError: pass
+    try:
+        with open("/proc/%d/environ" % pid, "rb") as fh: return any(inside(v.partition(b"=")[2]) for v in fh.read().split(b"\0"))
+    except OSError: return False
+
+
+def kill_leftovers(tmp):
+    """Kills what is left of one suite outside its process group (programs in a session of their own). -> (pids killed, pids still there).
+    Not found: a process with neither tmp in its environment nor a working folder in it, or one of another user."""
+    killed = set(); left = []
+    for _ in range(20):                                  # again, because a process can start another one while it is looked for
+        left = [p for p in map(int, filter(str.isdigit, os.listdir("/proc"))) if p != os.getpid() and of_suite(p, tmp)]
+        if not left: break
+        for p in left:
+            try: fd = os.pidfd_open(p)
+            except OSError: continue
+            try:
+                if of_suite(p, tmp): signal.pidfd_send_signal(fd, signal.SIGKILL); killed.add(p)      # asked again: the number now stands for this process only
+            except OSError: pass
+            finally: os.close(fd)
+        time.sleep(0.05)
+    return sorted(killed), left
+
+
 def run_suite(name, logf, limit):
-    """-> dict(status, reason, failing[list of (suite, case)], total, passed). status: PASSED, FAILED, HANG, INVALID_INFRA."""
+    """-> dict(status, reason, failing[list of (suite, case)], total, passed; a FAILED one also reasons[list of dict(suite, case, reason, class, setup_by_mutant)]). status: PASSED, FAILED, HANG, INVALID_INFRA."""
     tmp = tempfile.mkdtemp(prefix="mh12_")
     env = dict(os.environ, TMPDIR=tmp, SEP_UNDER_TEST=os.path.join(ROOT, "sep"), PYTHONDONTWRITEBYTECODE="1")
     if name in NEEDS_PRE_H10:
@@ -184,26 +412,36 @@ def run_suite(name, logf, limit):
     if name == "test_frames":                      # the only suite that reads the app revision; no other suite gets SEP_GIT_DIR from here
         if not APP_GIT: return {"status": "INVALID_INFRA", "reason": "CK_APP_GIT is not set", "failing": [], "total": 0, "passed": 0}
         env["SEP_GIT_DIR"] = APP_GIT
+    full = low_disk(tmp)
+    if full: os.rmdir(tmp); return {"status": "INVALID_INFRA", "reason": "before %s: %s" % (name, full), "failing": [], "total": 0, "passed": 0}
     pr = subprocess.Popen([sys.executable, "-B", os.path.join(ROOT, "sep", name + ".py")], cwd=os.path.join(ROOT, "sep"), env=env,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True)
     hung = False
-    try:
-        out = pr.communicate(timeout=limit)[0]
-    except subprocess.TimeoutExpired:
-        hung = True
-        try: os.killpg(pr.pid, signal.SIGKILL)
-        except ProcessLookupError: pass
-        out = pr.communicate()[0]
+    try: out = pr.communicate(timeout=limit)[0]
+    except subprocess.TimeoutExpired: hung = True
+    # after a normal end too: nothing of this suite may use the machine while the next mutant runs
+    try: os.killpg(pr.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError): pass
+    killed, left = kill_leftovers(tmp)
+    if hung:
+        try: out = pr.communicate(timeout=AFTER_KILL)[0]
+        except subprocess.TimeoutExpired as e:           # a process that was not found still holds the output pipe
+            out = (e.output.decode("utf-8", "replace") if isinstance(e.output, bytes) else e.output or "") + "\n(the output pipe was still open %d s after the kill)" % AFTER_KILL
+            pr.stdout.close(); pr.poll()
+    full = low_disk(tmp)
     subprocess.run(["rm", "-rf", tmp], check=False)
     logf.write("===== %s (exit %s%s)\n%s\n" % (name, pr.returncode, ", HUNG" if hung else "", out))
+    if killed or left: logf.write("(leftover processes of %s: %d killed, %d still there)\n" % (name, len(killed), len(left)))
     if hung: return {"status": "HANG", "reason": name, "failing": [], "total": 0, "passed": 0}
+    if full: return {"status": "INVALID_INFRA", "reason": "after %s: %s" % (name, full), "failing": [], "total": 0, "passed": 0}
     m = re.search(r"^TOTAL passed (\d+) / (\d+)$", out, re.M)
     if not m: return {"status": "INVALID_INFRA", "reason": "%s did not reach its TOTAL line" % name, "failing": [], "total": 0, "passed": 0}
     if any(p in out for p in INFRA_PATTERNS): return {"status": "INVALID_INFRA", "reason": "infrastructure message in %s" % name, "failing": [], "total": 0, "passed": 0}
     passed, total = int(m.group(1)), int(m.group(2))
-    bad = [(name, re.sub(r"^FAIL\s+", "", l).split(" -- ")[0].strip()[:160]) for l in out.splitlines() if l.startswith("FAIL")]
+    reasons = failed_cases(name, out)
+    bad = [(name, e["case"]) for e in reasons]
     if passed != total:
-        return {"status": "FAILED", "reason": "", "failing": bad or [(name, "(unnamed case)")], "total": total, "passed": passed}
+        return {"status": "FAILED", "reason": "", "failing": bad or [(name, "(unnamed case)")], "reasons": reasons, "total": total, "passed": passed}
     if pr.returncode != 0: return {"status": "INVALID_INFRA", "reason": "%s exited %s with no failed case" % (name, pr.returncode), "failing": [], "total": total, "passed": passed}
     return {"status": "PASSED", "reason": "", "failing": [], "total": total, "passed": passed}
 
@@ -211,7 +449,7 @@ def run_suite(name, logf, limit):
 def run_suites(names, tag, limit=None):
     """Runs the suites in order; stops at the first HANG or INVALID_INFRA. Failing suites do NOT stop the run (every failing case is recorded)."""
     os.makedirs(os.path.join(RESULTS, "logs"), exist_ok=True)
-    res = {"status": "PASSED", "reason": "", "failing": [], "total": 0, "suites": {}}
+    res = {"status": "PASSED", "reason": "", "failing": [], "reasons": [], "total": 0, "suites": {}}
     t0 = time.time()
     with open(os.path.join(RESULTS, "logs", tag + ".log"), "w") as lf:
         for n in names:
@@ -224,7 +462,7 @@ def run_suites(names, tag, limit=None):
             if r["status"] in ("HANG", "INVALID_INFRA"):
                 res["status"], res["reason"] = r["status"], r["reason"]; break
             if r["status"] == "FAILED":
-                res["status"] = "FAILED"; res["failing"] += r["failing"]
+                res["status"] = "FAILED"; res["failing"] += r["failing"]; res["reasons"] += r.get("reasons", [])
     res["seconds"] = int(time.time() - t0)
     res["failing"] = sorted(res["failing"])
     return res
@@ -292,6 +530,15 @@ def shard_plan(n):
 
 
 # ---------------------------------------------------------------- modes
+def drop_bytecode():
+    """Removes sep/**/__pycache__ (never tracked, and ignored by git_dirty): a program started with -I ignores PYTHONDONTWRITEBYTECODE and can leave bytecode
+    of a mutant there. Links are not followed."""
+    for d, subs, _ in os.walk(os.path.join(ROOT, "sep")):
+        if "__pycache__" in subs:
+            subs.remove("__pycache__")
+            if not os.path.islink(os.path.join(d, "__pycache__")): shutil.rmtree(os.path.join(d, "__pycache__"), ignore_errors=True)
+
+
 def attempt(mid, run_no, origs, hashes):
     m = BY_ID[mid]
     rec = {"id": mid, "area": m["area"], "run": run_no, "stage1": None, "stage2": None}
@@ -313,12 +560,13 @@ def attempt(mid, run_no, origs, hashes):
         else:
             rec["stage1"] = run_suites(stage1_for(m), "%s-r%d-stage1" % (mid, run_no))
             s1 = rec["stage1"]
-            real1 = s1["status"] == "FAILED" and any(f[1] != "(unnamed case)" and not is_string_search(f[0], f[1]) for f in s1["failing"])
-            if s1["status"] in ("PASSED", "FAILED") and not real1:    # a string-search-only failure must not hide a real kill of another suite
+            real1 = s1["status"] == "FAILED" and bool(deciding([s1])) and not setup_only([s1])     # setup_only: does an ordinary check see the mutant too?
+            if s1["status"] in ("PASSED", "FAILED") and not real1:    # a string-search, timeout, setup or C21 failure must not hide a real kill of another suite
                 rec["stage2"] = run_suites([s for s in FULL if s not in stage1_for(m)], "%s-r%d-stage2" % (mid, run_no))
     finally:
         for key in mutated: write(PATHS[key], origs[key])
         for key, h in hashes.items(): assert sha(read(PATHS[key])) == h, "file %s not restored after %s" % (key, mid)
+        drop_bytecode()
     rec["seconds"] = int(time.time() - t0)
     rec["git_status"] = git_dirty()
     rec.update(stamp())
@@ -326,7 +574,13 @@ def attempt(mid, run_no, origs, hashes):
 
 
 def kind_of(rec):
-    """killed / string_only / survived / unclear for ONE attempt."""
+    """killed / string_only / survived / unclear for ONE attempt. `closing_problem` (set by mode_summarize): the closing baseline of the record's shard was not green."""
+    kind = kind_by_suites(rec)
+    return "unclear" if rec.get("closing_problem") and kind in ("killed", "string_only") else kind
+
+
+def kind_by_suites(rec):
+    """The kind from the suites of the attempt alone, before the closing baseline of its shard is known."""
     runs = [b for b in (rec.get("stage1"), rec.get("stage2")) if b]
     if rec.get("error"): return "unclear"
     if any(b["status"] in ("HANG", "INVALID_INFRA", "INVALID_COMPILE") for b in runs): return "unclear"
@@ -334,7 +588,10 @@ def kind_of(rec):
     named = [f for f in failing if f[1] != "(unnamed case)"]
     if failing and not named: return "unclear"                  # OD7.5: a kill needs a NAMED check
     if named:
-        return "killed" if any(not is_string_search(s, n) for s, n in named) else "string_only"
+        if deciding(runs): return "killed"                      # owner 2026-12-29: also when other cases timed out
+        if any(e["class"] for b in runs for e in entries(b)): return "unclear"      # OD7.5: timeout or setup failure
+        if all(is_rerun(s, n) for s, n in named): return "unclear"
+        return "string_only"
     return "survived" if rec.get("stage2") and rec["stage2"]["status"] == "PASSED" else "unclear"
 
 
@@ -375,7 +632,103 @@ def mode_baseline():
     return 1 if problems else 0
 
 
+def closing_path(jsonl):
+    """The closing record that belongs to one shard-*.jsonl: beside it, one to one (the retry wave's legs have their own)."""
+    return jsonl[:-len(".jsonl")] + "-closing.json"
+
+
+def reserve(opening):
+    """Seconds that must be left before a mutant is started: one worst-case mutant plus the closing baseline. `opening` = seconds of this shard's own opening baseline.
+    Closing baseline: the same suites on the same machine, so the opening time again. Worst-case mutant: one suite runs to the longest time limit (a hang ends the
+    mutant; a suite that ends just before its limit does not) and every other suite takes its normal time; the whole opening time is used for "every other", so the
+    normal time of the slow suite is counted once too often and is the margin. Not covered: two suites near their limits in one mutant, or a slow suite that is
+    run again after INVALID_INFRA."""
+    return 2 * opening + max(max(LIMIT, SUITE_LIMITS.get(n, 0)) for n in FULL) + AFTER_KILL
+
+
+def write_closing(jsonl, ids, inputs, not_run="", deferred=()):
+    """The unmutated suites once more after the last mutant of a shard, with the pass rule of the opening baseline. ids: the mutants that ran; deferred: those the
+    deadline left out. -> True when green."""
+    if not_run: r = {"status": "NOT_RUN", "reason": not_run, "failing": [], "total": 0, "seconds": 0}
+    else: r = run_suites(FULL, "closing-baseline")
+    r["problems"] = [] if r["status"] == "PASSED" else ["status %s %s failing %s" % (r["status"], r["reason"], r["failing"])]
+    r.update(stamp()); r["run_inputs"] = run_inputs(); r["mutants"] = list(ids); r["deferred"] = list(deferred)
+    if r["run_inputs"] != inputs: r["problems"].append("the list or a production file is not what it was at the opening baseline")
+    write(closing_path(jsonl), json.dumps(r, indent=1))
+    print("closing baseline: %s (%d cases, %d s), problems: %s" % (r["status"], r["total"], r["seconds"], r["problems"] or "none"), flush=True)
+    return not r["problems"]
+
+
+def closing_problem(jsonl, ids):
+    """Why the kills of one shard file do not count (None when its closing baseline was green). A missing or unreadable record is never read as green."""
+    try:
+        with open(closing_path(jsonl), encoding="utf-8") as fh: j = json.load(fh)
+    except FileNotFoundError: return "no closing baseline record: the shard did not finish"
+    except (OSError, ValueError): return "the closing baseline record cannot be read"
+    if not isinstance(j, dict): return "the closing baseline record is not a JSON object"
+    # the shapes first, whatever the status says: a damaged record is never green
+    failing = j.get("failing", [])
+    if not isinstance(failing, list) or not all(isinstance(f, list) and len(f) == 2 and all(isinstance(x, str) for x in f) for f in failing):
+        return "the closing baseline record is damaged: `failing` is not a list of (suite, case) pairs"
+    if not is_ids(j.get("mutants")): return "the closing baseline record is damaged: `mutants` is not a list of ids"
+    if j.get("status") != "PASSED":
+        cases = ["%s > %s" % tuple(f) for f in failing]
+        return "closing baseline %s%s" % (j.get("status"), ": " + "; ".join([x for x in [j.get("reason")] if x] + cases[:3] + (["%d more" % (len(cases) - 3)] if len(cases) > 3 else [])) if j.get("reason") or cases else "")
+    if j.get("problems") != []: return "closing baseline: %s" % j.get("problems")
+    if failing: return "the closing baseline record contradicts itself: PASSED with failing cases"
+    if not set(ids) <= set(j["mutants"]): return "the closing baseline record is not for these mutants"
+    return None
+
+
+def is_ids(x): return isinstance(x, list) and all(isinstance(i, str) for i in x)
+
+
+def load_object(path):
+    """The JSON object in a file, or None when the file is missing, cut off or holds something else."""
+    try:
+        with open(path, encoding="utf-8") as fh: j = json.load(fh)
+    except (OSError, ValueError): return None
+    return j if isinstance(j, dict) else None
+
+
+def opening_problem(jsonl):
+    """Why the opening baseline beside one shard file does not vouch for its kills ('' when it was green). Missing and unreadable are the same."""
+    j = load_object(os.path.join(os.path.dirname(jsonl), "shard-baseline.json"))
+    if j is None: return "its opening baseline record (shard-baseline.json) is missing or cannot be read"
+    return "" if j.get("status") == "PASSED" else "opening baseline %s" % j.get("status")
+
+
+def read_records(jsonl):
+    """One shard file -> (records that can be read, ids of the mutants that ran but whose record is lost, ids of those that were started and not finished, '' or why
+    the file is damaged). The file has a line {"started": id} before each mutant and the record of the mutant after it. A lost record is known from the start of a cut
+    line, from a damaged line where the record of the started mutant belongs, and from the `mutants` of the closing record. Damage costs the kills of the whole file."""
+    found, bad, ran, begun, running = [], [], set(), set(), None
+    closing = load_object(closing_path(jsonl))
+    if closing and is_ids(closing.get("mutants")): ran.update(closing["mutants"])
+    if not os.path.isfile(jsonl): return [], sorted(ran & set(BY_ID)), [], "its result file is missing"
+    with open(jsonl, encoding="utf-8", errors="replace") as fh: lines = fh.read().split("\n")
+    for n, line in enumerate(lines, 1):
+        if not line.strip(): continue
+        try: r = json.loads(line)
+        except ValueError: r = None
+        if isinstance(r, dict) and isinstance(r.get("id"), str): found.append(r); running = None; continue
+        if isinstance(r, dict) and isinstance(r.get("started"), str): running = r["started"]; begun.add(running); continue
+        bad.append(str(n))
+        cut = re.match(r'\{"(id|started)": "([^"]+)"', line)
+        if cut and cut.group(1) == "started": running = cut.group(2); begun.add(running)
+        elif cut or running: ran.add(cut.group(2) if cut else running); running = None
+    lost = (ran & set(BY_ID)) - {r["id"] for r in found}
+    return found, sorted(lost), sorted((begun & set(BY_ID)) - {r["id"] for r in found} - lost), "its result file is damaged: line %s cannot be read (cut off?)" % ", ".join(bad) if bad else ""
+
+
+def append_line(jsonl, obj):
+    """One JSON line, on the disk before this returns."""
+    with open(jsonl, "a") as fh:
+        fh.write(json.dumps(obj) + "\n"); fh.flush(); os.fsync(fh.fileno())
+
+
 def mode_shard(i, n, dry):
+    t0 = time.monotonic()                      # the workflow step starts its clock at most a few seconds earlier
     ids = shard_plan(n)[i]
     if mode_check(set(ids), groovy=False): print("check failed: the run is aborted (OD7.6)"); return 3
     print("shard %d of %d: %d mutants: %s" % (i, n, len(ids), " ".join(ids)), flush=True)
@@ -384,25 +737,50 @@ def mode_shard(i, n, dry):
     os.makedirs(RESULTS, exist_ok=True)
     st = git_dirty()
     if st: print("checkout is not clean before the run:\n" + st); return 1
+    out = os.path.join(RESULTS, "shard-%d%s.jsonl" % (i, "" if RUN_NO == 1 else "-run%d" % RUN_NO))
+    if os.path.lexists(closing_path(out)): os.remove(closing_path(out))        # one of an earlier start must not vouch for this one
     # an unmutated pass on THIS machine first: a shard whose environment is broken (no Java, no jars) must not produce kills
     inputs = run_inputs()
     base = run_suites(FULL, "shard-baseline"); base.update(stamp()); base["run_inputs"] = inputs
     write(os.path.join(RESULTS, "shard-baseline.json"), json.dumps(base, indent=1))
     print("shard baseline: %s (%d cases)" % (base["status"], base["total"]), flush=True)
     if base["status"] != "PASSED": print("the unmutated shard baseline did not pass: no mutant is run"); return 1
-    out = os.path.join(RESULTS, "shard-%d%s.jsonl" % (i, "" if RUN_NO == 1 else "-run%d" % RUN_NO))
+    need = reserve(base["seconds"]); done = []
+    print("deadline: " + ("%g min for this step; a mutant is started only while %d s are left" % (STEP_MINUTES, need) if STEP_MINUTES else "none (CK_STEP_MINUTES is not set)"), flush=True)
     for mid in ids:
+        left = STEP_MINUTES * 60 - (time.monotonic() - t0)
+        if STEP_MINUTES and left < need:
+            print("deadline: %d s left, %d s needed: %d mutants are not started (deferred): %s" % (left, need, len(ids) - len(done), " ".join(ids[len(done):])), flush=True)
+            break
+        append_line(out, {"started": mid})      # if the step is stopped while this mutant runs, the line stays without a result: unclear, not missing
         try:
             rec = attempt(mid, RUN_NO, origs, hashes)
         except AnchorError as e:
             rec = {"id": mid, "area": BY_ID[mid]["area"], "run": RUN_NO, "stage1": None, "stage2": None, "error": str(e), "seconds": 0, "git_status": ""}; rec.update(stamp())
-        with open(out, "a") as fh:
-            fh.write(json.dumps(rec) + "\n"); fh.flush(); os.fsync(fh.fileno())
+        append_line(out, rec)
+        done.append(mid)
         print("%s: %s (%ds)" % (mid, kind_of(rec), rec["seconds"]), flush=True)
         if rec["git_status"]:
-            print("git status is not empty after %s, stopping this shard:\n%s" % (mid, rec["git_status"])); return 1
+            print("git status is not empty after %s, stopping this shard:\n%s" % (mid, rec["git_status"]))
+            write_closing(out, done, inputs, not_run="the shard stopped after %s: the checkout was not clean" % mid); return 1
+    # the same suites again on the same machine: if a mutant left something behind that breaks them, the kills above prove nothing (they are provisional until here)
+    green = write_closing(out, done, inputs, deferred=ids[len(done):])
     print("git status after shard:", git_dirty() or "clean")
-    return 0
+    if not green: print("the closing baseline did not pass: no kill of this shard counts")
+    return 0 if green else 1
+
+
+def why_unclear(rec):
+    """The cause of ONE unclear attempt, without any reason text of a suite."""
+    runs = [b for b in (rec.get("stage1"), rec.get("stage2")) if b]
+    if rec.get("error"): return rec["error"]
+    if rec.get("closing_problem") and kind_by_suites(rec) in ("killed", "string_only"): return "was %s, but %s" % (kind_by_suites(rec), rec["closing_problem"])
+    bad = [b["status"] for b in runs if b["status"] not in ("PASSED", "FAILED")]
+    if bad: return bad[0]
+    for e in (e for b in runs for e in entries(b)):
+        if e["class"]: return "%s: %s > %s" % (e["class"], e["suite"], e["case"])
+    if any(is_rerun(*f) for b in runs for f in b["failing"]): return "only C21 rerun cases failed"
+    return "failure without a named case"
 
 
 def judge(mid, recs):
@@ -411,10 +789,7 @@ def judge(mid, recs):
     # unclear and counts as survived; the retry's own result is kept in `retry_kind` as information. (A mutant with NO first record has only the run-2
     # record: that one is its result, there is nothing to replace.)
     retried = len(kinds) > 1 and kinds[0] == "unclear"; first_kind = kinds[0] if retried else None
-    first_reason = ""
-    if retried:
-        r0 = recs[0]; bs = [b["status"] for b in (r0.get("stage1"), r0.get("stage2")) if b and b["status"] not in ("PASSED", "FAILED")]
-        first_reason = r0.get("error") or (bs[0] if bs else "failure without a named case")
+    first_reason = why_unclear(recs[0]) if kinds and kinds[0] == "unclear" else ""
     retry_kind = kinds[-1] if retried else None
     row = {"id": mid, "area": BY_ID[mid]["area"], "description": BY_ID[mid]["description"], "expected_effect": BY_ID[mid]["expected_effect"],
            "level": BY_ID[mid].get("level", ""), "retried": retried, "first_kind": first_kind, "first_reason": first_reason, "retry_kind": retry_kind, "runs": len(recs), "kinds": kinds, "verdict": "", "failing": [], "real_failing": [], "gross": False}
@@ -424,8 +799,8 @@ def judge(mid, recs):
     row["verdict"] = kinds[0]
     fails = sorted({"%s > %s" % tuple(f) for r in recs for b in (r.get("stage1"), r.get("stage2")) if b for f in b["failing"]})
     row["failing"] = fails[:60]
-    row["real_failing"] = sorted({"%s > %s" % tuple(f) for r in recs for b in (r.get("stage1"), r.get("stage2")) if b for f in b["failing"]
-                                  if not is_string_search(*f)})[:60]
+    row["real_failing"] = sorted({"%s > %s" % (e["suite"], e["case"]) for r in recs
+                                  for e in deciding([b for b in (r.get("stage1"), r.get("stage2")) if b])})[:60]
     row["gross"] = len(fails) >= 40            # many failing cases: probably a mutant that breaks the whole program; still a kill, reported
     return row
 
@@ -479,6 +854,37 @@ def bar_table(per, verdict):
     return md
 
 
+AUDITOR_ONLY = "For a separate auditor after the run only. NEVER give this file to the mutation designer. It is not part of summary.md."
+
+
+def write_kill_reasons(outdir, rows, recs):
+    """kill_reasons.json and .md: why each killed mutant was killed. First the setup_only kills (every deciding case is a setup the mutant broke: the auditor says
+    whether a real check is missing), then kills resting on one or two cases. -> the number of setup_only kills."""
+    out = []
+    for r in rows:
+        if r["verdict"] != "killed": continue
+        runs = [b for k in sorted(recs[r["id"]]) for b in (recs[r["id"]][k].get("stage1"), recs[r["id"]][k].get("stage2")) if b]
+        dec = {(e["suite"], e["case"]) for e in deciding(runs)}
+        cases, seen = [], set()
+        for e in (e for b in runs for e in entries(b)):
+            key = (e["suite"], e["case"], e["reason"])
+            if key in seen: continue
+            seen.add(key)
+            cases.append({"suite": e["suite"], "case": e["case"], "reason": e["reason"][:300], "class": e["class"],
+                          "setup_by_mutant": bool(e.get("setup_by_mutant")), "decides": (e["suite"], e["case"]) in dec and not e["class"]})
+        cases.sort(key=lambda c: not c["decides"])
+        out.append({"id": r["id"], "setup_only": setup_only(runs), "deciding_cases": len(dec), "cases": cases})
+    out.sort(key=lambda k: (not k["setup_only"], k["deciding_cases"] > 2, k["deciding_cases"]))
+    write(os.path.join(outdir, "kill_reasons.json"), json.dumps({"notice": AUDITOR_ONLY, "kills": out}, indent=1))
+    md = ["# H12 kill reasons", "", "**%s**" % AUDITOR_ONLY, "", "| id | setup only | deciding cases | suite | case | reason (first line) | class | setup broken by the mutant | decides |", "|---|---|---|---|---|---|---|---|---|"]
+    for k in out:
+        for c in k["cases"]:
+            md.append("| %s | %s | %d | %s | %s | %s | %s | %s | %s |" % (k["id"], "YES" if k["setup_only"] else "no", k["deciding_cases"], c["suite"], c["case"].replace("|", "/"), c["reason"].replace("|", "/"),
+                      c["class"] or "-", "yes" if c["setup_by_mutant"] else "-", "yes" if c["decides"] else "no"))
+    write(os.path.join(outdir, "kill_reasons.md"), "\n".join(md) + "\n")
+    return sum(k["setup_only"] for k in out)
+
+
 def mode_summarize(d, outdir, cls_path):
     outdir = outdir or d; os.makedirs(outdir, exist_ok=True)
     bases = sorted(glob.glob(os.path.join(d, "**", "baseline.json"), recursive=True))
@@ -487,19 +893,45 @@ def mode_summarize(d, outdir, cls_path):
     stamps = set()
     seen_inputs = set()                                       # one JSON text per distinct run_inputs; "null" = a baseline without them (a run older than them)
     for b in bases:
-        j = json.load(open(b)); seen_inputs.add(json.dumps(j.get("run_inputs"), sort_keys=True))
+        j = load_object(b)
+        if j is None: baseline_ok = False; why_base.append("%s: cannot be read (cut off?), so it counts as red" % b); continue
+        seen_inputs.add(json.dumps(j.get("run_inputs"), sort_keys=True))
         if j.get("status") != "PASSED": baseline_ok = False; why_base.append("%s: status %s" % (b, j.get("status")))
         stamps.add((j.get("git_sha"), j.get("run_id"), j.get("run_attempt")))
     red_shards = []
     for sb in sorted(glob.glob(os.path.join(d, "**", "shard-baseline.json"), recursive=True)):
-        j = json.load(open(sb)); seen_inputs.add(json.dumps(j.get("run_inputs"), sort_keys=True))
+        j = load_object(sb)
+        if j is None:                                         # beside a .jsonl opening_problem() says so and voids the kills
+            if not glob.glob(os.path.join(glob.escape(os.path.dirname(sb)), "shard-*.jsonl")): red_shards.append(os.path.relpath(sb, d) + " (cannot be read)")
+            continue
+        seen_inputs.add(json.dumps(j.get("run_inputs"), sort_keys=True))
         if j.get("status") != "PASSED": red_shards.append(os.path.relpath(sb, d))     # that shard ran NO mutant: its mutants have no record (missing) and are retried
         stamps.add((j.get("git_sha"), j.get("run_id"), j.get("run_attempt")))
-    recs = {}
-    for f in sorted(glob.glob(os.path.join(d, "**", "shard-*.jsonl"), recursive=True)):
-        for line in read(f).splitlines():
-            if line.strip():
-                r = json.loads(line); recs.setdefault(r["id"], {})[r.get("run", 1)] = r
+    recs = {}; red_closings = []; lost_records = []; unfinished = []
+    files = set(glob.glob(os.path.join(d, "**", "shard-*.jsonl"), recursive=True))
+    files |= {c[:-len("-closing.json")] + ".jsonl" for c in glob.glob(os.path.join(d, "**", "shard-*-closing.json"), recursive=True)}       # a .jsonl that is lost as a whole
+    for f in sorted(files):
+        found, lost, started, damage = read_records(f)
+        if not found and not lost and not os.path.isfile(f): continue      # every mutant of the shard was deferred: it never had a .jsonl
+        why = "; ".join(x for x in (damage, opening_problem(f), closing_problem(f, [r["id"] for r in found])) if x) or None
+        for r in found: r["closing_problem"] = why; recs.setdefault(r["id"], {})[r.get("run", 1)] = r
+        if why: red_closings.append({"shard": os.path.relpath(f, d), "why": why, "not_counted": sorted({r["id"] for r in found if kind_by_suites(r) != kind_of(r)})})
+        if lost: lost_records.append({"shard": os.path.relpath(f, d), "mutants": lost})
+        if started: unfinished.append({"shard": os.path.relpath(f, d), "mutants": started})
+    # A mutant that ran but whose record is lost is unclear and not missing: its lost verdict may have been unclear, and a retry never changes that (owner 2026-12-25).
+    # The same for one that was started and not finished (owner 2026-12-30): it may be the reason why the step was stopped.
+    # After the loop, so that it never replaces a record that can be read.
+    for c, what in [(c, "it ran, but its record in %s is lost") for c in lost_records] + [(c, "it was started and not finished (%s)") for c in unfinished]:
+        run = re.search(r"-run(\d+)\.jsonl$", c["shard"])
+        for mid in c["mutants"]:
+            recs.setdefault(mid, {}).setdefault(int(run.group(1)) if run else 1, {"id": mid, "lost": True, "stage1": None, "stage2": None, "error": what % c["shard"]})
+    deferrals = []                                           # read here and not above: a shard that started no mutant has no .jsonl
+    for c in sorted(glob.glob(os.path.join(d, "**", "shard-*-closing.json"), recursive=True)):
+        try: j = json.load(open(c, encoding="utf-8"))
+        except ValueError: continue                          # closing_problem() says so for the shard
+        if not isinstance(j, dict): continue
+        stamps.add((j.get("git_sha"), j.get("run_id"), j.get("run_attempt")))
+        if j.get("deferred") and is_ids(j["deferred"]): deferrals.append({"shard": os.path.relpath(c, d)[:-len("-closing.json")], "mutants": j["deferred"]})
     if cls_path and not os.path.isfile(cls_path): print("the classification file %s does not exist" % cls_path); return 2
     inputs = json.loads(next(iter(seen_inputs))) if len(seen_inputs) == 1 else None      # what the run recorded; never read from the checkout that summarizes
     if isinstance(inputs, dict) and inputs.get("MUTANTS.json") != LIST_SHA:              # the list only: the production files are never compared with this checkout
@@ -527,7 +959,8 @@ def mode_summarize(d, outdir, cls_path):
             if "argument" in c and not isinstance(c["argument"], str): odd.append("%s (argument is not a string)" % k)
         if odd: cls_warns.append("classification entries with a malformed field (they do not count as equivalent): " + "; ".join(odd))
         for w in cls_warns: print("WARNING: " + w)
-    for r_ in [x for k in recs.values() for x in k.values()]: stamps.add((r_.get("git_sha"), r_.get("run_id"), r_.get("run_attempt")))
+    for r_ in [x for k in recs.values() for x in k.values()]:
+        if not r_.get("lost"): stamps.add((r_.get("git_sha"), r_.get("run_id"), r_.get("run_attempt")))      # a lost record says nothing about its run: it must not make it invalid
     invalid_run = len(stamps) != 1
     if invalid_run: baseline_ok = False; why_base.append("RUN INVALID: results come from different trees, runs or attempts (a UI re-run does this; start a new run): %s" % sorted(map(str, stamps)))
     if len(seen_inputs) > 1:
@@ -536,6 +969,7 @@ def mode_summarize(d, outdir, cls_path):
     if not baseline_ok:      # OD7.5: without a passing baseline of the same run nothing counts as a kill
         for r in rows:
             if r["verdict"] in ("killed", "string_only"): r["verdict"] = "unclear"; r["kinds"] = r["kinds"] + ["no passing baseline"]
+    n_setup_only = write_kill_reasons(outdir, rows, recs)          # after the baseline override above: only final kills
     for r in rows:
         c = cls.get(r["id"])
         if not isinstance(c, dict): c = None             # a missing or malformed entry (warned about above)
@@ -554,7 +988,7 @@ def mode_summarize(d, outdir, cls_path):
         a["mutants"] += 1
         if r["verdict"] == "killed": a["killed"] += 1
         else: a["not_killed"].append(r["id"])
-    summary = {"invalid_run": invalid_run, "red_shard_baselines": red_shards, "subset_run": bool(ONLY), "per_level": lv, "baseline_passed": baseline_ok, "per_area": per, "bar": verdict, "critical_bar_met": crit_ok, "elsewhere_share": round(oth_share, 3),
+    summary = {"invalid_run": invalid_run, "red_shard_baselines": red_shards, "red_closing_baselines": red_closings, "lost_records": lost_records, "started_not_finished": unfinished, "deferred": deferrals, "setup_only_kills": n_setup_only, "subset_run": bool(ONLY), "per_level": lv, "baseline_passed": baseline_ok, "per_area": per, "bar": verdict, "critical_bar_met": crit_ok, "elsewhere_share": round(oth_share, 3),
                "elsewhere_bar_met": bar_ok(oth_share), "classification_given": cls_given, "rows": rows}
     if cls_given: summary["classification_warnings"] = cls_warns
     if inputs is not None: summary["run_inputs"] = inputs
@@ -565,13 +999,28 @@ def mode_summarize(d, outdir, cls_path):
                              "elsewhere_share": round(oth1, 3), "elsewhere_bar_met": bar_ok(oth1)}
     write(os.path.join(outdir, "summary.json"), json.dumps(summary, indent=1))
     md = ["# H12 mutation results", "",
-          "Baselines of the same run and tree (two in the baseline job, one per shard): **%s**%s" % ("PASSED" if baseline_ok else "NOT PASSED, missing or mixed: NO KILL COUNTS", "" if baseline_ok else " (OD7.5): " + "; ".join(why_base)), "",
-          "A kill counts only when a real (non string-search) case failed. `string_only`, `survived`, `unclear` (timeouts, infrastructure, compile, disagreeing runs) and `missing` count as NOT killed. "
+          "Baselines of the same run and tree (two in the baseline job, the opening one of each shard): **%s**%s" % ("PASSED" if baseline_ok else "NOT PASSED, missing or mixed: NO KILL COUNTS", "" if baseline_ok else " (OD7.5): " + "; ".join(why_base)), "",
+          "A kill counts only when a real (non string-search) case failed. `string_only`, `survived`, `unclear` (timeouts, setup failures, infrastructure, compile, only C21 rerun cases, disagreeing runs) and `missing` count as NOT killed. "
           "Equivalence needs a written argument from the designer (OD7.8) AND an individual examination by the owner or an agent (`examined_by`; owner 2026-12-25): an argued but unexamined mutant stays in the bar; %s." % ("a classification file was read" if cls_given else "no classification file was given: every mutant counts as non-equivalent"), "",
           ] + bar_table(per, verdict)
     if cls_warns: md[2:2] = ["**WARNING: " + w + "**" for w in cls_warns] + [""]
     if missing_areas: md += ["", "**Critical areas with NO mutant (the bar cannot be met): %s**" % ", ".join(missing_areas)]
-    if red_shards: md += ["", "Shards whose own unmutated baseline was red (they ran no mutant; their mutants are missing and are retried): " + ", ".join(red_shards)]
+    if red_shards: md += ["", "Shards whose own unmutated baseline was red, or cannot be read and has no results beside it (they ran no mutant; their mutants are missing and are retried): " + ", ".join(red_shards)]
+    if red_closings:
+        md += ["", "**Shards whose closing baseline (the unmutated suites once more after the last mutant) was red, missing, damaged or not finished, or whose opening baseline record or result file is missing or damaged. Their kills do NOT count and are `unclear`:**", ""]
+        md += ["- %s: %s. Results not counted: %d%s" % (c["shard"], c["why"].replace("|", "/"), len(c["not_counted"]), (" (" + " ".join(c["not_counted"]) + ")") if c["not_counted"] else "") for c in red_closings]
+    if lost_records:
+        md += ["", "**Mutants that ran but whose record is lost (cut off or gone from the result file). They are `unclear` and count as survived; a retry is information only, because the lost verdict may have been unclear:**", ""]
+        md += ["- %s: record lost: %s" % (c["shard"], " ".join(c["mutants"])) for c in lost_records]
+    if unfinished:
+        md += ["", "**Mutants that were started and not finished (the result file has their \"started\" line and no result: the step was stopped while they ran). They are `unclear` and count as survived; a retry is information only:**", ""]
+        md += ["- %s: started and not finished: %s" % (c["shard"], " ".join(c["mutants"])) for c in unfinished]
+    if deferrals:
+        now = {r["id"]: r["verdict"] for r in rows}
+        md += ["", "**Mutants deferred by the deadline (not started, because the time left in the step was too short for one worst-case mutant and the closing baseline).** In brackets the verdict in this summary: "
+               "`missing` = no result so far, it counts as survived unless the retry wave gives one; any other verdict comes from the wave in which the mutant did run.", ""]
+        md += ["- %s: %d deferred: %s" % (c["shard"], len(c["mutants"]), ", ".join("%s (%s)" % (i, now.get(i, "not in this list")) for i in c["mutants"])) for c in deferrals]
+    md += ["", "Kills where every deciding case is a setup that the mutant itself broke (OD7.5 as ruled on 2026-12-30: they count; a separate auditor looks at them): **%d**." % n_setup_only]
     if ONLY: md += ["", "**SUBSET RUN (CK_ONLY_IDS, %d mutants): the bar is NOT judged by this summary.**" % len(IDS)]
     md += ["", "## By the level at which the designer says the difference first shows (kill map)", "", "| level | mutants | killed | not killed |", "|---|---|---|---|"]
     for k in sorted(lv): md.append("| %s | %d | %d | %s |" % (k, lv[k]["mutants"], lv[k]["killed"], " ".join(lv[k]["not_killed"]) or "-"))
@@ -605,8 +1054,8 @@ def mode_triage(d, outdir, final=False, cls_path=None):
     survivors by the level the designer gave them, and projects the bar (A; B per mutant with the designer's file; the runner's own B and C for information; C was rejected). NOTHING here rules on A, B or C or on
     equivalence: those are the owner's.
       T0  a baseline red or missing, or results of mixed trees, runs or attempts: no kill counts; no retry, no projection
-      T1  mutants with no record (a shard lost, or a shard whose own baseline was red): retry
-      T2  unclear (timeout, infrastructure, compile, unnamed failure): a red flag. It COUNTS AS SURVIVED and the verdict never changes (owner 2026-12-25).
+      T1  mutants with no record (a shard lost, a shard whose own baseline was red, or a mutant deferred by the deadline): retry
+      T2  unclear (timeout, setup failure, infrastructure, compile, unnamed failure, only C21 rerun cases, a kill of a shard without a green opening and closing baseline, a mutant that ran but whose record is lost, a mutant that was started and not finished): a red flag. It COUNTS AS SURVIVED and the verdict never changes (owner 2026-12-25).
           One diagnostic retry (wave 2) is run for information only: its result is shown next to the mutant (retry_kind), nothing is decided by it.
       T3  killed by a real case          T4  string_only: only a text pin notices it
       T5  survived, split by the level the designer gave (report, files, driver)
@@ -695,7 +1144,7 @@ def mode_triage(d, outdir, final=False, cls_path=None):
                ", ".join("%s %d" % (f, n) for f, n in sorted(collections.Counter(edited_file(r["id"]) for r in rows if r["verdict"] != "killed").items())) + "."]
     open(os.path.join(outdir or d, "summary.md"), "a").write("\n".join(md) + "\n")
     print("\n".join(md))
-    n2 = max(1, min(16, (len(retry) + 9) // 10))      # about 10 mutants per leg, at most 16 legs
+    n2 = max(1, min(32, (len(retry) + 4) // 5))       # about 5 mutants per leg, at most 32 legs
     go = os.environ.get("GITHUB_OUTPUT")
     if go:
         with open(go, "a") as fh:
