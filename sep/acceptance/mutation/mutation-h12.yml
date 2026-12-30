@@ -19,7 +19,7 @@ name: Mutation H12
 # that are MISSING or UNCLEAR (T1/T2), splits the survivors by level and projects the bar (T6: A as written; the runner's own blanket B and C columns are information only; the owner's B, per mutant, needs the designer's classification: `h12_ci.py triage --classification FILE`; C was REJECTED by the owner 2026-12-25) -> wave 2: ONLY that set, once,
 # FOR INFORMATION (CK_ONLY_IDS, CK_RUN_NO=2): an unclear verdict is a red flag, counts as survived and is NEVER changed by a retry; a mutant with no record at all
 # takes its retry as its result -> `final`: the same triage on everything. Nothing here fails the whole run because a mutant is unclear. The designer's equivalence arguments, the owner's spot-check of them and any new check are NOT automatic.
-# NEVER use "Re-run jobs" in the Actions UI: a second attempt mixes run_attempt stamps and the triage then declares the run invalid (start a new push or dispatch).
+# NEVER use "Re-run jobs" in the Actions UI: a second attempt mixes run_attempt stamps and the triage then declares the run invalid (start a new run with a new push; "Run workflow" is not offered while this file is not on the default branch).
 on:
   push:
     branches: [ "ci/mutation-h12b" ]
