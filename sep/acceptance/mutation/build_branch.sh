@@ -117,7 +117,7 @@ missing = [a for a in h12_ci.AREAS if a not in have]
 assert not missing, "critical areas with no mutant: %s" % missing
 print("runner loads the list: %d mutants, all %d critical areas present" % (len(h12_ci.RAW), len(h12_ci.AREAS)))
 PY
-CK_ROOT="$wt" python3 -I sep/acceptance/mutation/h12_ci.py plan 28 | sed -n 1,2p | cut -c1-80    # sed reads all input (a `head` that exits early could kill the pipeline under pipefail)
+CK_ROOT="$wt" python3 -I sep/acceptance/mutation/h12_ci.py plan 32| sed -n 1,2p | cut -c1-80    # sed reads all input (a `head` that exits early could kill the pipeline under pipefail)
 # FROZEN.txt AFTER every file it hashes is final
 python3 -I sep/acceptance/mutation/h12_freeze.py "$wt" > sep/acceptance/mutation/FROZEN.txt
 ! grep -q FILL_ME_IN sep/acceptance/mutation/FROZEN.txt || die "FROZEN.txt contains FILL_ME_IN"
