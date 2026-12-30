@@ -1,0 +1,648 @@
+{
+ "v1_sha256": "49ccaf93480beeddb6307dfffe53d37e347ebb4e025246557bda96ecbc5ab145",
+ "v2_sha256": "ef108020ed3f28d2642236b0f237fd2e2532ac373a1d187af61e0b6d74e9ae2b",
+ "v1_ids": [
+  "guard_no_cycle_check",
+  "guard_depth_off_by_one",
+  "guard_depth_constant_large",
+  "guard_node_budget_off_by_one",
+  "guard_node_limit_constant",
+  "guard_node_budget_reset_for_cause",
+  "guard_equals_instead_of_identity",
+  "guard_suppressed_own_seen_set",
+  "guard_cause_depth_not_increased",
+  "guard_suppressed_depth_not_increased",
+  "partial_get_message_lost",
+  "partial_null_frame_lost",
+  "partial_stack_throw_lost",
+  "partial_frame_cap_lost",
+  "partial_budget_cut_lost",
+  "partial_get_cause_lost",
+  "partial_suppressed_cap_lost",
+  "partial_suppressed_cap_off_by_one",
+  "partial_get_suppressed_lost",
+  "partial_cut_node_not_partial",
+  "frames_node_cap_one_less",
+  "frames_node_cap_constant",
+  "frames_budget_exact_fit_partial",
+  "frames_budget_not_consumed",
+  "frames_task_budget_ignored",
+  "frames_failure_budget_ignored",
+  "frames_task_set_to_leftover",
+  "frames_cause_fresh_budget",
+  "frames_task_constant",
+  "complete_always_true",
+  "complete_note_dropped_noop",
+  "complete_after_test_swallow",
+  "complete_suite_swallow",
+  "complete_parent_read_swallow",
+  "complete_record_cap_not_counted",
+  "complete_record_cap_off_by_one",
+  "complete_no_records_despite_drop",
+  "complete_no_records_with_records",
+  "complete_no_records_on_success",
+  "complete_renderer_missing_accepted",
+  "gate_removed",
+  "gate_top_only",
+  "gate_ignores_suppressed",
+  "gate_ignores_cause",
+  "gate_cause_one_level",
+  "gate_skips_first_suppressed",
+  "gate_partial_poisons_run",
+  "fresh_renderer_check_removed",
+  "fresh_renderer_boundary",
+  "fresh_renderer_no_int",
+  "fresh_main_start_not_set",
+  "fresh_filter_passes_zero",
+  "fresh_collect_drops_bound",
+  "fresh_copy_ignores_json_bound",
+  "fresh_copy_boundary",
+  "fresh_copy_time_not_kept",
+  "fresh_refusal_reason_stale_lost",
+  "size_renderer_decimal",
+  "size_renderer_boundary",
+  "size_renderer_check_removed",
+  "size_copy_constant",
+  "size_copy_boundary",
+  "size_copy_uses_xml_cap",
+  "size_copy_total_not_checked",
+  "size_reason_too_big_lost",
+  "match_type_ignored",
+  "match_type_dtype_only",
+  "match_one_case_not_required",
+  "match_one_record_not_required",
+  "match_counts_passing_cases",
+  "match_prefix_only",
+  "match_xml_not_normalised",
+  "match_no_ts_fallback",
+  "match_no_dmsg_fallback",
+  "match_no_message_fallback",
+  "match_any_message",
+  "match_first_failure_only",
+  "match_suite_records_used",
+  "match_full_counts_chars",
+  "match_truncated_taken_as_full",
+  "match_reason_swapped",
+  "match_xm_null_message",
+  "match_surrogate_split",
+  "match_cr_not_normalised",
+  "stop_doc_not_held",
+  "stop_doc_held_before_write",
+  "stop_any_task",
+  "stop_written_on_success",
+  "stop_null_written",
+  "stop_second_forces_complete",
+  "stop_second_loses_no_records",
+  "stop_second_loses_records",
+  "stop_move_no_replace",
+  "classify_timeout_contains",
+  "classify_timeout_no_class",
+  "classify_walk_one_short",
+  "classify_walk_one_long",
+  "classify_no_superclass_walk",
+  "classify_verification_first",
+  "classify_exec_any_message",
+  "classify_no_worker_exception",
+  "classify_exit_first_link_only",
+  "classify_no_verification_message",
+  "classify_other_is_omitted",
+  "classify_walk_past_throw",
+  "classify_throwing_link_skipped",
+  "classify_message_throw_narrow_catch",
+  "isolate_after_test_exception_only",
+  "isolate_suite_exception_only",
+  "isolate_parent_read_exception_only",
+  "isolate_root_write_io_only",
+  "isolate_after_task_io_only",
+  "isolate_guarded_exception_only",
+  "isolate_get_message_exception_only",
+  "isolate_get_cause_exception_only",
+  "budget_constant_large",
+  "budget_boundary",
+  "budget_exhaustion_not_latched",
+  "budget_drop_not_counted",
+  "budget_not_accumulated",
+  "budget_no_reserve",
+  "budget_envelope_omitted",
+  "task_check_removed",
+  "task_missing_accepted",
+  "task_suffix_match",
+  "task_main_passes_none",
+  "task_filter_not_forwarded",
+  "task_constant_release",
+  "task_listener_writes_name",
+  "task_flags_before_check",
+  "line_on_successful_build",
+  "line_generic_with_failures",
+  "line_specific_needs_zero_failed",
+  "line_sentences_swapped",
+  "line_runner_only_single_test",
+  "line_no_reserved_room",
+  "line_stop_not_filled",
+  "stop_value_not_validated",
+  "record_task_stop_omitted",
+  "record_path_labels_swapped",
+  "record_copy_reason_lost",
+  "record_copy_reason_leaks",
+  "load_link_followed",
+  "load_newer_version_accepted",
+  "load_in_common_unchecked",
+  "load_line_bound_removed",
+  "rows_cause_frames_missing",
+  "rows_suppressed_frames_missing",
+  "rows_common_frames_repeated",
+  "rows_cut_not_counted",
+  "rows_line_zero_shown",
+  "rows_hidden_files_shown",
+  "rows_cause_limit_off_by_one",
+  "rows_top_as_cause",
+  "rows_unqualified_type_shown",
+  "rows_all_message_lines",
+  "rows_cause_not_cleaned",
+  "copy_fifo_or_device_read",
+  "copy_follows_link",
+  "copy_refused_json_not_listed",
+  "listener_default_timeout_value",
+  "listener_timeout_upper_bound_lost",
+  "listener_config_cache_ignored",
+  "listener_in_common_off_by_one",
+  "listener_file_owner_only",
+  "match_no_type_message_fallback",
+  "match_no_folded_fallback",
+  "listener_timeout_set_not_convention",
+  "complete_null_top_not_counted",
+  "complete_lock_record_removed",
+  "complete_lock_root_read_removed",
+  "complete_dropped_read_before_lock",
+  "complete_live_records_list",
+  "complete_root_write_drop_not_counted",
+  "complete_empty_failures_recorded",
+  "classify_exit_before_timeout",
+  "classify_timeout_no_message",
+  "classify_no_verification_class",
+  "classify_superclass_one_short",
+  "classify_superclass_one_long",
+  "classify_timeout_null_guard",
+  "classify_exit_null_guard",
+  "classify_verification_null_guard",
+  "classify_exit_no_class",
+  "classify_no_exec_exception",
+  "classify_verification_before_exit",
+  "classify_null_message_ends_walk",
+  "classify_cause_throw_narrow",
+  "budget_earlier_records_cleared",
+  "stop_skipped_after_exhaustion",
+  "budget_envelope_without_task",
+  "budget_envelope_short_form",
+  "budget_reserve_timeout_length",
+  "budget_commas_not_counted",
+  "budget_current_record_not_projected",
+  "partial_null_frame_filter_removed",
+  "partial_null_frame_first_only",
+  "guard_suppressed_fresh_node_budget",
+  "frames_suppressed_fresh_budget",
+  "frames_failure_constant",
+  "partial_suppressed_slice_one_less",
+  "partial_suppressed_first_skipped",
+  "partial_suppressed_limit_large",
+  "partial_suppressed_limit_small",
+  "listener_suppressed_total_kept_only",
+  "listener_frames_total_kept_only",
+  "listener_cause_no_enclosing",
+  "listener_suppressed_wrong_enclosing",
+  "listener_placeholder_type_lost",
+  "listener_dtype_from_raw",
+  "listener_len_counts_chars",
+  "listener_hash_of_prefix",
+  "listener_text_cap_large",
+  "listener_suite_kind_as_test",
+  "listener_suite_not_recorded",
+  "listener_suite_empty_failures_at_cap",
+  "stop_second_from_disk",
+  "stop_written_without_first_write",
+  "listener_write_through_link",
+  "listener_temp_left_behind",
+  "listener_no_mkdirs",
+  "listener_cc_unreadable_installs",
+  "listener_timeout_bad_value_default",
+  "listener_timeout_zero_applied",
+  "listener_timeout_max_excluded",
+  "listener_timeout_override_ignored",
+  "listener_timeout_no_trim",
+  "isolate_tostring_unguarded",
+  "isolate_detail_message_unguarded",
+  "isolate_detail_class_unguarded",
+  "isolate_stack_exception_only",
+  "isolate_suppressed_exception_only",
+  "isolate_type_lookup_exception_only",
+  "isolate_listener_registration",
+  "isolate_hook_registration",
+  "isolate_logger_throw",
+  "size_copy_one_byte_over",
+  "size_renderer_one_byte_over",
+  "line_generic_before_specific",
+  "line_specific_suppressed_by_no_records",
+  "line_generic_blocked_by_other",
+  "line_other_prints_generic",
+  "line_runner_branch_removed",
+  "line_runner_branch_last",
+  "line_runner_after_specific",
+  "line_runner_trigger_any_high_rc",
+  "line_runner_trigger_wrong_code",
+  "line_runner_timeout_code",
+  "line_runner_results_still_collected",
+  "line_compile_treated_as_test",
+  "line_runner_sentence_for_ck_code",
+  "line_text_timeout_changed",
+  "line_text_exit_changed",
+  "line_text_generic_changed",
+  "line_text_runner_changed",
+  "line_minutes_wrong_divisor",
+  "line_default_timeout_mismatch",
+  "line_before_status",
+  "line_after_failure_rows",
+  "line_room_ignores_sentence",
+  "line_dropped_when_full",
+  "line_skipped_counted_as_failed",
+  "line_build_ok_from_rc_only",
+  "stop_bad_value_refuses_file",
+  "stop_non_string_refuses_file",
+  "stop_null_key_ignored",
+  "shape_suite_records_unchecked",
+  "shape_any_kind",
+  "shape_partial_type_unchecked",
+  "shape_suppressed_not_checked",
+  "shape_cause_not_checked",
+  "shape_frames_above_total",
+  "shape_reader_depth_small",
+  "shape_reader_depth_boundary",
+  "shape_frames_total_limit_small",
+  "reason_incomplete_as_bad_shape",
+  "reason_link_as_no_file",
+  "reason_copy_link_lost",
+  "reason_copy_not_plain_lost",
+  "reason_no_records_swapped",
+  "reason_paths_structured_only",
+  "load_no_records_key_presence",
+  "load_no_records_flag_lost",
+  "match_error_only_not_counted",
+  "match_last_record_wins",
+  "match_length_only",
+  "match_unhashed_prefix",
+  "match_renderer_lone_cr",
+  "match_fold_not_stripped",
+  "match_built_form_removed",
+  "match_missing_xml_type",
+  "rows_cause_before_suppressed",
+  "rows_negative_cut",
+  "rows_unqualified_ends_chain",
+  "rows_cause_length_uncut",
+  "rows_cause_length_constant",
+  "rows_cause_message_dropped",
+  "rows_cause_control_kept",
+  "rows_file_shape_unchecked",
+  "copy_json_skipped_at_file_limit",
+  "copy_json_counted_as_file",
+  "copy_missing_json_listed",
+  "copy_default_json_bound_zero",
+  "copy_freshness_no_int",
+  "copy_utime_failure_keeps_file"
+ ],
+ "changes": [
+  {
+   "id": "guard_equals_instead_of_identity",
+   "kind": "reanchored",
+   "reason": "The top call now passes depth 1 and sits in a conditional; the same change (HashSet for the identity set) is made there."
+  },
+  {
+   "id": "partial_cut_node_not_partial",
+   "kind": "reanchored",
+   "reason": "The old text now occurs twice (a second cut node for a failure without an exception object); anchored on the node() cut node, which is the one the description names."
+  },
+  {
+   "id": "complete_after_test_swallow",
+   "kind": "reanchored",
+   "reason": "Indentation and spacing changed when the lock was put around the body."
+  },
+  {
+   "id": "isolate_after_test_exception_only",
+   "kind": "reanchored",
+   "reason": "Indentation and spacing changed when the lock was put around the body."
+  },
+  {
+   "id": "match_type_ignored",
+   "kind": "reanchored",
+   "reason": "The type condition was rewritten; the whole test is removed as before."
+  },
+  {
+   "id": "stop_doc_held_before_write",
+   "kind": "reanchored",
+   "reason": "Indentation changed; same swap of the two statements."
+  },
+  {
+   "id": "isolate_root_write_io_only",
+   "kind": "reanchored",
+   "reason": "The root catch now stores the error for a later log call; same narrowing."
+  },
+  {
+   "id": "complete_lock_root_read_removed",
+   "kind": "reanchored",
+   "reason": "The copy now sits in one locked step with the first write, behind a new locked parent read. The root's lock is replaced in both places, so that the root again reads without waiting for a blocked afterTest."
+  },
+  {
+   "id": "complete_dropped_read_before_lock",
+   "kind": "reanchored",
+   "reason": "The root now takes ckLock first for the parent read. The counter is read before that, so that it is again read before the root can wait for a blocked callback."
+  },
+  {
+   "id": "complete_root_write_drop_not_counted",
+   "kind": "reanchored",
+   "reason": "The root catch now stores the error for a later log call; the count is removed as before."
+  },
+  {
+   "id": "guard_depth_constant_large",
+   "kind": "text",
+   "reason": "The top exception is now depth 1, so the range of chain lengths that differs has moved."
+  },
+  {
+   "id": "shape_reader_depth_small",
+   "kind": "text",
+   "reason": "The reader takes 21 exceptions on a path with this limit, and the listener now keeps at most 25."
+  },
+  {
+   "id": "listener_no_mkdirs",
+   "kind": "retired",
+   "reason": "Not creating a missing XML output folder is now the decided behaviour (item 22); replaced by listener_missing_folder_created."
+  },
+  {
+   "id": "match_missing_xml_type",
+   "kind": "retired",
+   "reason": "Not matching an XML failure without a type attribute is now the decided behaviour (item 25); replaced by match_missing_xml_type_accepted."
+  },
+  {
+   "id": "listener_missing_folder_created",
+   "kind": "new",
+   "reason": "Replaces listener_no_mkdirs (item 22)."
+  },
+  {
+   "id": "match_missing_xml_type_accepted",
+   "kind": "new",
+   "reason": "Replaces match_missing_xml_type (item 25)."
+  },
+  {
+   "id": "match_missing_type_matches_null_dtype",
+   "kind": "new",
+   "reason": "Item 25: a second way to let a failure without type match."
+  },
+  {
+   "id": "null_raw_dropped_uncounted",
+   "kind": "new",
+   "reason": "Makes the fault of complete_null_top_not_counted, whose edit is now unreachable (item 20)."
+  },
+  {
+   "id": "complete_lock_after_test_and_record_removed",
+   "kind": "new",
+   "reason": "Makes the fault of complete_lock_record_removed, whose lock is now covered by the callers' lock (item 23)."
+  },
+  {
+   "id": "shape_reader_depth_refuses_cut",
+   "kind": "new",
+   "reason": "Makes the fault of shape_reader_depth_boundary, which the new depth counting moved (items 19, 24)."
+  },
+  {
+   "id": "guard_top_depth_zero",
+   "kind": "new",
+   "reason": "Item 19: the top exception is the first."
+  },
+  {
+   "id": "guard_suppressed_depth_restarts",
+   "kind": "new",
+   "reason": "Item 19: cause and suppressed links count alike."
+  },
+  {
+   "id": "null_raw_dropped_counted",
+   "kind": "new",
+   "reason": "Item 20: such a failure is not dropped."
+  },
+  {
+   "id": "null_raw_cut_not_partial",
+   "kind": "new",
+   "reason": "Item 20: new place that marks partial."
+  },
+  {
+   "id": "null_raw_cut_type_null",
+   "kind": "new",
+   "reason": "Item 20: form of the top node."
+  },
+  {
+   "id": "null_raw_ts_text",
+   "kind": "new",
+   "reason": "Item 20: ts is null."
+  },
+  {
+   "id": "null_raw_detail_class_lost",
+   "kind": "new",
+   "reason": "Item 20: dtype and xm are made as for any other failure."
+  },
+  {
+   "id": "null_raw_detail_message_lost",
+   "kind": "new",
+   "reason": "Item 20: dmsg and xm are made as for any other failure."
+  },
+  {
+   "id": "null_raw_moved_first",
+   "kind": "new",
+   "reason": "Item 20: in its place among the failures."
+  },
+  {
+   "id": "null_raw_getter_throw_as_null",
+   "kind": "new",
+   "reason": "Item 20: a throwing getRawFailure is a lost record."
+  },
+  {
+   "id": "warn_line_missing",
+   "kind": "new",
+   "reason": "Item 21: the line itself."
+  },
+  {
+   "id": "warn_only_for_bad_value",
+   "kind": "new",
+   "reason": "Item 21: first of the two causes only."
+  },
+  {
+   "id": "warn_only_for_failed_convention",
+   "kind": "new",
+   "reason": "Item 21: second of the two causes only."
+  },
+  {
+   "id": "warn_also_when_set",
+   "kind": "new",
+   "reason": "Item 21: nothing is logged when the default is set."
+  },
+  {
+   "id": "warn_not_with_own_timeout",
+   "kind": "new",
+   "reason": "Item 21: also logged with a timeout of its own."
+  },
+  {
+   "id": "warn_once_per_project",
+   "kind": "new",
+   "reason": "Item 21: once for each test task."
+  },
+  {
+   "id": "warn_level_info",
+   "kind": "new",
+   "reason": "Item 21: warn level."
+  },
+  {
+   "id": "warn_text_without_default",
+   "kind": "new",
+   "reason": "Item 21: what the line says."
+  },
+  {
+   "id": "warn_repeats_value",
+   "kind": "new",
+   "reason": "Item 21: never repeats the value."
+  },
+  {
+   "id": "warn_exception_argument",
+   "kind": "new",
+   "reason": "Item 21: the exception is not an argument."
+  },
+  {
+   "id": "warn_exception_class_in_text",
+   "kind": "new",
+   "reason": "Item 21: no class name."
+  },
+  {
+   "id": "warn_exception_message_in_text",
+   "kind": "new",
+   "reason": "Item 21: no message."
+  },
+  {
+   "id": "warn_logger_error_escapes",
+   "kind": "new",
+   "reason": "Item 21: also an Error costs only the line."
+  },
+  {
+   "id": "warn_logger_throw_escapes",
+   "kind": "new",
+   "reason": "Item 21: a throwing logger costs only the line."
+  },
+  {
+   "id": "warn_logged_with_config_cache",
+   "kind": "new",
+   "reason": "Item 21: nothing is logged then."
+  },
+  {
+   "id": "listener_timeout_negative_applied",
+   "kind": "new",
+   "reason": "Item 21: any other value sets none."
+  },
+  {
+   "id": "listener_convention_error_escapes",
+   "kind": "new",
+   "reason": "Item 21: a throwing convention call only costs the default."
+  },
+  {
+   "id": "complete_lock_after_test_removed",
+   "kind": "new",
+   "reason": "Item 23: one locked step in afterTest."
+  },
+  {
+   "id": "complete_lock_parent_read_removed",
+   "kind": "new",
+   "reason": "Item 23: one locked step for the parent read."
+  },
+  {
+   "id": "complete_lock_suite_removed",
+   "kind": "new",
+   "reason": "Item 23: one locked step in the suite branch."
+  },
+  {
+   "id": "complete_first_write_outside_lock",
+   "kind": "new",
+   "reason": "Item 23: the first write is under the lock."
+  },
+  {
+   "id": "complete_log_under_lock",
+   "kind": "new",
+   "reason": "Item 23: the log call is after the lock."
+  },
+  {
+   "id": "complete_hook_error_counted",
+   "kind": "new",
+   "reason": "Item 23: hook errors are not counted."
+  },
+  {
+   "id": "shape_dtype_key_optional",
+   "kind": "new",
+   "reason": "Item 26: the key is required."
+  },
+  {
+   "id": "shape_dtype_null_refused",
+   "kind": "new",
+   "reason": "Item 26: null is allowed."
+  },
+  {
+   "id": "shape_dtype_type_unchecked",
+   "kind": "new",
+   "reason": "The changed line: its type half had no mutant."
+  },
+  {
+   "id": "runner_stub_no_lock_fds",
+   "kind": "new",
+   "reason": "Item 27: lock descriptors."
+  },
+  {
+   "id": "runner_stub_timeout_escapes",
+   "kind": "new",
+   "reason": "Item 27: rc 124 for the stub."
+  },
+  {
+   "id": "runner_stub_no_time_limit",
+   "kind": "new",
+   "reason": "Item 27: the limit applies to the stub."
+  },
+  {
+   "id": "runner_stub_missing_class_placeholder",
+   "kind": "new",
+   "reason": "The rewritten stub command line."
+  },
+  {
+   "id": "match_type_ignored",
+   "kind": "text",
+   "reason": "The removed test now also held back a failure element without a type; the expected effect says so."
+  },
+  {
+   "id": "stop_lock_copy_removed",
+   "kind": "new",
+   "reason": "Item 4: the copy made for the second write is under the lock."
+  },
+  {
+   "id": "complete_root_write_drop_counted_after_log",
+   "kind": "new",
+   "reason": "Item 23: a failed root write is counted before the lock is released."
+  },
+  {
+   "id": "warn_value_exception_argument",
+   "kind": "new",
+   "reason": "Item 21: the exception of the first cause is not an argument."
+  },
+  {
+   "id": "warn_value_exception_class_in_text",
+   "kind": "new",
+   "reason": "Item 21: no class name of the exception of the first cause."
+  },
+  {
+   "id": "warn_value_exception_message_in_text",
+   "kind": "new",
+   "reason": "Item 21: no message of the exception of the first cause."
+  },
+  {
+   "id": "listener_timeout_min_excluded",
+   "kind": "new",
+   "reason": "Item 21: 1 is the lower end of the range."
+  }
+ ]
+}
