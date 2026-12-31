@@ -974,3 +974,11 @@ Revision 2 of the amendments is in `~/ck-h12/o3-amend-2026-12-25/` (outside git)
 Code agent error, not the coordinator's: the first R4 report listed as a residual an injection that its own script had marked BAD; the review found it and it is fixed.
 
 Agent reports, verbatim, model output: `h12/advisor/*_2026-12-29.md`.
+
+## Session of 2026-12-31: new suite `sep/test_h12_hook_and_bound.py` landed; one gap open (SUPPLEMENTS the sections above)
+
+Blind writer `w7` (boxed; sheet 6 at `c5e0af5`), audited: accept with notes. 6 of 6 cases pass on the real programs; run by the coordinator against them and against two mutants of list v2, each mutant fails its case. Suite sha256 `3fa90b75bfc04a94383087a7bd41f041d02a7156e8c4761ce8d7f1060b610ce7`. Audit: `~/ck-h12/audit-w7-2026-12-31/REPORT.md` (outside git; never to a test writer).
+
+**GAP, do not count as covered:** "the first file stays as it was" after a FAILED SECOND WRITE. The write case locks the folder, so a wrong listener cannot damage the file there either: a listener that deletes `ck-failures.json` when its second write fails, or just before writing, passes both hook cases. To be closed in the same writer round as the other verified test holes of the list-v2 run.
+
+**Not done:** the suite is not yet named in `sep/acceptance/structured/run_suites.sh` or `sep/acceptance/mutation/h12_ci.py`, so no CI or mutation run uses it; that edit waits for the batch and gets its own review.
