@@ -123,7 +123,7 @@ Each statement gives what must hold, what to observe, and the control that shows
 **Limits and numbers.** Where this sheet states a limit as a number (exceptions in a chain, exceptions per failure, frames per exception, suppressed exceptions, characters, records, bytes), a case may test that number. The two frame budgets, per failure and per task, are different (L10d as amended): G56 and G57 assert their exact numbers, one case each, and no other case does. Every other case uses the contract's figures for these two budgets only to build inputs that are clearly too big, and never compares a result with them. Where the data contract says "never assert the numbers" for the other limits, or for G56 and G57, this sheet wins.
 
 ### Background rules
-These rules, and the paragraphs marked **Rules** in the groups below, are already approved, or are readings listed under "Changes to approved text". The statements build on them. They need no case of their own.
+These rules, and the paragraphs marked **Rules** in the groups below, are already approved, or are readings listed under "Changes to approved text". The statements build on them. They need no case of their own. Exception: the **Check:** in the task hook's Rules paragraph needs a case.
 
 **Limits of the listener (spec 3, L9 to L12, L14).**
 
@@ -426,7 +426,7 @@ A printed sentence is exactly one of the four texts, with nothing added. After e
 - **V9.** Where the reason for a refused `ck-failures.json` is kept when no test failed: `failure_paths` has one entry per failed test, so it has none then (owner, 2026-12-28: a review item).
 
 ## 5. Not required here
-The exact wording of reasons other than `no file`, `incomplete` and, in G19, the beginning `record is partial`; counts that belong to one JVM or Gradle version; the order of `failure_paths`; how the listener formats its JSON; the wording of the log line of G58; frame file names with parentheses other than the one in G47; a fractional age bound given to `copy_results`; Android; the background rules and the **Rules** paragraphs beyond what a statement asks.
+The exact wording of reasons other than `no file`, `incomplete` and, in G19, the beginning `record is partial`; counts that belong to one JVM or Gradle version; the order of `failure_paths`; how the listener formats its JSON; the wording of the log line of G58; frame file names with parentheses other than the one in G47; Android; the background rules and the **Rules** paragraphs beyond what a statement asks.
 
 ## 6. Questions for the owner: all answered on 2026-12-28
 - **S6-Q1 (F1).** ANSWERED: one missing key makes the whole file unusable, so the whole run takes the text path (the coordinator's reading of the owner's agreement that one missing key rejects the whole file).
@@ -443,7 +443,7 @@ The exact wording of reasons other than `no file`, `incomplete` and, in G19, the
 - **S6-Q12 (G52, G53 d).** ANSWERED: (a) yes, the sentence comes directly after the `TESTS:` line; (b) "room" means the H10 minimum of one failure block. The stricter second part of G53 (d), the equal number of blocks, stays (owner, 2026-12-28).
 - **S6-Q13 (G54).** ANSWERED: yes, a build is successful only with exit 0 and `BUILD SUCCESSFUL` in the log.
 - **S6-Q14 (G50, G51).** ANSWERED: (a) yes, one kind of refusal has one reason text, whether the copy or the reader refused the file; (b) the key is `copy_rejected`.
-- **S6-Q15 (G48, G58, G59).** ANSWERED: (a) blanks around the number are ignored, with the reason given in G48, and a missing default is logged (G58; widened by the owner on 2026-12-28 to a failing convention call, at warn level, and not for the configuration cache); (b) no, the listener does not create a missing folder unless L13b requires it, and L13b does not (G59); (c) no statement on a fractional age bound.
+- **S6-Q15 (G48, G58, G59).** ANSWERED: (a) blanks around the number are ignored, with the reason given in G48, and a missing default is logged (G58; widened by the owner on 2026-12-28 to a failing convention call, at warn level, and not for the configuration cache); (b) no, the listener does not create a missing folder unless L13b requires it, and L13b does not (G59); (c) no statement on a fractional age bound (superseded 2026-12-31: G43 states it).
 - **S6-Q16.** ANSWERED: the suite is `sep/test_h12_limits.py`; helpers may be copied, cases may not. No helper file is given with this sheet (section 1.1).
 - **S6-Q17.** ANSWERED: handled outside this sheet, as a separate listed change. Nothing in it is for this writer.
 - **S6-Q18 (G47).** ANSWERED: the difference is recorded departure (e) of spec section 5; sheet 4 C7 and C8 include it.
